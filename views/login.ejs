@@ -9,8 +9,10 @@
 </head>
 <body>
   <div class="acceso">
-    <%- include('partials/foto-local', { saludo: local.nombre ? 'Bienvenidos a' : '', titulo: local.nombre || 'Bienvenidos' }) %>
+    <%- include('partials/foto-local') %>
     <main class="acceso-form">
+      <div class="columna">
+      <%- include('partials/saludo', { saludo: local.nombre ? 'Bienvenidos a' : '', titulo: local.nombre || 'Bienvenidos' }) %>
       <div class="placa">
         <h2>Ingresá</h2>
         <p class="ayuda">Con tu usuario y contraseña.</p>
@@ -28,6 +30,7 @@
           <button class="tecla" type="submit">Ingresar</button>
         </form>
         <p class="pie">¿Olvidaste tu contraseña? Pedile al administrador que la cambie desde Usuarios.</p>
+      </div>
       </div>
     </main>
   </div>

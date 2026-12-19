@@ -1,6 +1,8 @@
-<%# Mitad izquierda del ingreso: foto del local (Configuración → Negocio) con el cartel de bienvenida. Recibe: saludo, titulo %>
+<%# Mitad izquierda del ingreso: la foto o el logo del local (Configuración → Negocio), entero, sin nada encima.
+    Si no llena el espacio, lo de alrededor es la misma foto, desenfocada. %>
 <div class="acceso-foto">
-  <div class="acceso-marco" style="background-image:url('<%= local.foto %>')">
-    <div class="cartel"><% if (saludo) { %><p><%= saludo %></p><% } %><h1><%= titulo %></h1></div>
+  <div class="acceso-marco">
+    <div class="fondo" style="background-image:url('<%= local.foto %>')"></div>
+    <img src="<%= local.foto %>" alt="">
   </div>
 </div>

@@ -9,8 +9,10 @@
 </head>
 <body>
   <div class="acceso">
-    <%- include('partials/foto-local', { saludo: 'Empecemos con', titulo: 'tu local' }) %>
+    <%- include('partials/foto-local') %>
     <main class="acceso-form">
+      <div class="columna">
+      <%- include('partials/saludo', { saludo: 'Empecemos con', titulo: 'tu local' }) %>
       <div class="placa ancha">
         <h2>Prepará el sistema</h2>
         <p class="ayuda">Contanos cómo se llama y cómo trabaja tu local, y creá tu usuario de administrador.</p>
@@ -25,6 +27,7 @@
           <div class="campo con-ver"><label for="password2">Repetí la contraseña</label><input id="password2" name="password2" type="password" required minlength="6" autocomplete="new-password"><button type="button" class="ver" aria-label="Mostrar la contraseña"><i class="bi bi-eye"></i></button></div>
           <button class="tecla" type="submit">Crear administrador</button>
         </form>
+      </div>
       </div>
     </main>
   </div>

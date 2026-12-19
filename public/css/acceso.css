@@ -1,18 +1,20 @@
 /* Ingreso y primer uso: foto del local a la izquierda, formulario a la derecha. En celular, la foto arriba. */
 .acceso { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: var(--loza); }
 .acceso-foto { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: 18px 0 24px 18px; perspective: 1400px; }
-.acceso-marco { position: relative; height: 100%; border-radius: 30px; background: #FFC42B center / cover no-repeat; box-shadow: 0 6px 0 var(--canto), 0 26px 40px -22px rgba(35,39,46,.6); transform-style: preserve-3d; }
+.acceso-marco { position: relative; height: 100%; overflow: hidden; border-radius: 30px; background: #FFC42B; box-shadow: 0 6px 0 var(--canto), 0 26px 40px -22px rgba(35,39,46,.6); }
+.acceso-marco .fondo { position: absolute; inset: -40px; background: center / cover no-repeat; filter: blur(28px) saturate(1.1) brightness(.9); }
+.acceso-marco img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .acceso-marco::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 0 0 1px rgba(35,39,46,.06); pointer-events: none; }
-/* El cartel: una placa con espesor apoyada sobre la foto */
-.cartel { position: absolute; left: 28px; bottom: 30px; max-width: calc(100% - 56px); background: #fff; border-radius: 22px; padding: 20px 28px 22px; transform: translateZ(46px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out;
-    box-shadow: 0 1px 0 #E8ECEF, 0 8px 0 var(--canto), 0 30px 36px -12px rgba(35,39,46,.5); }
-.cartel p { margin: 0 0 2px; font-size: 1.1rem; color: var(--suave); }
-.cartel h1 { margin: 0; font-size: clamp(2rem, 3.7vw, 3.5rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+/* El nombre del local, arriba del formulario */
+.columna { width: 100%; max-width: 420px; }
+.saludo { margin: 0 0 22px 6px; }
+.saludo p { margin: 0 0 2px; font-size: 1.1rem; color: var(--suave); }
+.saludo h1 { margin: 0; font-size: clamp(2rem, 3.4vw, 3.1rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
 
 .acceso-form { display: grid; place-items: center; padding: 32px 24px; perspective: 1400px; }
 .placa { width: 100%; max-width: 420px; background: #fff; border-radius: 28px; padding: 36px 34px 34px; transform: rotateX(var(--rx2, 0deg)) rotateY(var(--ry2, 0deg)); transition: transform .25s ease-out;
     box-shadow: inset 0 2px 0 #fff, 0 7px 0 var(--canto), 0 36px 48px -22px rgba(35,39,46,.42); }
-.placa.ancha { max-width: 520px; }
+.placa.ancha { max-width: 520px; } .columna:has(.placa.ancha) { max-width: 520px; }
 .placa h2 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -.02em; }
 .placa .ayuda { color: var(--suave); margin-bottom: 24px; }
 .campo { position: relative; margin-bottom: 18px; }
@@ -38,10 +40,9 @@
 @media (max-width: 860px) {
     .acceso { display: block; }
     .acceso-foto { position: relative; height: 44vh; height: 44dvh; min-height: 260px; padding: 0; }
-    .acceso-marco { border-radius: 0 0 30px 30px; background-position: center 34%; }
-    .cartel { left: 18px; right: 18px; max-width: none; bottom: -30px; padding: 15px 22px 17px; border-radius: 20px; z-index: 2; transform: none; }
-    .cartel p { font-size: 1rem; } .cartel h1 { font-size: clamp(1.75rem, 8.4vw, 2.6rem); }
-    .acceso-form { display: block; padding: 62px 18px 34px; }
+    .acceso-marco { border-radius: 0 0 30px 30px; }
+    .columna { max-width: 520px; margin: 0 auto; } .saludo { margin: 0 4px 20px; } .saludo h1 { font-size: clamp(1.75rem, 8.4vw, 2.6rem); }
+    .acceso-form { display: block; padding: 26px 18px 34px; }
     .placa { max-width: 520px; margin: 0 auto; padding: 0 4px; background: none; box-shadow: none; transform: none; }
     .placa h2 { font-size: 1.5rem; } .placa .ayuda { margin-bottom: 18px; }
     .campo input { background: #fff; }
