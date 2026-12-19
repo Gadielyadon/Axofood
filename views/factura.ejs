@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprobante #<%= factura.id %></title>
+    <%- include('partials/ticket-estilos', { config }) %>
+</head>
+<body>
+    <div class="barra no-print">
+        <button class="principal" onclick="window.print()">Imprimir comprobante</button>
+        <% if (!embed) { %><button class="secundario" onclick="window.location.href='<%= return_to %>'">Volver</button><% } %>
+        <div class="info">Papel <%= Number(config.ancho_papel || 80) %> mm</div>
+    </div>
+
+    <%- include('partials/ticket-cliente', { config, entrega, factura, detalles, pagos, numeroTexto, tipoTexto, atendio, mostrador }) %>
+
+    <%- include('partials/ticket-impresion', { autoPrint: !!auto_print }) %>
+</body>
+</html>

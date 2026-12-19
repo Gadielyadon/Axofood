@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Cierre de caja · AxoFood</title>
+    <style>
+        .esperado { font-size: 2rem; font-weight: 800; }
+        .dif-ok { color: var(--verde); } .dif-sobra { color: #9A6300; } .dif-falta { color: var(--rojo); }
+        .fila-resumen { display: flex; justify-content: space-between; padding: .4rem 0; border-bottom: 1px solid #EBEEF0; }
+        .fila-resumen:last-child { border-bottom: 0; }
+        .tabla-cierres tbody tr { cursor: pointer; }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4" style="max-width: 1040px; margin-left: 0;">
+        <div class="pagina-cab"><div><h4>Cierre de caja</h4><div class="sub">Abrí el turno con un fondo, anotá lo que entra y sale, y contá el efectivo al cerrar.</div></div></div>
+        <div id="panel"></div>
+
+        <h5 class="seccion">Cierres anteriores</h5>
+        <div class="table-responsive bg-white rounded shadow-sm">
+            <table class="table table-hover tabla-cierres fichas mb-0">
+                <thead><tr><th>Turno N°</th><th>Apertura</th><th>Cierre</th><th>Cerró</th><th class="text-end">Ventas</th><th class="text-end">Esperado</th><th class="text-end">Contado</th><th class="text-end">Diferencia</th></tr></thead>
+                <tbody id="historial"><tr><td colspan="8" class="text-center text-muted py-3">Cargando…</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+    </main>
+
+    <div class="modal fade" id="modalCierre" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="cierreTitulo">Caja</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body" id="cierreCuerpo"></div>
+            <div class="modal-footer" id="cierrePie"></div>
+        </div></div>
+    </div>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/cierre.js') %>"></script>
+</body>
+</html>

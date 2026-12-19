@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cierre de caja N° <%= r.caja.id %></title>
+    <%- include('partials/ticket-estilos', { config }) %>
+</head>
+<body>
+<%
+  const _m = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  const _f = (s) => { if (!s) return '—'; const d = new Date(String(s).replace(' ', 'T')); return d.toLocaleDateString('es-AR') + ' ' + d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }); };
+  const c = r.caja;
+  const dif = c.diferencia;
+%>
+    <div class="barra no-print">
+        <button class="principal" onclick="window.print()">🖨️ Imprimir cierre</button>
+        <button class="secundario" onclick="window.close()">✕ Cerrar</button>
+    </div>
+
+    <section class="ticket">
+        <div class="t-negocio"><%= config.nombre_negocio || 'Cierre de caja' %></div>
+        <div class="t-datos">CIERRE DE CAJA N° <%= c.id %></div>
+        <hr class="t-linea-fuerte">
+        <div class="t-fila"><span>Apertura</span><span><%= _f(c.abierta_at) %></span></div>
+        <div class="t-fila"><span>Abrió</span><span><%= c.abierta_por || '—' %></span></div>
+        <div class="t-fila"><span>Cierre</span><span><%= c.cerrada_at ? _f(c.cerrada_at) : 'Abierta' %></span></div>
+        <% if (c.cerrada_por) { %><div class="t-fila"><span>Cerró</span><span><%= c.cerrada_por %></span></div><% } %>
+        <hr class="t-linea">
+        <div class="t-fila"><span>Ventas (<%= r.ventas.cantidad %>)</span><span><%= _m(r.ventas.total) %></span></div>
+        <% Object.keys(r.porMetodo).forEach(function (k) { if (r.porMetodo[k]) { %>
+            <div class="t-fila"><span>&nbsp;&nbsp;<%= medios[k] || k %></span><span><%= _m(r.porMetodo[k]) %></span></div>
+        <% } }) %>
+        <% if (r.ventas.descuentos > 0) { %><div class="t-fila"><span>Descuentos dados</span><span><%= _m(r.ventas.descuentos) %></span></div><% } %>
+        <% if (r.anuladas.cantidad > 0) { %><div class="t-fila"><span>Anuladas (<%= r.anuladas.cantidad %>)</span><span><%= _m(r.anuladas.total) %></span></div><% } %>
+        <% Object.keys(r.propinasPorMetodo).forEach(function (k) { %>
+            <div class="t-fila"><span>Propinas (<%= medios[k] || k %>)</span><span><%= _m(r.propinasPorMetodo[k]) %></span></div>
+        <% }) %>
+        <hr class="t-linea">
+        <div class="t-fila"><span>Fondo inicial</span><span><%= _m(c.fondo_inicial) %></span></div>
+        <div class="t-fila"><span>+ Efectivo cobrado</span><span><%= _m(r.efectivoVentas) %></span></div>
+        <% if (r.propinaEfectivo > 0) { %><div class="t-fila"><span>+ Propinas en efectivo</span><span><%= _m(r.propinaEfectivo) %></span></div><% } %>
+        <% r.movimientos.forEach(function (m) { %>
+            <div class="t-fila"><span><%= m.tipo === 'ingreso' ? '+' : '−' %> <%= m.concepto %></span><span><%= _m(m.monto) %></span></div>
+        <% }) %>
+        <div class="t-total"><span>EFECTIVO ESPERADO</span><span><%= _m(c.cerrada_at ? c.efectivo_esperado : r.efectivoEsperado) %></span></div>
+        <% if (c.cerrada_at) { %>
+            <div class="t-fila"><span>Efectivo contado</span><span><%= _m(c.efectivo_contado) %></span></div>
+            <div class="t-fila"><span><strong>Diferencia</strong></span><span><strong><%= dif === 0 ? 'Sin diferencia' : (dif > 0 ? 'Sobran ' + _m(dif) : 'Faltan ' + _m(-dif)) %></strong></span></div>
+            <% if (c.observaciones) { %><hr class="t-linea"><div class="t-chico"><%= c.observaciones %></div><% } %>
+            <% if (r.anuladasDespues > 0) { %><div class="t-aviso">Se anuló <%= r.anuladasDespues %> venta(s) de este turno después del cierre.</div><% } %>
+        <% } %>
+        <div style="margin-top:12mm; border-top:1px solid #000; text-align:center; font-size:.8em; padding-top:1mm;">Firma</div>
+    </section>
+
+    <%- include('partials/ticket-impresion', { autoPrint: !!auto_print }) %>
+</body>
+</html>

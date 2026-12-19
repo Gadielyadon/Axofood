@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <%- include('partials/cabeza') %>
+  <title>Primer uso · AxoFood</title>
+  <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+  <link rel="stylesheet" href="<%= v('/css/acceso.css') %>">
+</head>
+<body>
+  <div class="acceso">
+    <%- include('partials/foto-local', { saludo: 'Empecemos con', titulo: 'tu local' }) %>
+    <main class="acceso-form">
+      <div class="placa ancha">
+        <h2>Prepará el sistema</h2>
+        <p class="ayuda">Contanos cómo se llama y cómo trabaja tu local, y creá tu usuario de administrador.</p>
+        <% if (error) { %><div class="aviso-error" role="alert"><i class="bi bi-exclamation-circle-fill"></i><span><%= error %></span></div><% } %>
+        <form method="POST" action="/setup">
+          <div class="campo"><label for="negocio">Nombre del local</label><input id="negocio" name="nombre_negocio" maxlength="100" placeholder="Ej: Panchería 26" autofocus></div>
+          <label class="opcion"><input type="radio" name="modo_trabajo" value="mostrador" <%= modo === 'mostrador' ? 'checked' : '' %>><span><b>Mostrador</b>Se pide y se paga en caja; el cliente retira con su número.</span></label>
+          <label class="opcion" style="margin-bottom:22px"><input type="radio" name="modo_trabajo" value="salon" <%= modo !== 'mostrador' ? 'checked' : '' %>><span><b>Salón con mesas</b>El mesero toma el pedido en la mesa y se cobra al final.</span></label>
+          <div class="campo"><label for="usuario">Tu usuario</label><input id="usuario" name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+          <div class="campo"><label for="nombre">Tu nombre (opcional)</label><input id="nombre" name="nombre" autocomplete="name"></div>
+          <div class="campo con-ver"><label for="password">Contraseña (mínimo 6 caracteres)</label><input id="password" name="password" type="password" required minlength="6" autocomplete="new-password"><button type="button" class="ver" aria-label="Mostrar la contraseña"><i class="bi bi-eye"></i></button></div>
+          <div class="campo con-ver"><label for="password2">Repetí la contraseña</label><input id="password2" name="password2" type="password" required minlength="6" autocomplete="new-password"><button type="button" class="ver" aria-label="Mostrar la contraseña"><i class="bi bi-eye"></i></button></div>
+          <button class="tecla" type="submit">Crear administrador</button>
+        </form>
+      </div>
+    </main>
+  </div>
+  <script src="<%= v('/js/acceso.js') %>"></script>
+</body>
+</html>

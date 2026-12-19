@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" type="image/png" href="<%= v('/img/icono-192.png') %>">
+    <title>Pedidos listos · AxoFood</title>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+    <style>
+        * { box-sizing: border-box; }
+        html body { height: 100vh; height: 100dvh; margin: 0; background: var(--mostaza) !important; overflow: hidden; }
+        .wrap { display: flex; flex-direction: column; height: 100%; padding: clamp(18px, 3vw, 44px); }
+        .header { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-size: clamp(1rem, 1.7vw, 1.6rem); font-weight: 600; }
+        .titulo-seccion { font-weight: 800; letter-spacing: -.03em; line-height: 1; font-size: clamp(2rem, 5.2vw, 5rem); margin: clamp(10px, 2vw, 26px) 0 clamp(18px, 3vw, 40px); }
+        .grid-numeros { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(150px, 21vw, 380px)), 1fr)); gap: clamp(16px, 2.2vw, 34px); align-content: start; overflow-y: auto; padding: 4px 4px 24px; }
+        .ticket { background: #fff; border-radius: clamp(20px, 2.4vw, 40px); padding: clamp(20px, 3.4vw, 60px) 8px; text-align: center; box-shadow: inset 0 3px 0 #fff, 0 10px 0 var(--mostaza-canto), 0 30px 34px -18px rgba(120,80,0,.75); }
+        .ticket.nuevo { animation: caer .5s cubic-bezier(.2,1.5,.4,1); }
+        .ticket .num { font-size: clamp(2.8rem, 8.4vw, 9rem); font-weight: 800; line-height: .95; letter-spacing: -.04em; }
+        @keyframes caer { from { opacity: 0; transform: translateY(-40px) scale(1.12); } }
+        .vacio { flex: 1; display: grid; place-items: center; text-align: center; font-size: clamp(1.2rem, 2.4vw, 2.4rem); color: #5C3F00; }
+        .entregados-recientes { padding-top: 14px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; font-size: clamp(1rem, 1.5vw, 1.5rem); color: #5C3F00; }
+        .entregados-lista { display: flex; flex-wrap: wrap; gap: 8px 18px; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <div class="header"><span><%= local.nombre || 'Pedidos listos' %></span><span id="reloj"></span></div>
+        <h1 class="titulo-seccion" id="titulo">Ya podés retirar tu pedido</h1>
+
+        <div class="grid-numeros" id="gridNumeros"></div>
+
+        <div class="vacio" id="estadoVacio" style="display:none;">Cuando tu pedido esté listo, tu número aparece acá.</div>
+
+        <div class="entregados-recientes" id="zonaEntregados" style="display:none;">
+            <div>Ya retirados</div>
+            <div class="entregados-lista" id="listaEntregadosRecientes"></div>
+        </div>
+    </div>
+
+    <script>
+        function actualizarReloj() {
+            const ahora = new Date();
+            document.getElementById('reloj').textContent = ahora.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+        }
+        actualizarReloj();
+        setInterval(actualizarReloj, 15000);
+
+        // ---- Sonido cuando aparece un pedido NUEVO listo (Web Audio API,
+        // sin archivos de sonido aparte). Igual que en Cocina, no suena en
+        // la primerísima carga de la pantalla.
+        let audioCtx = null;
+        function getAudioCtx() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return null;
+                audioCtx = new AudioContextClass();
+            }
+            return audioCtx;
+        }
+        document.addEventListener('click', function desbloquear() {
+            const ctx = getAudioCtx();
+            if (ctx && ctx.state === 'suspended') ctx.resume();
+        }, { once: true });
+
+        function sonarAviso() {
+            const ctx = getAudioCtx();
+            if (!ctx) return;
+            try {
+                [660, 990].forEach((freq, i) => {
+                    setTimeout(() => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'sine';
+                        osc.frequency.value = freq;
+                        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.4);
+                        osc.connect(gain).connect(ctx.destination);
+                        osc.start();
+                        osc.stop(ctx.currentTime + 0.45);
+                    }, i * 220);
+                });
+            } catch (e) { /* sin sonido, no rompe la pantalla */ }
+        }
+
+        let idsConocidos = new Set();
+        let primeraCarga = true;
+        let entregadosRecientes = []; // ids que salieron de "listos" (asumimos entregados)
+        const MAX_ENTREGADOS_RECIENTES = 10;
+
+        function renderEntregadosRecientes() {
+            const zona = document.getElementById('zonaEntregados');
+            const lista = document.getElementById('listaEntregadosRecientes');
+            if (entregadosRecientes.length === 0) {
+                zona.style.display = 'none';
+                return;
+            }
+            zona.style.display = 'flex';
+            lista.innerHTML = entregadosRecientes
+                .map(id => `<span>${typeof id === 'number' ? '#' + String(id).padStart(3, '0') : id}</span>`)
+                .join('');
+        }
+
+        async function cargarListos() {
+            try {
+                const resp = await fetch('/avisos/listos');
+                const ids = await resp.json();
+                const idsAhora = new Set(ids);
+
+                // Pedidos que estaban en "listos" y ya no están más -> se
+                // asumen entregados, pasan a la franja inferior chiquita.
+                if (!primeraCarga) {
+                    idsConocidos.forEach(id => {
+                        if (!idsAhora.has(id)) {
+                            entregadosRecientes.unshift(id);
+                        }
+                    });
+                    if (entregadosRecientes.length > MAX_ENTREGADOS_RECIENTES) {
+                        entregadosRecientes = entregadosRecientes.slice(0, MAX_ENTREGADOS_RECIENTES);
+                    }
+                }
+
+                // Pedidos nuevos -> hacen sonar el aviso (salvo la primera carga)
+                const hayNuevos = ids.some(id => !idsConocidos.has(id));
+                if (hayNuevos && !primeraCarga) sonarAviso();
+
+                const nuevos = primeraCarga ? new Set() : new Set(ids.filter(id => !idsConocidos.has(id)));
+                idsConocidos = idsAhora;
+                primeraCarga = false;
+
+                const grid = document.getElementById('gridNumeros');
+                const vacio = document.getElementById('estadoVacio');
+
+                if (ids.length === 0) {
+                    grid.style.display = 'none';
+                    vacio.style.display = 'grid';
+                    document.getElementById('titulo').textContent = 'Estamos preparando los pedidos';
+                } else {
+                    grid.style.display = 'grid';
+                    document.getElementById('titulo').textContent = 'Ya podés retirar tu pedido';
+                    vacio.style.display = 'none';
+                    grid.innerHTML = ids.map(id => `
+                        <div class="ticket ${nuevos.has(id) ? 'nuevo' : ''}">
+                            <div class="num">${typeof id === 'number' ? '#' + String(id).padStart(3, '0') : id}</div>
+                        </div>
+                    `).join('');
+                }
+
+                renderEntregadosRecientes();
+            } catch (e) {
+                // si se corta la conexión un instante, no rompemos la pantalla
+            }
+        }
+
+        cargarListos();
+        setInterval(cargarListos, 5000);
+    </script>
+</body>
+</html>

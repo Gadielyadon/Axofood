@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Caja · AxoFood</title>
+    <link rel="stylesheet" href="<%= v('/css/caja.css') %>">
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+
+    <%
+      // Los medios de pago salen de Configuración → Medios de pago
+      const METODOS = medios.map((m) => ({ id: m.clave, nombre: m.nombre, icono: m.icono }));
+    %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4">
+        <div class="caja-wrap">
+            <div class="catalogo-col">
+                <h4 class="visually-hidden">Caja</h4>
+                <div class="turno" id="turno" hidden>
+                    <div class="turno-estado"><span class="turno-luz"></span><span><b id="turnoTitulo"></b><small id="turnoSub"></small></span></div>
+                    <div class="btns">
+                        <button type="button" class="btn" data-ultimas><i class="bi bi-clock-history me-1"></i>Últimas ventas</button>
+                        <button type="button" class="btn solo-abierta" id="btnMovimiento" title="Anotar plata que sale o entra"><i class="bi bi-arrow-down-up"></i><span class="visually-hidden">Retiro o ingreso</span></button>
+                        <button type="button" class="btn solo-abierta" id="btnCerrarTurno">Cerrar caja</button>
+                        <button type="button" class="btn btn-primary solo-cerrada" id="btnAbrirTurno">Abrir caja</button>
+                    </div>
+                </div>
+                <div class="buscador">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="buscarProducto" class="form-control" placeholder="Buscar producto..." autocomplete="off">
+                    <button type="button" class="limpiar" id="limpiarBusqueda" aria-label="Limpiar búsqueda"><i class="bi bi-x-circle-fill"></i></button>
+                </div>
+                <% // Las categorías salen de Productos; cada una lleva su tono
+                   const cats = [...new Set(productos.map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+                   const tono = (c) => (c ? 'tono-' + (cats.indexOf(c) % 6 + 1) : ''); %>
+                <% if (cats.length > 1) { %>
+                <div class="rolable"><div class="categorias" id="categorias" role="group" aria-label="Categorías">
+                    <button type="button" class="btn on" data-cat="">Todo</button>
+                    <% cats.forEach((c) => { %><button type="button" class="btn" data-cat="<%= c %>"><%= c %></button><% }) %>
+                </div></div>
+                <% } %>
+                <div class="grid-productos" id="gridProductos">
+                    <% productos.forEach(p => { %>
+                        <button type="button" class="prod-card <%= tono(p.categoria) %><%= disponibles[p.id] && disponibles[p.id].quedan <= 0 ? ' agotado' : '' %>" data-id="<%= p.id %>" data-nombre="<%= p.nombre.toLowerCase() %>" data-cat="<%= p.categoria || '' %>" data-precio="<%= p.precio_unidad %>">
+                            <span class="qty-badge">0</span>
+                            <% if (p.tiene_imagen) { %><img class="foto" src="/productos/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt="" loading="lazy"><% } %>
+                            <% const q = disponibles[p.id]; if (q) { %><span class="quedan" <%= q.quedan > 0 && !q.poco && q.quedan > 5 ? 'hidden' : '' %>><%= q.quedan > 0 ? 'Quedan ' + q.quedan : 'Sin stock' %></span><% } %>
+                            <span class="info"><span class="nombre"><%= p.nombre %></span><span class="precio">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span></span>
+                        </button>
+                    <% }) %>
+                    <% if (productos.length === 0) { %>
+                        <div class="sin-resultados"><i class="bi bi-box-seam"></i>No hay productos con precio cargado todavía. Cargalos desde <a href="/productos">Productos</a>.</div>
+                    <% } %>
+                    <div class="sin-resultados" id="sinResultados" style="display:none"><i class="bi bi-search"></i>Ningún producto coincide con la búsqueda.</div>
+                </div>
+            </div>
+
+            <div class="carrito-col">
+                <div class="carrito-panel">
+                    <div class="carrito-header">
+                        <div class="titulo">Venta<span class="cuenta" id="cuentaItems"></span></div>
+                        <button class="btn-vaciar" id="btnVaciarCarrito" title="Vaciar pedido">Vaciar</button>
+                    </div>
+                    <div class="carrito-items" id="carritoItems"></div>
+                    <div class="carrito-footer">
+                                                <div class="servicio-sel">
+                            <button type="button" class="servicio-btn activo" data-servicio="llevar"><i class="bi bi-bag-check"></i>Llevar</button>
+                            <button type="button" class="servicio-btn" data-servicio="local"><i class="bi bi-shop"></i>Local</button>
+                            <button type="button" class="servicio-btn" data-servicio="pedido"><i class="bi bi-telephone"></i>Pedido</button>
+                        </div>
+                                                <div class="metodos">
+                            <% METODOS.forEach((m, i) => { %>
+                                <button type="button" class="metodo-btn<%= i === 0 ? ' activo' : '' %>" data-metodo="<%= m.id %>"><i class="bi <%= m.icono %>"></i><%= m.nombre %></button>
+                            <% }) %>
+                        </div>
+                        <div class="vuelto" hidden><div class="vuelto-fila"><span class="vuelto-chips d-flex gap-1"></span><input type="number" min="0" step="any" inputmode="decimal" class="paga-con" placeholder="Paga con" aria-label="¿Con cuánto paga?"></div><div class="vuelto-res" hidden><span></span><strong></strong></div></div>
+                        <div class="carrito-total"><span class="rotulo">Total</span><span class="monto" id="carritoTotal">$0</span></div>
+                        <button class="btn-cobrar" id="btnCobrar" disabled>Cobrar</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </main>
+
+    <!-- Celular: barra con el total que abre el pedido -->
+    <button type="button" class="barra-movil" id="barraMovil" data-bs-toggle="modal" data-bs-target="#modalCarritoMovil">
+        <span id="barraMovilCantidad"></span><span class="der" id="barraMovilTotal">$0</span>
+    </button>
+
+    <div class="modal fade" id="modalCarritoMovil" tabindex="-1" aria-label="Venta">
+      <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="carrito-header">
+            <div class="titulo">Venta</div>
+            <button class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="carrito-items" id="carritoItemsMovil"></div>
+          <div class="carrito-footer">
+                                    <div class="servicio-sel">
+                            <button type="button" class="servicio-btn activo" data-servicio="llevar"><i class="bi bi-bag-check"></i>Llevar</button>
+                            <button type="button" class="servicio-btn" data-servicio="local"><i class="bi bi-shop"></i>Local</button>
+                            <button type="button" class="servicio-btn" data-servicio="pedido"><i class="bi bi-telephone"></i>Pedido</button>
+                        </div>
+                                    <div class="metodos">
+                <% METODOS.forEach((m, i) => { %>
+                    <button type="button" class="metodo-btn<%= i === 0 ? ' activo' : '' %>" data-metodo="<%= m.id %>"><i class="bi <%= m.icono %>"></i><%= m.nombre %></button>
+                <% }) %>
+            </div>
+            <div class="vuelto" hidden><div class="vuelto-fila"><span class="vuelto-chips d-flex gap-1"></span><input type="number" min="0" step="any" inputmode="decimal" class="paga-con" placeholder="Paga con" aria-label="¿Con cuánto paga?"></div><div class="vuelto-res" hidden><span></span><strong></strong></div></div>
+                        <div class="carrito-total"><span class="rotulo">Total</span><span class="monto" id="carritoTotalMovil">$0</span></div>
+            <button class="btn-cobrar" id="btnCobrarMovil" disabled>Cobrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ventana al elegir un producto: descripción / observaciones (ej: sin mayonesa) -->
+    <div class="modal fade" id="modalNota" tabindex="-1" aria-labelledby="notaProducto" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title" id="notaProducto"></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <div class="agregados" id="agregados" role="group" aria-label="Agregados" hidden></div>
+            <label for="notaTexto" class="form-label fw-semibold mb-1">¿Alguna aclaración? <span class="text-muted fw-normal">(opcional)</span></label>
+            <input type="text" id="notaTexto" class="form-control form-control-lg" maxlength="300" autocomplete="off" placeholder="Ej: sin mayonesa, sin cebolla, bien cocido...">
+            <div class="form-text">Sale resaltada en el ticket y en la pantalla de Cocina.</div>
+            <div class="d-flex align-items-center justify-content-between mt-3" id="notaCantidadWrap">
+              <span class="fw-semibold">Cantidad</span>
+              <div class="qty-stepper">
+                <button type="button" id="notaMenos" aria-label="Quitar uno"><i class="bi bi-dash-lg"></i></button>
+                <span id="notaCantidad">1</span>
+                <button type="button" id="notaMas" aria-label="Agregar uno"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-primary flex-grow-1" id="notaAceptar"><span id="notaAceptarTexto">Agregar</span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Datos del pedido por teléfono o WhatsApp -->
+    <div class="modal fade" id="modalPedido" tabindex="-1" aria-labelledby="pedidoTitulo" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered">
+        <form class="modal-content" id="formPedido" autocomplete="off">
+          <div class="modal-header"><h5 class="modal-title" id="pedidoTitulo">¿Para quién es?</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+          <div class="modal-body"><%- include('partials/pedido-datos', { medios, envioCosto, editar: false }) %></div>
+          <div class="modal-footer"><div class="w-100 d-flex justify-content-between align-items-baseline mb-1"><span class="text-muted">Total con envío</span><strong class="fs-3" id="pTotal"></strong></div>
+            <button type="submit" class="btn btn-success btn-lg w-100" id="pGuardar">Mandar a cocina</button></div>
+        </form>
+      </div>
+    </div>
+
+    <script>window.__CAJA__ = <%- json({ opciones, bloquearStock, envioCosto }) %>;</script>
+    <script src="<%= v('/vendor/jquery.js') %>"></script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/tickets-locales.js') %>"></script>
+    <script src="<%= v('/js/caja-turno.js') %>"></script>
+    <script src="<%= v('/js/ultimas-ventas.js') %>"></script>
+    <script src="<%= v('/js/pedido-datos.js') %>"></script>
+    <script src="<%= v('/js/venta-catalogo.js') %>"></script>
+</body>
+</html>

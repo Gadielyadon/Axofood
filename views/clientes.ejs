@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Clientes · AxoFood</title>
+    
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab"><div><h4>Clientes</h4><div class="sub">Para cobrar a nombre de alguien o guardar su dirección.</div></div>
+            <div class="acciones"><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#clienteModal"><i class="bi bi-plus-lg me-2"></i>Nuevo cliente</button></div></div>
+        <div class="card">
+            <div class="card-body">
+                <div class="filtro-tabla mb-2"><div class="input-group" style="max-width:380px">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="buscarCliente" placeholder="Buscar por nombre o teléfono" aria-label="Buscar cliente">
+                </div></div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover fichas">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Nombre</th>
+                                <th>Dirección</th>
+                                <th>Teléfono</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientesTabla">
+                            <% clientes.forEach(function(cliente) { %>
+                                <tr>
+                                    <td><%= cliente.nombre %></td>
+                                    <td><%= cliente.direccion || '—' %></td>
+                                    <td><%= cliente.telefono || '—' %></td>
+                                    <td class="text-center">
+                                        <div class="action-buttons">
+                                            <button class="btn btn-sm btn-outline-primary me-1" 
+                                                    data-cliente-id="<%= cliente.id %>"
+                                                    data-action="editar"
+                                                    title="Editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    data-cliente-id="<%= cliente.id %>"
+                                                    data-action="eliminar"
+                                                    title="Eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    </main>
+
+    <!-- Modal Cliente -->
+    <div class="modal fade" id="clienteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <span id="modalTitle">Nuevo Cliente</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formCliente">
+                        <input type="hidden" id="clienteId">
+                        <div class="mb-3">
+                            <label class="form-label">Nombre</label>
+                            <input type="text" class="form-control" id="nombre" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Dirección</label>
+                            <input type="text" class="form-control" id="direccion">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Teléfono</label>
+                            <input type="text" class="form-control" id="telefono">
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="guardarCliente">
+                        <i class="bi bi-save me-1"></i>
+                        Guardar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="<%= v('/vendor/jquery.js') %>"></script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/js/clientes.js') %>"></script>
+</body>
+</html> 

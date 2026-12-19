@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Carta digital · AxoFood</title>
+    <style>
+        .card { margin-bottom: 16px; } .card-header { display: flex; align-items: center; gap: 8px; }
+        .estilos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .estilo { border: 2px solid var(--linea); border-radius: 12px; padding: 8px; cursor: pointer; text-align: center; font-size: .8rem; font-weight: 600; background: #fff; }
+        .estilo input { display: none; }
+        .estilo .mini { height: 46px; border-radius: 7px; margin-bottom: 6px; border: 1px solid rgba(0,0,0,.1); position: relative; overflow: hidden; }
+        .estilo .mini::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 18px; background: var(--c); }
+        .mini.clasico { background: #FAF6EF; --c: linear-gradient(160deg, #F5A800, #B86E00); }
+        .mini.elegante { background: #1E1A17; --c: #2B241F; }
+        .mini.moderno { background: #fff; --c: #FFF3D1; }
+        .estilo:has(input:checked) { border-color: var(--mostaza-canto); background: var(--mostaza-luz); }
+        .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .presets button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #cfd6dd; }
+        .cat-box { border: 1px solid #e5e9ee; border-radius: 12px; margin-bottom: 8px; background: #fff; }
+        .cat-box summary { list-style: none; cursor: pointer; padding: 9px 12px; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+        .cat-box summary::-webkit-details-marker { display: none; }
+        .cat-box .cuenta { margin-left: auto; font-size: .75rem; color: var(--suave); font-weight: 500; }
+        .cat-box .mover button { border: 0; background: #f1f4f7; border-radius: 7px; width: 34px; height: 34px; line-height: 1; padding: 0; }
+        .cat-box .mover button:hover { background: var(--mostaza); }
+        .prod-fila { display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-top: 1px dashed #edf0f3; font-size: .88rem; }
+        .prod-fila.oculto .nm { opacity: .45; text-decoration: line-through; }
+        .prod-fila .nm { flex: 1; min-width: 0; }
+        .prod-fila .pr { color: var(--suave); font-size: .8rem; }
+        .vista { position: sticky; top: 14px; }
+        .telefono { width: 392px; max-width: 100%; margin: 14px auto 0; background: #111; border-radius: 38px; padding: 12px; box-shadow: 0 18px 40px rgba(0,0,0,.3); }
+        .telefono iframe { width: 100%; height: 740px; border: 0; border-radius: 28px; background: #fff; display: block; }
+        .hoja-wrap { margin: 14px auto 0; width: 100%; overflow: hidden; border-radius: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.25); background: #fff; }
+        .hoja-wrap iframe { width: 794px; height: 1123px; border: 0; transform-origin: top left; display: block; }
+        .savebar { position: sticky; bottom: 14px; padding: 4px 0 18px; z-index: 5; }
+        @media (max-width: 991.98px) { .savebar { bottom: calc(var(--barra-inf) + 10px + env(safe-area-inset-bottom)); } }
+        @media (max-width: 991px) { .vista { position: static; } }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+<%- include('partials/navbar') %>
+
+<main class="flex-grow-1">
+<div class="container-fluid px-3 px-lg-4 pb-4">
+    <div class="pagina-cab"><div><h4>Carta digital</h4><div class="sub">Cómo ven tu carta los clientes al escanear el QR. Los productos salen de <a href="/productos">Productos</a>.</div></div>
+        <div class="acciones">
+            <a class="btn" href="/carta" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right me-1"></i>Ver la carta</a>
+            <a class="btn" href="/mesas/qr"><i class="bi bi-qr-code me-1"></i>QR</a>
+            <a class="btn" id="btnImprimir" href="/carta-digital/imprimir" target="_blank" rel="noopener"><i class="bi bi-printer me-1"></i>Imprimir carta</a>
+        </div></div>
+
+    <div class="row g-3">
+        <!-- ============ Ajustes ============ -->
+        <div class="col-lg-5">
+            <form id="formCarta" autocomplete="off">
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-card-heading"></i>Identidad</div>
+                    <div class="card-body">
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" type="checkbox" role="switch" id="activa" name="carta_activa" value="1" <%= Number(cfg.carta_activa) === 1 ? 'checked' : '' %>>
+                            <label class="form-check-label fw-semibold" for="activa">Carta digital publicada <span class="text-muted fw-normal">(visible al escanear el QR)</span></label>
+                        </div>
+                        <label class="form-label fw-semibold">Nombre en la carta</label>
+                        <input type="text" class="form-control mb-3" name="carta_nombre_publico" maxlength="100" value="<%= cfg.carta_nombre_publico || '' %>" placeholder="<%= cfg.nombre_negocio || 'Nombre del negocio' %>">
+                        <label class="form-label fw-semibold">Subtítulo / eslogan</label>
+                        <input type="text" class="form-control mb-3" name="carta_subtitulo" maxlength="120" value="<%= cfg.carta_subtitulo || '' %>" placeholder="Ej: Cocina de autor desde 1998">
+                        <label class="form-label fw-semibold">Logo</label>
+                        <div class="d-flex align-items-center gap-3">
+                            <img id="logoPrev" src="<%= (cfg.tiene_carta_logo || cfg.tiene_logo) ? '/carta/logo?t=' + Date.now() : '' %>" alt="" class="border rounded-circle bg-white p-1" style="width:64px;height:64px;object-fit:contain;<%= (cfg.tiene_carta_logo || cfg.tiene_logo) ? '' : 'display:none' %>">
+                            <div class="flex-grow-1">
+                                <input type="file" class="form-control form-control-sm" id="logo" name="carta_logo" accept="image/*">
+                                <div class="form-text"><%= logoPropio ? 'Usando un logo propio de la carta.' : (cfg.tiene_logo ? 'Si no subís uno, usa el logo del negocio.' : 'Todavía no hay logo cargado.') %>
+                                    <% if (logoPropio) { %><a href="#" id="quitarLogo">Quitar logo de la carta</a><% } %></div>
+                            </div>
+                        </div>
+                        <input type="hidden" name="quitar_logo" id="quitarLogoInput" value="0">
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-palette"></i>Diseño</div>
+                    <div class="card-body">
+                        <div class="estilos mb-3">
+                            <% [['clasico', 'Clásico'], ['elegante', 'Elegante (oscuro)'], ['moderno', 'Moderno']].forEach(function (e) { %>
+                                <label class="estilo"><input type="radio" name="carta_estilo" value="<%= e[0] %>" <%= (cfg.carta_estilo || 'clasico') === e[0] ? 'checked' : '' %>><div class="mini <%= e[0] %>"></div><%= e[1] %></label>
+                            <% }) %>
+                        </div>
+                        <label class="form-label fw-semibold">Color principal</label>
+                        <input type="color" class="form-control form-control-color w-100" name="carta_color_principal" id="color" value="<%= cfg.carta_color_principal || '#26C9B4' %>">
+                        <div class="presets">
+                            <% ['#26C9B4', '#C8553D', '#B8860B', '#7A1F3D', '#2E7D32', '#1F4E79', '#6A4C93', '#F57C00', '#2B2420'].forEach(function (c) { %><button type="button" data-color="<%= c %>" style="background:<%= c %>" title="<%= c %>"></button><% }) %>
+                        </div>
+                        <div class="form-check form-switch mt-3">
+                            <input class="form-check-input" type="checkbox" role="switch" id="fotos" name="carta_mostrar_fotos" value="1" <%= Number(cfg.carta_mostrar_fotos) === 1 ? 'checked' : '' %>>
+                            <label class="form-check-label" for="fotos">Mostrar fotos de los productos</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header"><i class="bi bi-chat-square-text"></i>Pie de la carta</div>
+                    <div class="card-body">
+                        <label class="form-label fw-semibold">Mensaje</label>
+                        <input type="text" class="form-control mb-3" name="carta_pie" maxlength="200" value="<%= cfg.carta_pie || '' %>" placeholder="Ej: Precios con IVA incluido. Consultá por alérgenos.">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="contacto" name="carta_mostrar_contacto" value="1" <%= Number(cfg.carta_mostrar_contacto) === 1 ? 'checked' : '' %>>
+                            <label class="form-check-label" for="contacto">Mostrar dirección y teléfono <span class="text-muted">(de Configuración)</span></label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="savebar">
+                    <button type="submit" class="btn btn-primary btn-lg w-100" id="btnGuardar"><i class="bi bi-check2-circle me-1"></i>Guardar cambios</button>
+                </div>
+            </form>
+
+            <div class="card">
+                <div class="card-header"><i class="bi bi-list-nested"></i>Contenido de la carta
+                    <a href="/productos" class="btn btn-sm ms-auto"><i class="bi bi-pencil me-1"></i>Editar productos</a>
+                </div>
+                <div class="card-body">
+                    <div class="small text-muted mb-2"><%= totalVisibles %> productos en la carta<% if (totalOcultos) { %> · <%= totalOcultos %> ocultos<% } %>. Ordená las secciones con las flechas y destildá lo que no quieras mostrar.
+                    <% if (sinPrecio) { %><br><i class="bi bi-info-circle"></i> <%= sinPrecio %> producto(s) sin precio no se muestran.<% } %></div>
+                    <div id="listaCats">
+                        <% categorias.forEach(function (c) { %>
+                            <details class="cat-box" data-cat="<%= c.nombre %>">
+                                <summary>
+                                    <span class="mover"><button type="button" data-mover="-1" title="Subir sección"><i class="bi bi-arrow-up"></i></button> <button type="button" data-mover="1" title="Bajar sección"><i class="bi bi-arrow-down"></i></button></span>
+                                    <span><%= c.nombre %></span><span class="cuenta"><%= c.items.length %> prod.</span>
+                                </summary>
+                                <% c.items.forEach(function (p) { %>
+                                    <div class="prod-fila<%= p.en_carta ? '' : ' oculto' %>">
+                                        <div class="form-check form-switch m-0"><input class="form-check-input chk-vis" type="checkbox" role="switch" data-id="<%= p.id %>" <%= p.en_carta ? 'checked' : '' %>></div>
+                                        <span class="nm"><%= p.nombre %></span><span class="pr">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span>
+                                    </div>
+                                <% }) %>
+                            </details>
+                        <% }) %>
+                        <% if (!categorias.length) { %><div class="text-muted small">Todavía no hay productos con precio. Cargalos en Productos.</div><% } %>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ Vista previa ============ -->
+        <div class="col-lg-7">
+            <div class="vista">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div class="seg" id="tabsVista">
+                        <button type="button" class="on" data-v="movil"><i class="bi bi-phone me-1"></i>Celular</button>
+                        <button type="button" data-v="hoja"><i class="bi bi-file-earmark-text me-1"></i>Hoja impresa</button>
+                    </div>
+                    <span class="text-muted small ms-auto"><i class="bi bi-eye me-1"></i>Vista previa en vivo (lo que cambies se ve al instante)</span>
+                </div>
+                <div id="vMovil" class="telefono"><iframe id="frameMovil" title="Vista previa celular"></iframe></div>
+                <div id="vHoja" class="hoja-wrap" style="display:none"><iframe id="frameHoja" title="Vista previa impresa"></iframe></div>
+            </div>
+        </div>
+    </div>
+</div>
+</main>
+
+<script src="<%= v('/vendor/bootstrap.js') %>"></script>
+<script>
+(function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var form = $('formCarta'), vista = 'movil', temporizador = null;
+
+    function consulta() {
+        var f = new FormData(form), q = new URLSearchParams();
+        q.set('color', f.get('carta_color_principal'));
+        q.set('estilo', f.get('carta_estilo') || 'clasico');
+        q.set('fotos', $('fotos').checked ? '1' : '0');
+        q.set('contacto', $('contacto').checked ? '1' : '0');
+        q.set('nombre', f.get('carta_nombre_publico') || '');
+        q.set('subtitulo', f.get('carta_subtitulo') || '');
+        q.set('pie', f.get('carta_pie') || '');
+        return q;
+    }
+    function ajustarHoja() {
+        var w = $('vHoja').clientWidth || 600, k = w / 794;
+        $('frameHoja').style.transform = 'scale(' + k + ')';
+        $('vHoja').style.height = Math.round(1123 * k) + 'px';
+    }
+    function actualizar() {
+        var q = consulta();
+        if (vista === 'movil') $('frameMovil').src = '/carta-digital/vista-previa?' + q;
+        else { q.set('embed', '1'); q.set('fotos', '0'); $('frameHoja').src = '/carta-digital/imprimir?' + q; ajustarHoja(); }
+        var p = consulta(); p.set('fotos', '0'); $('btnImprimir').href = '/carta-digital/imprimir?' + p;
+    }
+    function programar() { clearTimeout(temporizador); temporizador = setTimeout(actualizar, 350); }
+
+    form.addEventListener('input', programar);
+    form.addEventListener('change', programar);
+    document.querySelectorAll('.presets button').forEach(function (b) {
+        b.addEventListener('click', function () { $('color').value = b.dataset.color; programar(); });
+    });
+    $('logo').addEventListener('change', function () {
+        var f = this.files[0]; if (!f) return;
+        $('logoPrev').src = URL.createObjectURL(f); $('logoPrev').style.display = 'block'; $('quitarLogoInput').value = '0';
+    });
+    if ($('quitarLogo')) $('quitarLogo').addEventListener('click', function (e) {
+        e.preventDefault(); $('quitarLogoInput').value = '1'; $('logoPrev').style.display = 'none'; this.textContent = 'Se quitará al guardar';
+    });
+
+    document.querySelectorAll('#tabsVista button').forEach(function (b) {
+        b.addEventListener('click', function () {
+            vista = b.dataset.v;
+            document.querySelectorAll('#tabsVista button').forEach(function (x) { x.classList.toggle('on', x === b); });
+            $('vMovil').style.display = vista === 'movil' ? '' : 'none';
+            $('vHoja').style.display = vista === 'hoja' ? '' : 'none';
+            actualizar();
+        });
+    });
+    window.addEventListener('resize', ajustarHoja);
+
+    form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var btn = $('btnGuardar'), html = btn.innerHTML; btn.disabled = true;
+        try {
+            var fd = new FormData(form);
+            ['carta_activa', 'carta_mostrar_fotos', 'carta_mostrar_contacto'].forEach(function (n) { fd.set(n, form.elements[n].checked ? '1' : '0'); });
+            var r = await fetch('/carta-digital/guardar', { method: 'POST', body: fd });
+            var d = await r.json().catch(function () { return {}; });
+            if (!r.ok) throw new Error(d.error || 'No se pudo guardar');
+            btn.innerHTML = '<i class="bi bi-check-lg me-1"></i>¡Guardado!';
+            setTimeout(function () { location.reload(); }, 600);
+        } catch (err) { alert(err.message); btn.innerHTML = html; btn.disabled = false; }
+    });
+
+    // Mostrar / ocultar productos
+    document.querySelectorAll('.chk-vis').forEach(function (c) {
+        c.addEventListener('change', async function () {
+            c.closest('.prod-fila').classList.toggle('oculto', !c.checked);
+            var r = await fetch('/carta-digital/producto/' + c.dataset.id + '/visible', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ visible: c.checked ? 1 : 0 }) });
+            if (!r.ok) { alert('No se pudo actualizar el producto'); c.checked = !c.checked; return; }
+            actualizar();
+        });
+    });
+
+    // Reordenar secciones
+    $('listaCats').addEventListener('click', async function (e) {
+        var b = e.target.closest('button[data-mover]'); if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        var box = b.closest('.cat-box'), dir = Number(b.dataset.mover);
+        var otro = dir < 0 ? box.previousElementSibling : box.nextElementSibling; if (!otro) return;
+        if (dir < 0) otro.before(box); else otro.after(box);
+        var nombres = Array.from($('listaCats').querySelectorAll('.cat-box')).map(function (x) { return x.dataset.cat; });
+        await fetch('/carta-digital/orden', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ categorias: nombres }) });
+        actualizar();
+    });
+
+    actualizar();
+})();
+</script>
+</body>
+</html>

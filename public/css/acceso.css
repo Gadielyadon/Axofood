@@ -1,0 +1,48 @@
+/* Ingreso y primer uso: foto del local a la izquierda, formulario a la derecha. En celular, la foto arriba. */
+.acceso { min-height: 100vh; min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; background: var(--loza); }
+.acceso-foto { position: sticky; top: 0; height: 100vh; height: 100dvh; padding: 18px 0 24px 18px; perspective: 1400px; }
+.acceso-marco { position: relative; height: 100%; border-radius: 30px; background: #FFC42B center / cover no-repeat; box-shadow: 0 6px 0 var(--canto), 0 26px 40px -22px rgba(35,39,46,.6); transform-style: preserve-3d; }
+.acceso-marco::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 2px 1px rgba(255,255,255,.55), inset 0 0 0 1px rgba(35,39,46,.06); pointer-events: none; }
+/* El cartel: una placa con espesor apoyada sobre la foto */
+.cartel { position: absolute; left: 28px; bottom: 30px; max-width: calc(100% - 56px); background: #fff; border-radius: 22px; padding: 20px 28px 22px; transform: translateZ(46px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out;
+    box-shadow: 0 1px 0 #E8ECEF, 0 8px 0 var(--canto), 0 30px 36px -12px rgba(35,39,46,.5); }
+.cartel p { margin: 0 0 2px; font-size: 1.1rem; color: var(--suave); }
+.cartel h1 { margin: 0; font-size: clamp(2rem, 3.7vw, 3.5rem); line-height: 1; letter-spacing: -.03em; text-wrap: balance; overflow-wrap: anywhere; }
+
+.acceso-form { display: grid; place-items: center; padding: 32px 24px; perspective: 1400px; }
+.placa { width: 100%; max-width: 420px; background: #fff; border-radius: 28px; padding: 36px 34px 34px; transform: rotateX(var(--rx2, 0deg)) rotateY(var(--ry2, 0deg)); transition: transform .25s ease-out;
+    box-shadow: inset 0 2px 0 #fff, 0 7px 0 var(--canto), 0 36px 48px -22px rgba(35,39,46,.42); }
+.placa.ancha { max-width: 520px; }
+.placa h2 { font-size: 2rem; margin: 0 0 4px; letter-spacing: -.02em; }
+.placa .ayuda { color: var(--suave); margin-bottom: 24px; }
+.campo { position: relative; margin-bottom: 18px; }
+.campo label { display: block; font-weight: 600; margin-bottom: 7px; }
+.campo input { width: 100%; height: 56px; border: 0; border-radius: 15px; padding: 0 18px; font-size: 1.08rem; color: var(--tinta); background: #EFF2F4; box-shadow: inset 0 3px 5px rgba(35,39,46,.13), inset 0 0 0 1px rgba(35,39,46,.05), 0 1px 0 #fff; }
+.campo input:focus { outline: 0 !important; background: #fff; box-shadow: inset 0 0 0 2.5px var(--tinta); }
+.campo .ver { position: absolute; right: 6px; bottom: 6px; width: 44px; height: 44px; border: 0; border-radius: 11px; background: transparent; color: var(--suave); font-size: 1.2rem; }
+.campo .ver:hover { color: var(--tinta); } .campo.con-ver input { padding-right: 58px; }
+.tecla { width: 100%; height: 62px; margin-top: 8px; border: 0; border-radius: 17px; font-size: 1.18rem; font-weight: 700; color: var(--tinta); background: linear-gradient(#FFCE4D, var(--mostaza)); box-shadow: inset 0 2px 0 rgba(255,255,255,.6), 0 7px 0 var(--mostaza-canto), 0 18px 22px -10px rgba(150,100,0,.65); transition: transform .08s, box-shadow .08s; }
+.tecla:hover { filter: brightness(1.03); }
+.tecla:active { transform: translateY(6px); box-shadow: inset 0 2px 0 rgba(255,255,255,.4), 0 1px 0 var(--mostaza-canto), 0 3px 6px -2px rgba(150,100,0,.5); }
+.tecla:disabled { filter: saturate(.4); }
+.aviso-error { display: flex; gap: 10px; background: var(--rojo-luz); color: var(--rojo-tx); border-radius: 14px; padding: 12px 15px; margin-bottom: 20px; font-weight: 500; }
+.placa .pie { color: var(--suave); font-size: .9rem; margin: 26px 0 0; }
+.opcion { display: block; position: relative; cursor: pointer; margin-bottom: 12px; }
+.opcion input { position: absolute; opacity: 0; }
+.opcion span { display: block; padding: 14px 16px; border-radius: 15px; background: #fff; box-shadow: inset 0 0 0 1px var(--linea), 0 4px 0 var(--canto); color: var(--suave); font-size: .93rem; }
+.opcion b { display: block; color: var(--tinta); font-size: 1.05rem; }
+.opcion input:checked + span { background: var(--mostaza-luz); box-shadow: inset 0 0 0 2.5px var(--mostaza-canto), 0 2px 0 var(--mostaza-canto); transform: translateY(2px); color: #5C3F00; }
+.opcion input:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 2px; }
+
+@media (min-width: 861px) and (max-height: 640px) { .placa { padding: 24px 30px; } .placa .ayuda { margin-bottom: 14px; } .campo { margin-bottom: 12px; } }
+@media (max-width: 860px) {
+    .acceso { display: block; }
+    .acceso-foto { position: relative; height: 44vh; height: 44dvh; min-height: 260px; padding: 0; }
+    .acceso-marco { border-radius: 0 0 30px 30px; background-position: center 34%; }
+    .cartel { left: 18px; right: 18px; max-width: none; bottom: -30px; padding: 15px 22px 17px; border-radius: 20px; z-index: 2; transform: none; }
+    .cartel p { font-size: 1rem; } .cartel h1 { font-size: clamp(1.75rem, 8.4vw, 2.6rem); }
+    .acceso-form { display: block; padding: 62px 18px 34px; }
+    .placa { max-width: 520px; margin: 0 auto; padding: 0 4px; background: none; box-shadow: none; transform: none; }
+    .placa h2 { font-size: 1.5rem; } .placa .ayuda { margin-bottom: 18px; }
+    .campo input { background: #fff; }
+}

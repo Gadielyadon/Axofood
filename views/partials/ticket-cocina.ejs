@@ -1,0 +1,37 @@
+<%# Ticket de COCINA. Recibe: config, numeroTexto, tipoTexto, esLlevar, atendio, items %>
+<%
+  const _c = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+  const _unidades = items.reduce((a, it) => a + Number(it.cantidad || 0), 0);
+  const _hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
+%>
+<section class="ticket" id="ticket-cocina">
+    <div class="k-titulo">COCINA</div>
+
+    <div class="k-grande">
+        <strong><%= esLlevar ? numeroTexto : tipoTexto %></strong>
+        <span><%= esLlevar ? tipoTexto : 'Pedido ' + numeroTexto %></span>
+    </div>
+
+    <div class="t-fila"><span>Hora</span><span><%= _hora %></span></div>
+    <% if (atendio) { %><div class="t-fila"><span>Atendió</span><span><%= atendio %></span></div><% } %>
+
+    <% if (typeof entrega !== 'undefined' && entrega) { %><div class="t-fila"><span>Para</span><span><%= entrega.contacto %><%= entrega.hora ? ' · ' + entrega.hora + ' h' : '' %></span></div><% } %>
+
+    <hr class="t-linea-fuerte">
+
+    <% if (!items.length) { %>
+        <div class="t-centro t-chico" style="padding:4mm 0;">Sin ítems para preparar.</div>
+    <% } %>
+    <% items.forEach(function (it) { %>
+        <div class="k-item">
+            <div class="k-cant"><%= _c(it.cantidad) %></div>
+            <div>
+                <div class="k-nombre"><%= it.producto_nombre %></div>
+                <% if (String(it.nota || '').trim()) { %><div class="k-nota"><%= it.nota %></div><% } %>
+            </div>
+        </div>
+    <% }) %>
+
+    <hr class="t-linea-fuerte">
+    <div class="k-total"><span>TOTAL DE ÍTEMS</span><span><%= _c(_unidades) %></span></div>
+</section>

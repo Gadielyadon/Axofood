@@ -1,0 +1,5 @@
+{
+  "env": { "NODE_ENV": "development" },
+  "ext": "js,ejs,css",
+  "ignore": ["data/*", "test/*", "dist/*", "node_modules/*"]
+}

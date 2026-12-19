@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Dashboard · AxoFood</title>
+    <style>
+        .card { height: 100%; }
+        .vista { display: none; } .vista.on { display: block; }
+        .chip-cocina { border-radius: 14px; padding: .8rem .4rem; text-align: center; background: var(--hundido); box-shadow: var(--tallado); }
+        .chip-cocina .n { font-size: 1.9rem; font-weight: 800; line-height: 1.1; } .chip-cocina small { color: var(--suave); }
+        .chip-cocina.pend { background: var(--mostaza-luz); } .chip-cocina.listo { background: var(--verde-luz); }
+        .metodo { display: flex; justify-content: space-between; align-items: center; padding: .62rem 0; border-bottom: 1px solid #EBEEF0; } .metodo:last-child { border-bottom: 0; } .metodo i { color: var(--suave); }
+        .barra { height: 9px; border-radius: 5px; background: #E7EBEE; overflow: hidden; } .barra > span { display: block; height: 100%; background: var(--mostaza); border-radius: 5px; }
+        .top-item { padding: .5rem 0; }
+        .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--verde); display: inline-block; margin-right: 7px; } .punto.error { background: var(--rojo); }
+        .grafico { position: relative; height: 270px; }
+        .vacio { color: var(--suave); text-align: center; padding: 1.6rem 0; }
+        .nav-fecha { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; } .nav-fecha input { width: auto; min-width: 150px; font-weight: 600; }
+        .nav-fecha .btn-flecha { width: 44px; height: 42px; border: 0; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px var(--linea), 0 3px 0 var(--canto); } .nav-fecha .btn-flecha:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--canto); }
+        .rapidos { display: flex; gap: 6px; } .rapidos button { border: 0; background: transparent; border-radius: 10px; padding: 7px 11px; color: var(--suave); font-weight: 500; white-space: nowrap; } .rapidos button:hover { background: var(--hundido); color: var(--tinta); } .rapidos button.on { background: var(--grafito); color: #fff; }
+        .periodo-titulo { font-weight: 800; font-size: 1.25rem; }
+        .pago-tag { padding: 2px 9px; border-radius: 8px; font-size: .86rem; background: #E7EBEE; }
+        .cargando { opacity: .55; transition: opacity .15s; }
+        @media (max-width: 700px) { .nav-fecha, .nav-fecha input { flex: 1; min-width: 0 !important; } .nav-fecha { width: 100%; } .panel-fecha .seg { width: 100%; } .panel-fecha .seg button { flex: 1; justify-content: center; padding: .5rem .2rem; } .panel-fecha .seg i { display: none; } .grafico { height: 220px; } .kpi { padding: .9rem 1rem !important; } }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <% const _mostr = (typeof modo !== 'undefined' && modo === 'mostrador'); const _equipo = _mostr ? 'cajero' : 'mesero'; const _Equipo = _mostr ? 'Cajero' : 'Mesero'; %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab">
+            <div><h4>Resumen</h4><div class="sub"><span class="punto" id="estado"></span>Actualizado a las <span id="actualizado">--:--:--</span></div></div>
+            <div class="acciones" style="flex:0 1 auto"><div class="seg" id="segVista" role="group" aria-label="Qué mirar">
+                <button type="button" data-vista="hoy">Hoy</button>
+                <button type="button" data-vista="fecha">Por fecha</button>
+                <button type="button" data-vista="tendencia">Tendencias</button>
+            </div></div>
+        </div>
+
+        <section class="vista" id="vista-hoy">
+            <a href="/stock" class="alert alert-warning d-block text-decoration-none" id="stockBajo" hidden></a>
+        <!-- HOY -->
+                <div class="row g-3">
+            <div class="<%= _mostr ? 'col-12 col-sm-4' : 'col-6' %> col-lg-<%= _mostr ? 4 : 3 %>">
+                <div class="card kpi t-verde">
+                    <div class="label">Vendido hoy</div>
+                    <div class="num" id="hoyTotal">$0</div>
+                    <div class="sub" id="hoyVsAyer">&nbsp;</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-<%= _mostr ? 4 : 3 %>">
+                <div class="card kpi">
+                    <div class="label">Ventas cobradas</div>
+                    <div class="num" id="hoyFacturas">0</div>
+                    <div class="sub">Ticket promedio: <strong id="hoyTicket">$0</strong></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-<%= _mostr ? 4 : 3 %>">
+                <div class="card kpi">
+                    <div class="label">Pedidos de hoy</div>
+                    <div class="num" id="hoyPedidos">0</div>
+                    <div class="sub">Abiertos ahora: <strong id="pedidosAbiertos">0</strong></div>
+                </div>
+            </div>
+            <% if (!_mostr) { %>
+            <div class="col-6 col-lg-3">
+                <div class="card kpi">
+                    <div class="label">Mesas ocupadas</div>
+                    <div class="num"><span id="mesasOcupadas">0</span><span class="text-muted fs-5"> / <span id="mesasTotal">0</span></span></div>
+                    <div class="barra mt-2"><span id="barraMesas" style="width:0%"></span></div>
+                </div>
+            </div>
+            <% } %>
+        </div>
+
+        <div class="row g-3 mt-0">
+            <div class="col-lg-4 col-md-6">
+                <div class="card">
+                    <div class="card-header">Cocina ahora</div>
+                    <div class="card-body">
+                        <div class="row g-2">
+                            <div class="col-4"><div class="chip-cocina pend"><div class="n" id="cocEnviado">0</div><small>Por preparar</small></div></div>
+                            <div class="col-4"><div class="chip-cocina"><div class="n" id="cocPreparando">0</div><small>Preparando</small></div></div>
+                            <div class="col-4"><div class="chip-cocina listo"><div class="n" id="cocListo">0</div><small>Listos</small></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card">
+                    <div class="card-header">Cobrado hoy</div>
+                    <div class="card-body py-2">
+                        <div id="mMetodos"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">Más vendidos hoy</div>
+                    <div class="card-body py-2" id="topProductos"></div>
+                </div>
+            </div>
+        </div>
+
+        </section>
+
+        <section class="vista" id="vista-fecha">
+        <!-- CONSULTA POR FECHA -->
+                <div class="card panel-fecha">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <div class="seg" id="segModo">
+                        <button type="button" data-modo="dia"><i class="bi bi-calendar-event"></i>Día</button>
+                        <button type="button" data-modo="mes"><i class="bi bi-calendar3"></i>Mes</button>
+                        <button type="button" data-modo="anio"><i class="bi bi-calendar-range"></i>Año</button>
+                        <button type="button" data-modo="rango"><i class="bi bi-arrows-expand-vertical"></i>Rango</button>
+                    </div>
+
+                    <div class="nav-fecha" id="navFecha">
+                        <button type="button" class="btn-flecha" id="btnAnterior" title="Anterior"><i class="bi bi-chevron-left"></i></button>
+                        <input type="date" class="form-control" id="inDia">
+                        <input type="month" class="form-control" id="inMes">
+                        <input type="number" class="form-control" id="inAnio" min="2000" max="2100" style="width:110px;min-width:0">
+                        <button type="button" class="btn-flecha" id="btnSiguiente" title="Siguiente"><i class="bi bi-chevron-right"></i></button>
+                    </div>
+
+                    <div class="nav-fecha" id="navRango">
+                        <span class="small text-muted">Desde</span><input type="date" class="form-control" id="inDesde">
+                        <span class="small text-muted">hasta</span><input type="date" class="form-control" id="inHasta">
+                        <button type="button" class="btn btn-primary" id="btnAplicarRango">Ver</button>
+                    </div>
+
+                    <div class="rolable ms-lg-auto"><div class="rapidos" id="rapidos">
+                        <button type="button" data-r="hoy">Hoy</button>
+                        <button type="button" data-r="ayer">Ayer</button>
+                        <button type="button" data-r="semana">Esta semana</button>
+                        <button type="button" data-r="mes">Este mes</button>
+                        <button type="button" data-r="mesPasado">Mes pasado</button>
+                        <button type="button" data-r="anio">Este año</button>
+                    </div></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="resultadosPeriodo" class="mt-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="periodo-titulo"><span id="perTitulo">—</span> <span class="text-muted fw-normal small" id="perDias"></span></div>
+                <a class="btn btn-sm" id="btnExcel" href="#"><i class="bi bi-file-earmark-excel me-1"></i>Exportar a Excel</a>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-6 col-lg-3"><div class="card kpi t-verde">
+                    <div class="label">Total vendido</div>
+                    <div class="num" id="perTotal">$0</div><div class="sub" id="perVs">&nbsp;</div></div></div>
+                <div class="col-6 col-lg-3"><div class="card kpi">
+                    <div class="label">Ventas</div>
+                    <div class="num" id="perFacturas">0</div><div class="sub">Período anterior: <strong id="perFacturasAnt">0</strong></div></div></div>
+                <div class="col-6 col-lg-3"><div class="card kpi">
+                    <div class="label">Ticket promedio</div>
+                    <div class="num" id="perTicket">$0</div><div class="sub">Vendido ÷ ventas</div></div></div>
+                <div class="col-6 col-lg-3"><div class="card kpi">
+                    <div class="label">Venta más alta</div>
+                    <div class="num" id="perMaxima">$0</div><div class="sub">En una sola venta</div></div></div>
+            </div>
+
+            <div class="row g-3 mt-0">
+                <div class="col-lg-8"><div class="card">
+                    <div class="card-header">Ventas <span id="perAgrupado">por día</span></div>
+                    <div class="card-body"><div class="grafico"><canvas id="gPeriodo"></canvas></div></div>
+                </div></div>
+                <div class="col-lg-4"><div class="card">
+                    <div class="card-header">Cobrado por método</div>
+                    <div class="card-body py-2">
+                        <div id="pMetodos"></div>
+                    </div>
+                </div></div>
+            </div>
+
+            <div class="row g-3 mt-0">
+                <div class="col-lg-5"><div class="card">
+                    <div class="card-header">Más vendidos del período</div>
+                    <div class="card-body py-2" id="perTop"></div>
+                </div></div>
+                <div class="col-lg-7"><div class="card">
+                    <div class="card-header">Ventas por <%= _equipo %></div>
+                    <div class="card-body p-0"><div class="table-responsive">
+                        <table class="table tabla mb-0">
+                            <thead><tr><th><%= _Equipo %></th><th class="text-end">Ventas</th><th class="text-end">Total</th></tr></thead>
+                            <tbody id="perMeseros"></tbody>
+                        </table>
+                    </div></div>
+                </div></div>
+            </div>
+
+            <div class="card mt-3" style="height:auto">
+                <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <span>Ventas del período <span class="text-muted fw-normal small" id="perAviso"></span></span>
+                    <div class="input-group input-group-sm" style="max-width:290px">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="perBuscar" placeholder="Cliente o número">
+                    </div>
+                </div>
+                <div class="card-body p-0"><div class="table-responsive" style="max-height:440px;overflow:auto">
+                    <table class="table table-hover tabla fichas mb-0">
+                        <thead><tr><th>N°</th><th>Fecha</th><th>Cliente</th><th><%= _Equipo %></th><th>Pago</th><th class="text-end">Total</th><th class="text-center">Acciones</th></tr></thead>
+                        <tbody id="perLista"></tbody>
+                    </table>
+                </div></div>
+            </div>
+        </div>
+
+        </section>
+
+        <section class="vista" id="vista-tendencia">
+        <!-- SEMANAS -->
+        <div class="seccion">Semanas y mes</div>
+        <div class="row g-3">
+            <div class="col-6 col-lg-3">
+                <div class="card kpi t-verde">
+                    <div class="label">Esta semana</div>
+                    <div class="num" id="semTotal">$0</div>
+                    <div class="sub" id="semVs">&nbsp;</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card kpi">
+                    <div class="label">Semana pasada</div>
+                    <div class="num" id="semPasada">$0</div>
+                    <div class="sub">Lunes a domingo, completa</div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card kpi">
+                    <div class="label">Este mes</div>
+                    <div class="num" id="mesTotal">$0</div>
+                    <div class="sub">Mes anterior: <strong id="mesAnterior">$0</strong></div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card kpi">
+                    <div class="label">Ticket promedio</div>
+                    <div class="num" id="semTicket">$0</div>
+                    <div class="sub">Esta semana · mes: <strong id="mesTicket">$0</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-0">
+            <div class="col-lg-7">
+                <div class="card">
+                    <div class="card-header">Ventas por semana</div>
+                    <div class="card-body"><div class="grafico"><canvas id="gSemanas"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-5">
+                <div class="card">
+                    <div class="card-header">Detalle por semana</div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table tabla mb-0">
+                                <thead><tr><th>Semana</th><th class="text-end">Ventas</th><th class="text-end">Total</th><th class="text-end">vs anterior</th></tr></thead>
+                                <tbody id="tablaSemanas"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mt-0">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Últimos 7 días</div>
+                    <div class="card-body"><div class="grafico"><canvas id="gDias"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Promedio por día de la semana <span class="text-muted fw-normal small">(últimas <span id="nSemanas">8</span> semanas)</span></div>
+                    <div class="card-body"><div class="grafico"><canvas id="gDiaSemana"></canvas></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- EQUIPO Y HORARIOS -->
+        <div class="seccion">Horarios y equipo</div>
+        <div class="row g-3">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Horas pico <span class="text-muted fw-normal small">(últimos <span id="nDiasHoras">30</span> días)</span></div>
+                    <div class="card-body">
+                        <div class="mb-2 small text-muted" id="horaPico">&nbsp;</div>
+                        <div class="grafico"><canvas id="gHoras"></canvas></div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">Ventas por <%= _equipo %></div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table tabla mb-0">
+                                <thead><tr><th><%= _Equipo %></th><th class="text-end">Hoy</th><th class="text-end">Esta semana</th><th class="text-end">Este mes</th><th class="text-end">N° del mes</th></tr></thead>
+                                <tbody id="tablaMeseros"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MESES Y SISTEMA -->
+        <div class="seccion">Meses y sistema</div>
+        <div class="row g-3 mb-3">
+            <div class="col-lg-8">
+                <div class="card">
+                    <div class="card-header">Ventas por mes <span class="text-muted fw-normal small">(últimos 6)</span></div>
+                    <div class="card-body"><div class="grafico"><canvas id="gMeses"></canvas></div></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="card">
+                    <div class="card-header">Datos del sistema</div>
+                    <div class="card-body">
+                        <div class="row g-3 mini text-center">
+                            <div class="col-6"><div class="num" id="sProductos">0</div><div class="label">Productos</div></div>
+                            <div class="col-6"><div class="num" id="sClientes">0</div><div class="label">Clientes</div></div>
+                            <div class="col-6"><div class="num" id="sMesas">0</div><div class="label">Mesas</div></div>
+                            <div class="col-6"><div class="num" id="sUsuarios">0</div><div class="label">Usuarios activos</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        </section>
+
+        <div class="modal fade" id="modalFactura" tabindex="-1">
+            <div class="modal-dialog modal-lg"><div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="tituloFactura">Factura</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-body p-0"><iframe id="frameFactura" style="width:100%;height:600px;border:0"></iframe></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-bs-dismiss="modal">Cerrar</button>
+                    <button type="button" class="btn btn-primary" id="btnImprimirFactura"><i class="bi bi-printer me-1"></i>Imprimir</button>
+                </div>
+            </div></div>
+        </div>
+
+    </div>
+    </main>
+
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/chart.js') %>"></script>
+    <script>
+    (function () {
+        var NARANJA = '#CBD2D8', VERDE = '#FFC42B';   // barras suaves y la destacada
+        Chart.defaults.font.family = "'Fira Sans', sans-serif"; Chart.defaults.font.size = 13; Chart.defaults.color = '#5C6570';
+        var DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+        var plata = function (n) { return '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 }); };
+        var num = function (n) { return Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 }); };
+        var $ = function (id) { return document.getElementById(id); };
+        var texto = function (id, valor) { var e = $(id); if (e) e.textContent = valor; };
+        var fechaCorta = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1]; };
+
+        // "Cobrado por método": una fila por medio de pago configurado (los desactivados solo si tuvieron cobros en el período)
+        function listaMetodos(cont, d) {
+            if (!cont) return;
+            cont.textContent = '';
+            (d.medios || []).forEach(function (m) {
+                var monto = Number((d.metodos || {})[m.clave] || 0);
+                if (!m.activo && !monto) return;
+                var fila = document.createElement('div'); fila.className = 'metodo';
+                var izq = document.createElement('span');
+                var ico = document.createElement('i'); ico.className = 'bi ' + m.icono + ' me-2';
+                izq.appendChild(ico); izq.appendChild(document.createTextNode(m.nombre + (m.activo ? '' : ' (desactivado)')));
+                var der = document.createElement('strong'); der.textContent = plata(monto);
+                fila.appendChild(izq); fila.appendChild(der);
+                cont.appendChild(fila);
+            });
+        }
+
+        // "▲ 12% vs ..." en verde si sube y rojo si baja
+        function variacion(el, actual, previo, sufijo) {
+            if (previo > 0) {
+                var p = Math.round((actual - previo) / previo * 100);
+                el.className = 'sub ' + (p >= 0 ? 'sube' : 'baja');
+                el.textContent = (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '% ' + sufijo;
+            } else {
+                el.className = 'sub';
+                el.textContent = 'Sin datos para comparar';
+            }
+        }
+
+        function barras(id) {
+            return new Chart($(id), {
+                type: 'bar',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: NARANJA, borderRadius: 7, maxBarThickness: 56 }] },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: function (c) { return plata(c.parsed.y); } } } },
+                    scales: { x: { grid: { display: false }, border: { display: false } }, y: { beginAtZero: true, border: { display: false }, grid: { color: '#E9EDF0' }, ticks: { maxTicksLimit: 5, callback: function (v) { return plata(v); } } } }
+                }
+            });
+        }
+        // Pinta de verde la barra "resaltada" (la actual o la máxima)
+        function actualizarBarras(g, etiquetas, datos, resaltada) {
+            g.data.labels = etiquetas;
+            g.data.datasets[0].data = datos;
+            g.data.datasets[0].backgroundColor = datos.map(function (_, i) { return i === resaltada ? VERDE : NARANJA; });
+            g.update();
+        }
+        var indiceMax = function (arr) { var m = -1, k = -1; arr.forEach(function (v, i) { if (v > m) { m = v; k = i; } }); return m > 0 ? k : -1; };
+
+        var gSemanas = barras('gSemanas'), gDias = barras('gDias'), gDiaSemana = barras('gDiaSemana'), gHoras = barras('gHoras'), gMeses = barras('gMeses');
+
+        // Todo texto que viene de la base se inserta con textContent
+        function celda(fila, valor, clase) {
+            var td = document.createElement('td');
+            td.textContent = valor;
+            if (clase) td.className = clase;
+            fila.appendChild(td);
+            return td;
+        }
+        function vaciarTabla(tbody, columnas, mensaje) {
+            tbody.textContent = '';
+            if (mensaje) {
+                var tr = document.createElement('tr');
+                var td = document.createElement('td');
+                td.colSpan = columnas; td.className = 'vacio'; td.textContent = mensaje;
+                tr.appendChild(td); tbody.appendChild(tr);
+            }
+        }
+
+        function render(d) {
+            texto('actualizado', d.actualizado);
+            texto('nSemanas', d.ventanas.semanas);
+            texto('nDiasHoras', d.ventanas.diasHoras);
+
+            // Hoy
+            texto('hoyTotal', plata(d.hoy.total));
+            texto('hoyFacturas', num(d.hoy.facturas));
+            texto('hoyTicket', plata(d.hoy.ticket));
+            texto('hoyPedidos', num(d.hoy.pedidos));
+            texto('pedidosAbiertos', num(d.vivo.pedidos_abiertos));
+            variacion($('hoyVsAyer'), d.hoy.total, d.hoy.ayer, 'vs ayer (' + plata(d.hoy.ayer) + ')');
+            texto('mesasOcupadas', d.vivo.mesas_ocupadas);
+            texto('mesasTotal', d.vivo.mesas_total);
+            if ($('barraMesas')) $('barraMesas').style.width = (d.vivo.mesas_total ? Math.round(d.vivo.mesas_ocupadas / d.vivo.mesas_total * 100) : 0) + '%';
+            texto('cocEnviado', d.vivo.cocina.enviado);
+            texto('cocPreparando', d.vivo.cocina.preparando);
+            texto('cocListo', d.vivo.cocina.listo);
+            listaMetodos($('mMetodos'), d);
+
+            var top = $('topProductos');
+            top.textContent = '';
+            if (!d.topProductos.length) {
+                var v = document.createElement('div'); v.className = 'vacio'; v.textContent = 'Todavía no hay ventas hoy.'; top.appendChild(v);
+            }
+            var max = d.topProductos.length ? d.topProductos[0].cantidad : 1;
+            d.topProductos.forEach(function (p, i) {
+                var fila = document.createElement('div'); fila.className = 'top-item';
+                var linea = document.createElement('div'); linea.className = 'd-flex justify-content-between';
+                var nombre = document.createElement('span'); nombre.textContent = (i + 1) + '. ' + p.nombre;
+                var cant = document.createElement('strong'); cant.textContent = 'x' + num(p.cantidad);
+                linea.appendChild(nombre); linea.appendChild(cant);
+                var barra = document.createElement('div'); barra.className = 'barra mt-1';
+                var relleno = document.createElement('span'); relleno.style.width = Math.max(4, Math.round(p.cantidad / max * 100)) + '%';
+                barra.appendChild(relleno); fila.appendChild(linea); fila.appendChild(barra); top.appendChild(fila);
+            });
+
+            // Semanas y mes
+            texto('semTotal', plata(d.semanaActual.total));
+            variacion($('semVs'), d.semanaActual.total, d.semanaActual.mismoTramoPasada, 'vs mismo tramo de la semana pasada');
+            texto('semPasada', plata(d.semanaActual.pasadaCompleta));
+            texto('mesTotal', plata(d.mes.total));
+            texto('mesAnterior', plata(d.mes.anterior));
+            texto('semTicket', plata(d.semanaActual.ticket));
+            texto('mesTicket', plata(d.mes.ticket));
+
+            var s = d.semanas;
+            actualizarBarras(gSemanas, s.map(function (x) { return fechaCorta(x.inicio); }), s.map(function (x) { return x.total; }), s.length - 1);
+
+            var tb = $('tablaSemanas');
+            vaciarTabla(tb, 4);
+            s.slice().reverse().forEach(function (x, k) {
+                var idx = s.length - 1 - k, tr = document.createElement('tr');
+                if (idx === s.length - 1) tr.className = 'actual';
+                celda(tr, fechaCorta(x.inicio) + ' – ' + fechaCorta(x.fin) + (idx === s.length - 1 ? ' (en curso)' : ''));
+                celda(tr, num(x.facturas), 'text-end');
+                celda(tr, plata(x.total), 'text-end');
+                var vs = celda(tr, '—', 'text-end');
+                var previa = idx > 0 ? s[idx - 1].total : 0;
+                if (idx === s.length - 1) vs.textContent = 'en curso';
+                else if (previa > 0) {
+                    var p = Math.round((x.total - previa) / previa * 100);
+                    vs.textContent = (p >= 0 ? '▲ ' : '▼ ') + Math.abs(p) + '%';
+                    vs.className = 'text-end ' + (p >= 0 ? 'sube' : 'baja');
+                }
+                tb.appendChild(tr);
+            });
+
+            var u7 = d.ultimos7;
+            actualizarBarras(gDias,
+                u7.map(function (x) { return new Date(x.dia + 'T12:00:00').toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric' }); }),
+                u7.map(function (x) { return x.total; }), u7.length - 1);
+
+            var prom = d.diaSemana.map(function (x) { return x.promedio; });
+            actualizarBarras(gDiaSemana, DIAS, prom, indiceMax(prom));
+
+            // Horas pico: se muestra el rango horario donde hubo ventas
+            var conVentas = d.horas.filter(function (h) { return h.total > 0; });
+            if (!conVentas.length) {
+                actualizarBarras(gHoras, [], [], -1);
+                texto('horaPico', 'Todavía no hay ventas en el período.');
+            } else {
+                var porHora = {}; d.horas.forEach(function (h) { porHora[h.hora] = h; });
+                var desde = Math.min.apply(null, conVentas.map(function (h) { return h.hora; }));
+                var hasta = Math.max.apply(null, conVentas.map(function (h) { return h.hora; }));
+                var etiquetas = [], datos = [];
+                for (var h = desde; h <= hasta; h++) { etiquetas.push(h + ' h'); datos.push(porHora[h] ? porHora[h].total : 0); }
+                var pico = indiceMax(datos);
+                actualizarBarras(gHoras, etiquetas, datos, pico);
+                var hp = porHora[desde + pico];
+                texto('horaPico', 'Hora pico: ' + (desde + pico) + ' a ' + (desde + pico + 1) + ' h · ' + num(hp.facturas) + ' ventas · ' + plata(hp.total));
+            }
+
+            var tm = $('tablaMeseros');
+            vaciarTabla(tm, 5, d.meseros.length ? '' : 'Todavía no hay ventas este mes.');
+            d.meseros.forEach(function (m) {
+                var tr = document.createElement('tr');
+                celda(tr, m.mesero);
+                celda(tr, plata(m.hoy_total), 'text-end');
+                celda(tr, plata(m.semana_total), 'text-end');
+                celda(tr, plata(m.mes_total), 'text-end');
+                celda(tr, num(m.mes_facturas), 'text-end');
+                tm.appendChild(tr);
+            });
+
+            actualizarBarras(gMeses,
+                d.meses.map(function (m) { return new Date(m.mes + '-15T12:00:00').toLocaleDateString('es-AR', { month: 'short', year: '2-digit' }); }),
+                d.meses.map(function (m) { return m.total; }), d.meses.length - 1);
+
+            var bajos = d.stock_bajo || [];
+            $('stockBajo').hidden = !bajos.length;
+            $('stockBajo').textContent = bajos.length ? 'Queda poco: ' + bajos.map(function (b) { return b.nombre + ' (' + num(b.stock) + ')'; }).join(', ') : '';
+            texto('sProductos', num(d.sistema.productos));
+            texto('sClientes', num(d.sistema.clientes));
+            texto('sMesas', num(d.sistema.mesas));
+            texto('sUsuarios', num(d.sistema.usuarios));
+        }
+
+        // El navegador envía solo If-None-Match: si no hubo cambios, el servidor responde 304 y se reutiliza lo anterior
+        async function cargar() {
+            if (document.hidden) return;
+            try {
+                var r = await fetch('/dashboard/datos');
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                render(await r.json());
+                $('estado').className = 'punto';
+            } catch (e) {
+                $('estado').className = 'punto error';
+            }
+        }
+
+
+        // ================= Consulta por fecha =================
+        var HOY = <%- json(hoy) %>;
+        var ETIQ_PAGO = { mixto: 'Mixto' };   // se completa con los medios de pago configurados
+        var gPeriodo = barras('gPeriodo');
+        var per = { modo: 'mes', desde: '', hasta: '' }, pedido = 0, ultimaBusqueda = '', temporizador = null;
+
+        var p2 = function (n) { return String(n).padStart(2, '0'); };
+        var aIso = function (d) { return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+        var deIso = function (iso) { var p = iso.split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); };
+        var sumarDias = function (iso, n) { var d = deIso(iso); d.setDate(d.getDate() + n); return aIso(d); };
+        var fechaLarga = function (iso) { return deIso(iso).toLocaleDateString('es-AR', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' }); };
+        var fechaDMA = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+
+        function limitesMes(y, m) { return [y + '-' + p2(m) + '-01', aIso(new Date(y, m, 0, 12))]; }   // m: 1-12
+
+        function pintarModo() {
+            document.querySelectorAll('#segModo button').forEach(function (b) { b.classList.toggle('on', b.dataset.modo === per.modo); });
+            var rango = per.modo === 'rango';
+            $('navFecha').style.display = rango ? 'none' : '';
+            $('navRango').style.display = rango ? '' : 'none';
+            $('inDia').style.display = per.modo === 'dia' ? '' : 'none';
+            $('inMes').style.display = per.modo === 'mes' ? '' : 'none';
+            $('inAnio').style.display = per.modo === 'anio' ? '' : 'none';
+            $('inDia').value = per.desde; $('inMes').value = per.desde.slice(0, 7); $('inAnio').value = per.desde.slice(0, 4);
+            $('inDesde').value = per.desde; $('inHasta').value = per.hasta;
+        }
+
+        function fijarPeriodo(modo, desde, hasta, rapido) {
+            per.modo = modo; per.desde = desde; per.hasta = hasta;
+            pintarModo();
+            document.querySelectorAll('#rapidos button').forEach(function (b) { b.classList.toggle('on', b.dataset.r === rapido); });
+            ultimaBusqueda = ''; $('perBuscar').value = '';
+            cargarPeriodo();
+        }
+
+        function rapido(r) {
+            var h = deIso(HOY), y = h.getFullYear(), m = h.getMonth() + 1, lim;
+            if (r === 'hoy') return fijarPeriodo('dia', HOY, HOY, r);
+            if (r === 'ayer') { var a = sumarDias(HOY, -1); return fijarPeriodo('dia', a, a, r); }
+            if (r === 'semana') return fijarPeriodo('rango', sumarDias(HOY, -((h.getDay() + 6) % 7)), HOY, r);
+            if (r === 'mes') { lim = limitesMes(y, m); return fijarPeriodo('mes', lim[0], lim[1], r); }
+            if (r === 'mesPasado') { lim = m === 1 ? limitesMes(y - 1, 12) : limitesMes(y, m - 1); return fijarPeriodo('mes', lim[0], lim[1], r); }
+            if (r === 'anio') return fijarPeriodo('anio', y + '-01-01', y + '-12-31', r);
+        }
+
+        function desdeEntrada() {   // lo que el usuario eligió en el selector del modo activo
+            if (per.modo === 'dia') { var d = $('inDia').value; return d ? [d, d] : null; }
+            if (per.modo === 'mes') { var v = $('inMes').value; if (!v) return null; var lim = limitesMes(+v.slice(0, 4), +v.slice(5, 7)); return lim; }
+            if (per.modo === 'anio') { var y = parseInt($('inAnio').value, 10); return y >= 2000 && y <= 2100 ? [y + '-01-01', y + '-12-31'] : null; }
+            var a = $('inDesde').value, b = $('inHasta').value;
+            return a && b ? [a, b] : null;
+        }
+
+        function mover(paso) {
+            if (per.modo === 'dia') { var d = sumarDias(per.desde, paso); return fijarPeriodo('dia', d, d, ''); }
+            var f = deIso(per.desde);
+            if (per.modo === 'mes') { var lim = limitesMes(new Date(f.getFullYear(), f.getMonth() + paso, 1).getFullYear(), new Date(f.getFullYear(), f.getMonth() + paso, 1).getMonth() + 1); return fijarPeriodo('mes', lim[0], lim[1], ''); }
+            if (per.modo === 'anio') { var y = f.getFullYear() + paso; return fijarPeriodo('anio', y + '-01-01', y + '-12-31', ''); }
+        }
+
+        function tituloPeriodo() {
+            if (per.modo === 'dia') return fechaLarga(per.desde);
+            if (per.modo === 'mes') { var t = deIso(per.desde).toLocaleDateString('es-AR', { month: 'long', year: 'numeric' }); return t.charAt(0).toUpperCase() + t.slice(1); }
+            if (per.modo === 'anio') return 'Año ' + per.desde.slice(0, 4);
+            return 'Del ' + fechaDMA(per.desde) + ' al ' + fechaDMA(per.hasta);
+        }
+
+        function enlaceExcel(q) {
+            var u = '/ventas/export?desde=' + per.desde + '&hasta=' + per.hasta;
+            return q ? u + '&q=' + encodeURIComponent(q) : u;
+        }
+
+        function renderPeriodo(d) {
+            $('resultadosPeriodo').classList.remove('cargando');
+            texto('perTitulo', tituloPeriodo());
+            texto('perDias', d.dias + (d.dias === 1 ? ' día' : ' días'));
+            $('btnExcel').href = enlaceExcel(d.q);
+            texto('perTotal', plata(d.total));
+            variacion($('perVs'), d.total, d.anterior.total, 'vs período anterior (' + plata(d.anterior.total) + ')');
+            texto('perFacturas', num(d.facturas)); texto('perFacturasAnt', num(d.anterior.facturas));
+            texto('perTicket', plata(d.ticket)); texto('perMaxima', plata(d.maxima));
+            listaMetodos($('pMetodos'), d);
+            ETIQ_PAGO = { mixto: 'Mixto' };
+            (d.medios || []).forEach(function (m) { ETIQ_PAGO[m.clave] = m.nombre; });
+
+            texto('perAgrupado', d.agrupado === 'dia' ? 'por día' : 'por mes');
+            var et = d.serie.map(function (x) {
+                if (d.agrupado === 'mes') return new Date(x.clave + '-15T12:00:00').toLocaleDateString('es-AR', { month: 'short', year: '2-digit' });
+                return d.serie.length <= 31 ? fechaCorta(x.clave) : x.clave.slice(8) + '/' + x.clave.slice(5, 7);
+            });
+            var datos = d.serie.map(function (x) { return x.total; });
+            actualizarBarras(gPeriodo, et, datos, indiceMax(datos));
+
+            var top = $('perTop'); top.textContent = '';
+            if (!d.topProductos.length) { var v = document.createElement('div'); v.className = 'vacio'; v.textContent = 'No hay ventas en este período.'; top.appendChild(v); }
+            var max = d.topProductos.length ? d.topProductos[0].cantidad : 1;
+            d.topProductos.forEach(function (p, i) {
+                var fila = document.createElement('div'); fila.className = 'top-item';
+                var linea = document.createElement('div'); linea.className = 'd-flex justify-content-between';
+                var nombre = document.createElement('span'); nombre.textContent = (i + 1) + '. ' + p.nombre;
+                var cant = document.createElement('strong'); cant.textContent = 'x' + num(p.cantidad);
+                linea.appendChild(nombre); linea.appendChild(cant);
+                var barra = document.createElement('div'); barra.className = 'barra mt-1';
+                var rel = document.createElement('span'); rel.style.width = Math.max(4, Math.round(p.cantidad / max * 100)) + '%';
+                barra.appendChild(rel); fila.appendChild(linea); fila.appendChild(barra); top.appendChild(fila);
+            });
+
+            var tm = $('perMeseros'); vaciarTabla(tm, 3, d.meseros.length ? '' : 'No hay ventas en este período.');
+            d.meseros.forEach(function (m) {
+                var tr = document.createElement('tr');
+                celda(tr, m.mesero); celda(tr, num(m.facturas), 'text-end'); celda(tr, plata(m.total), 'text-end'); tm.appendChild(tr);
+            });
+
+            texto('perAviso', d.truncado ? '(se muestran las ' + d.limite + ' más recientes de ' + num(d.facturas) + '; el Excel trae todas)' : '(' + num(d.facturas) + ')');
+            var tl = $('perLista'); vaciarTabla(tl, 7, d.lista.length ? '' : (d.q ? 'Ninguna venta coincide con la búsqueda.' : 'No hay ventas en este período.'));
+            d.lista.forEach(function (f) {
+                var tr = document.createElement('tr');
+                celda(tr, '#' + f.id); celda(tr, f.fecha.slice(8, 10) + '/' + f.fecha.slice(5, 7) + ' ' + f.fecha.slice(11, 16));
+                celda(tr, f.cliente); celda(tr, f.mesero || '—');
+                var tdp = celda(tr, ''); var tag = document.createElement('span'); tag.className = 'pago-tag'; tag.textContent = ETIQ_PAGO[f.forma_pago] || f.forma_pago; tdp.appendChild(tag);
+                celda(tr, plata(f.total), 'text-end fw-bold');
+                var tdv = celda(tr, '', 'text-center'); var b = document.createElement('button');
+                b.type = 'button'; b.className = 'btn btn-sm'; b.title = 'Ver / reimprimir factura';
+                b.innerHTML = '<i class="bi bi-eye"></i>'; b.addEventListener('click', function () { verFactura(f.id); });
+                tdv.appendChild(b); tl.appendChild(tr);
+            });
+        }
+
+        async function cargarPeriodo(silencioso) {
+            var mio = ++pedido, q = $('perBuscar').value.trim();
+            if (!silencioso) $('resultadosPeriodo').classList.add('cargando');
+            try {
+                var url = '/dashboard/periodo?desde=' + per.desde + '&hasta=' + per.hasta + (q ? '&q=' + encodeURIComponent(q) : '');
+                var r = await fetch(url);
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                var d = await r.json();
+                if (mio === pedido) renderPeriodo(d);
+            } catch (e) {
+                if (mio === pedido) { $('resultadosPeriodo').classList.remove('cargando'); $('estado').className = 'punto error'; }
+            }
+        }
+
+        function verFactura(id) {
+            $('frameFactura').src = '/api/facturas/' + id + '/imprimir?embed=1';
+            texto('tituloFactura', 'Venta N° ' + id);
+            bootstrap.Modal.getOrCreateInstance($('modalFactura')).show();
+        }
+        $('btnImprimirFactura').addEventListener('click', function () {
+            var f = $('frameFactura'); if (f.contentWindow) { f.contentWindow.focus(); f.contentWindow.print(); }
+        });
+        $('modalFactura').addEventListener('hidden.bs.modal', function () { $('frameFactura').src = 'about:blank'; });
+
+        document.querySelectorAll('#segModo button').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var modo = b.dataset.modo, h = deIso(per.desde), lim;
+                if (modo === 'dia') fijarPeriodo('dia', per.desde, per.desde, '');
+                else if (modo === 'mes') { lim = limitesMes(h.getFullYear(), h.getMonth() + 1); fijarPeriodo('mes', lim[0], lim[1], ''); }
+                else if (modo === 'anio') fijarPeriodo('anio', h.getFullYear() + '-01-01', h.getFullYear() + '-12-31', '');
+                else { per.modo = 'rango'; pintarModo(); document.querySelectorAll('#rapidos button').forEach(function (x) { x.classList.remove('on'); }); }
+            });
+        });
+        document.querySelectorAll('#rapidos button').forEach(function (b) { b.addEventListener('click', function () { rapido(b.dataset.r); }); });
+        ['inDia', 'inMes', 'inAnio'].forEach(function (id) {
+            $(id).addEventListener('change', function () { var r = desdeEntrada(); if (r) fijarPeriodo(per.modo, r[0], r[1], ''); });
+        });
+        $('btnAplicarRango').addEventListener('click', function () {
+            var r = desdeEntrada();
+            if (!r) { alert('Elegí las dos fechas'); return; }
+            if (r[0] > r[1]) r = [r[1], r[0]];
+            fijarPeriodo('rango', r[0], r[1], '');
+        });
+        $('btnAnterior').addEventListener('click', function () { mover(-1); });
+        $('btnSiguiente').addEventListener('click', function () { mover(1); });
+        $('perBuscar').addEventListener('input', function () { clearTimeout(temporizador); temporizador = setTimeout(cargarPeriodo, 300); });
+
+        // Hoy / Por fecha / Tendencias: se recuerda la última elegida en este navegador
+        function verVista(v) {
+            document.querySelectorAll('#segVista button').forEach(function (b) { b.classList.toggle('on', b.dataset.vista === v); });
+            document.querySelectorAll('.vista').forEach(function (x) { x.classList.toggle('on', x.id === 'vista-' + v); });
+            try { localStorage.setItem('resumenVista', v); } catch (_) { /* sin almacenamiento */ }
+        }
+        document.querySelectorAll('#segVista button').forEach(function (b) { b.addEventListener('click', function () { verVista(b.dataset.vista); }); });
+        var vistaInicial = 'hoy';
+        try { vistaInicial = localStorage.getItem('resumenVista') || 'hoy'; } catch (_) { /* sin almacenamiento */ }
+        verVista(/[?&]desde=/.test(location.search) ? 'fecha' : (document.getElementById('vista-' + vistaInicial) ? vistaInicial : 'hoy'));
+
+        // Arranque: si viene ?desde=&hasta= (por ejemplo desde el viejo enlace de Ventas) se respeta; si no, el mes en curso
+        (function () {
+            var qs = new URLSearchParams(location.search), a = qs.get('desde'), b = qs.get('hasta');
+            var ok = function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x || ''); };
+            if (ok(a) && ok(b)) fijarPeriodo(a === b ? 'dia' : 'rango', a <= b ? a : b, a <= b ? b : a, '');
+            else rapido('mes');
+        })();
+
+        cargar();
+        setInterval(function () { cargar(); if (!document.hidden && per.hasta >= HOY) cargarPeriodo(true); }, 10000);
+        document.addEventListener('visibilitychange', cargar);
+    })();
+    </script>
+</body>
+</html>

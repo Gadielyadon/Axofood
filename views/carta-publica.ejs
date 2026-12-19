@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= nombrePublico %> · Carta</title>
+    <style>
+        :root { --acento: <%= colorPrincipal %>; }
+        /* ---- Estilos ---- */
+        body.estilo-clasico  { --fondo:#FAF6EF; --papel:#FFFFFF; --texto:#2B2420; --suave:#8B7F74; --linea:#E8DFD2; --hero-texto:#fff; --hero-fondo: linear-gradient(160deg, var(--acento), color-mix(in srgb, var(--acento) 55%, #000)); --precio: var(--acento); }
+        body.estilo-elegante { --fondo:#14110F; --papel:#1E1A17; --texto:#F4EDE4; --suave:#A89C90; --linea:#3A322B; --hero-texto:#F4EDE4; --hero-fondo: radial-gradient(circle at 50% 0%, #2B241F, #14110F 70%); --precio: var(--acento); }
+        body.estilo-moderno  { --fondo:#FFFFFF; --papel:#F6F7F9; --texto:#16202B; --suave:#6F7C89; --linea:#E3E7EC; --hero-texto:#16202B; --hero-fondo: color-mix(in srgb, var(--acento) 14%, #fff); --precio: var(--acento); }
+
+        * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+        .serif { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
+        .wrap { max-width: 640px; margin: 0 auto; min-height: 100vh; background: var(--fondo); }
+
+        /* Portada */
+        .hero { background: var(--hero-fondo); color: var(--hero-texto); text-align: center; padding: 42px 22px 34px; position: relative; }
+        .logo { width: 104px; height: 104px; border-radius: 50%; background: #fff; padding: 8px; object-fit: contain; margin: 0 auto 14px; display: block; box-shadow: 0 6px 22px rgba(0,0,0,.25); border: 3px solid rgba(255,255,255,.55); }
+        .estilo-elegante .logo { border-color: var(--acento); }
+        .hero h1 { margin: 0; font-size: 31px; line-height: 1.15; font-weight: 700; letter-spacing: .3px; }
+        .hero .sub { margin: 8px 0 0; font-size: 14.5px; font-style: italic; opacity: .88; }
+        .adorno { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px auto 0; width: 150px; opacity: .85; }
+        .adorno::before, .adorno::after { content: ""; flex: 1; height: 1px; background: currentColor; opacity: .6; }
+        .adorno i { width: 7px; height: 7px; background: currentColor; transform: rotate(45deg); display: block; }
+        .estilo-moderno .adorno { color: var(--acento); }
+        .mesa-chip { display: inline-block; margin-top: 16px; background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.35); padding: 5px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+        .estilo-moderno .mesa-chip { background: #fff; border-color: var(--linea); }
+
+        /* Barra de secciones */
+        .barra { position: sticky; top: 0; z-index: 10; background: var(--fondo); border-bottom: 1px solid var(--linea); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
+        .buscar { padding: 12px 16px 6px; }
+        .buscar input { width: 100%; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 15px; outline: none; }
+        .buscar input:focus { border-color: var(--acento); }
+        .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 12px; scrollbar-width: none; }
+        .chips::-webkit-scrollbar { display: none; }
+        .chip { flex: none; padding: 7px 15px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 13.5px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+        .chip.on { background: var(--acento); border-color: var(--acento); color: #fff; }
+
+        /* Secciones y productos */
+        .seccion { padding: 26px 18px 4px; scroll-margin-top: 112px; }
+        .seccion h2 { margin: 0 0 4px; font-size: 25px; font-weight: 700; display: flex; align-items: center; gap: 12px; }
+        .seccion h2::after { content: ""; flex: 1; height: 1px; background: var(--linea); }
+        .item { display: flex; gap: 14px; align-items: flex-start; padding: 15px 0; border-bottom: 1px dashed var(--linea); }
+        .item:last-child { border-bottom: 0; }
+        .item .foto { width: 88px; height: 88px; border-radius: 14px; object-fit: cover; flex: none; box-shadow: 0 3px 10px rgba(0,0,0,.15); background: var(--papel); }
+        .item .cuerpo { flex: 1; min-width: 0; }
+        .fila { display: flex; align-items: baseline; gap: 8px; }
+        .fila h3 { margin: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; }
+        .fila .punteado { flex: 1; border-bottom: 2px dotted var(--linea); transform: translateY(-4px); min-width: 14px; }
+        .fila .precio { font-weight: 800; font-size: 16.5px; color: var(--precio); white-space: nowrap; }
+        .desc { margin: 5px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
+        .incluye { margin: 5px 0 0; font-size: 12.5px; color: var(--suave); font-style: italic; }
+        .incluye b { font-style: normal; color: var(--acento); font-weight: 700; }
+
+        .vacio { text-align: center; padding: 60px 24px; color: var(--suave); }
+        .sin-res { display: none; text-align: center; padding: 40px 20px; color: var(--suave); }
+
+        .pie { text-align: center; padding: 34px 22px 40px; color: var(--suave); font-size: 13px; line-height: 1.7; }
+        .pie .adorno { color: var(--acento); margin-bottom: 14px; }
+        .pie .nota { font-style: italic; margin-bottom: 8px; }
+        .pie .marca { margin-top: 18px; font-size: 11px; opacity: .6; }
+    </style>
+</head>
+<body class="estilo-<%= estilo %>">
+<div class="wrap">
+    <header class="hero">
+        <% if (tieneLogo) { %><img class="logo" src="/carta/logo" alt="Logo"><% } %>
+        <h1 class="serif"><%= nombrePublico %></h1>
+        <% if (subtitulo) { %><p class="sub"><%= subtitulo %></p><% } %>
+        <div class="adorno"><i></i></div>
+        <% if (typeof mesa !== 'undefined' && mesa) { %><div class="mesa-chip">Mesa <%= mesa.numero %></div><% } %>
+    </header>
+
+    <% if (categorias.length) { %>
+    <div class="barra">
+        <div class="buscar"><input type="search" id="buscar" placeholder="Buscar en la carta..." autocomplete="off"></div>
+        <% if (categorias.length > 1) { %>
+        <nav class="chips" id="chips">
+            <% categorias.forEach(function (c, i) { %><a class="chip<%= i === 0 ? ' on' : '' %>" href="#cat-<%= i %>" data-cat="cat-<%= i %>"><%= c.nombre %></a><% }) %>
+        </nav>
+        <% } %>
+    </div>
+    <% } %>
+
+    <main id="carta">
+        <% categorias.forEach(function (c, i) { %>
+            <section class="seccion" id="cat-<%= i %>">
+                <h2 class="serif"><%= c.nombre %></h2>
+                <% c.items.forEach(function (p) { %>
+                    <article class="item" data-q="<%= (p.nombre + ' ' + (p.descripcion || '')).toLowerCase() %>">
+                        <% if (mostrarFotos && p.tiene_imagen) { %><img class="foto" loading="lazy" src="<%= imgBase %>/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt="<%= p.nombre %>"><% } %>
+                        <div class="cuerpo">
+                            <div class="fila">
+                                <h3><%= p.nombre %></h3><span class="punteado"></span>
+                                <span class="precio">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span>
+                            </div>
+                            <% if (p.descripcion) { %><p class="desc"><%= p.descripcion %></p><% } %>
+                            <% if (p.opciones.length) { %><p class="incluye"><b>Opciones:</b> <%= p.opciones.join(' · ') %></p><% } %>
+                        </div>
+                    </article>
+                <% }) %>
+            </section>
+        <% }) %>
+        <% if (!categorias.length) { %><div class="vacio">La carta todavía no tiene productos para mostrar.</div><% } %>
+        <div class="sin-res" id="sinRes">Ningún plato coincide con tu búsqueda.</div>
+    </main>
+
+    <footer class="pie">
+        <div class="adorno"><i></i></div>
+        <% if (pie) { %><div class="nota"><%= pie %></div><% } %>
+        <% if (mostrarContacto && (direccion || telefono)) { %>
+            <% if (direccion) { %><div><%= direccion %></div><% } %>
+            <% if (telefono) { %><div><%= telefono %></div><% } %>
+        <% } %>
+        <div class="marca">Carta digital · AxoFood</div>
+    </footer>
+</div>
+
+<script>
+    (function () {
+        var q = document.getElementById('buscar');
+        if (q) q.addEventListener('input', function () {
+            var t = q.value.trim().toLowerCase(), hay = 0;
+            document.querySelectorAll('.seccion').forEach(function (s) {
+                var visibles = 0;
+                s.querySelectorAll('.item').forEach(function (it) {
+                    var ok = !t || it.dataset.q.indexOf(t) !== -1;
+                    it.style.display = ok ? '' : 'none'; if (ok) visibles++;
+                });
+                s.style.display = visibles ? '' : 'none'; hay += visibles;
+            });
+            document.getElementById('sinRes').style.display = hay || !t ? 'none' : 'block';
+        });
+        // Resalta la sección que se está viendo
+        var chips = document.querySelectorAll('.chip');
+        if (chips.length && 'IntersectionObserver' in window) {
+            var io = new IntersectionObserver(function (es) {
+                es.forEach(function (e) {
+                    if (!e.isIntersecting) return;
+                    chips.forEach(function (c) { c.classList.toggle('on', c.dataset.cat === e.target.id); });
+                    var on = document.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+                });
+            }, { rootMargin: '-120px 0px -70% 0px' });
+            document.querySelectorAll('.seccion').forEach(function (s) { io.observe(s); });
+        }
+    })();
+</script>
+</body>
+</html>

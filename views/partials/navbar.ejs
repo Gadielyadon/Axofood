@@ -1,0 +1,76 @@
+<%
+  // Menú del sistema. En PC va a la izquierda; en celular, una barra abajo con lo más usado y "Más" para el resto.
+  const u = (typeof user !== 'undefined' && user) ? user : null;
+  const rol = u ? String(u.rol || '').toLowerCase() : '';
+  const mostrador = (typeof modo !== 'undefined' && modo === 'mostrador');
+  const iniciales = u ? String(u.nombre || u.usuario || '?').trim().split(/\s+/).slice(0, 2).map((x) => x.charAt(0)).join('').toUpperCase() : '';
+  const etiquetaRol = { administrador: 'Administrador', mesero: 'Mesero', cajero: 'Cajero', cocinero: 'Cocinero' }[rol] || rol;
+  const nombreLocal = (typeof local !== 'undefined' && local.nombre) || 'AxoFood';
+
+  // clave: [dirección, icono, texto, se abre aparte]
+  const SECCIONES = {
+    caja: ['/caja', 'bi-shop-window', 'Caja'], mesas: ['/mesas', 'bi-grid-3x3-gap', 'Mesas'],
+    pedidos: ['/pedidos', 'bi-telephone', 'Pedidos'], cocina: ['/cocina', 'bi-fire', 'Cocina'], avisos: ['/avisos', 'bi-tv', 'Avisos', true],
+    ventas: ['/ventas', 'bi-receipt', 'Ventas'], cierre: ['/cierre', 'bi-safe2', 'Cierre de caja'], dashboard: ['/dashboard', 'bi-bar-chart', 'Resumen'],
+    productos: ['/productos', 'bi-box-seam', 'Productos'], stock: ['/stock', 'bi-boxes', 'Stock'], carta: ['/carta-digital', 'bi-qr-code', 'Carta digital'], clientes: ['/clientes', 'bi-person-vcard', 'Clientes'],
+    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
+  };
+  const salon = mostrador ? [] : ['mesas'];
+  const MENU = {
+    administrador: [['Atención', [...salon, 'caja', 'pedidos', 'cocina', 'avisos']], ['Negocio', ['dashboard', 'ventas', 'cierre', 'productos', 'stock', 'carta', 'clientes']], ['Sistema', ['usuarios', 'registro', 'configuracion', 'ayuda']]],
+    cajero: [['Atención', ['caja', 'pedidos', 'cocina', 'avisos']], ['Mi turno', ['ventas', 'cierre']], ['Sistema', ['ayuda']]],
+    mesero: [['Atención', ['mesas', 'cocina', 'clientes']], ['Sistema', ['ayuda']]],
+    cocinero: [['Atención', ['cocina', 'avisos']], ['Sistema', ['ayuda']]],
+  }[rol] || [];
+  const ABAJO = { administrador: mostrador ? ['caja', 'pedidos', 'cocina', 'ventas'] : ['mesas', 'caja', 'pedidos', 'cocina'], cajero: ['caja', 'pedidos', 'cocina', 'ventas'], mesero: ['mesas', 'cocina', 'clientes'], cocinero: ['cocina', 'avisos'] }[rol] || [];
+  const CORTO = { cierre: 'Cierre' };
+%>
+<% const enlace = (k, corto) => { const s = SECCIONES[k]; %>
+  <a href="<%= s[0] %>" class="axo-link" data-nav="<%= k %>"<% if (s[3]) { %> target="_blank" rel="noopener"<% } %>><i class="bi <%= s[1] %>"></i><span><%= (corto && CORTO[k]) || s[2] %></span></a>
+<% }; %>
+<script>document.body.classList.add('con-menu');</script>
+
+<nav class="axo-nav axo-lado" aria-label="Menú principal">
+  <a class="axo-marca" href="/"><img src="<%= v('/img/marca.webp') %>" alt=""><span><%= nombreLocal %></span></a>
+  <div class="axo-links">
+    <% MENU.forEach(([grupo, claves]) => { %><div class="axo-grupo"><%= grupo %></div><% claves.forEach((k) => enlace(k)); }) %>
+  </div>
+  <% if (u) { %>
+  <div class="axo-user">
+    <span class="axo-avatar"><%= iniciales %></span>
+    <span class="axo-user-info"><b><%= u.nombre || u.usuario %></b><small><%= etiquetaRol %></small></span>
+    <form method="POST" action="/logout" class="m-0"><button type="submit" class="axo-salir" title="Cerrar sesión" aria-label="Cerrar sesión"><i class="bi bi-box-arrow-right"></i></button></form>
+  </div>
+  <% } %>
+</nav>
+
+<nav class="axo-nav axo-sup" aria-label="Local">
+  <a class="axo-marca" href="/"><img src="<%= v('/img/marca.webp') %>" alt=""><span><%= nombreLocal %></span></a>
+  <button type="button" class="axo-avatar" data-menu-abrir aria-label="Menú de <%= u ? (u.nombre || u.usuario) : '' %>"><%= iniciales %></button>
+</nav>
+
+<nav class="axo-nav axo-inf" aria-label="Accesos rápidos">
+  <% ABAJO.forEach((k) => enlace(k, true)); %>
+  <button type="button" class="axo-link" data-menu-abrir aria-expanded="false" aria-controls="axoHoja"><i class="bi bi-grid"></i><span>Más</span></button>
+</nav>
+
+<nav class="axo-nav axo-hoja" id="axoHoja" aria-label="Todas las secciones">
+  <div class="axo-hoja-panel">
+    <% if (u) { %><div class="axo-hoja-cab"><span class="axo-avatar"><%= iniciales %></span><span class="axo-user-info"><b><%= u.nombre || u.usuario %></b><small><%= etiquetaRol %></small></span><button type="button" class="btn btn-sm" data-menu-cerrar aria-label="Cerrar menú"><i class="bi bi-x-lg"></i></button></div><% } %>
+    <div class="axo-hoja-grilla"><% MENU.forEach(([, claves]) => claves.forEach((k) => enlace(k))); %></div>
+    <form method="POST" action="/logout"><button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button></form>
+  </div>
+</nav>
+<% if (rol === 'administrador' || rol === 'cajero') { %>
+<%# Al salir con la caja abierta, pregunta si hay que cerrarla (public/js/menu.js) %>
+<dialog class="axo-dialogo" id="dialogoSalir" data-rol="<%= rol %>" data-usuario="<%= u.nombre || u.usuario %>">
+  <h5>La caja sigue abierta</h5>
+  <p>¿La cerrás antes de salir?</p>
+  <button type="button" class="btn btn-primary btn-lg" data-salir="cerrar">Cerrar la caja</button>
+  <button type="button" class="btn btn-lg" data-salir="dejar">Salir y dejarla abierta</button>
+  <button type="button" class="btn btn-lg" data-salir="no">Quedarme</button>
+</dialog>
+<% } %>
+<script>window.__AXO__ = <%- json({ vende: rol === 'administrador' || rol === 'cajero', quien: u ? (u.nombre || u.usuario) : '' }) %>;</script>
+<script src="<%= v('/js/conexion.js') %>"></script>
+<script src="<%= v('/js/menu.js') %>"></script>

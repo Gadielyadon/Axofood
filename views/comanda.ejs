@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comanda · <%= numeroTexto %></title>
+    <%- include('partials/ticket-estilos', { config }) %>
+</head>
+<body>
+    <div class="barra no-print">
+        <button class="principal" onclick="window.print()">Imprimir comanda</button>
+        <button class="secundario" onclick="window.close()">Cerrar</button>
+        <div class="info">Papel <%= Number(config.ancho_papel || 80) %> mm</div>
+    </div>
+
+    <%- include('partials/ticket-cocina', { config, numeroTexto, tipoTexto, esLlevar, atendio, items }) %>
+
+    <%- include('partials/ticket-impresion', { autoPrint: !!auto_print }) %>
+</body>
+</html>

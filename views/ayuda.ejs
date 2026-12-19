@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Cómo funciona · AxoFood</title>
+    <style>
+        .modo { border-radius: 22px !important; } .modo h5 i { color: var(--suave); }
+        .paso { display: flex; gap: 14px; padding: 11px 0; } .paso .n { flex: 0 0 36px; height: 36px; border-radius: 11px; background: #E7EBEE; font-weight: 800; display: grid; place-items: center; }
+        .modo.activo .paso .n { background: var(--mostaza); box-shadow: 0 3px 0 var(--mostaza-canto); }
+        .ticket-demo { border-radius: 14px; padding: 16px; background: var(--hundido); height: 100%; }
+        .etiqueta { display: inline-block; background: var(--verde-luz); color: var(--verde-tx); font-size: .85rem; font-weight: 600; padding: 2px 10px; border-radius: 8px; margin-left: 6px; }
+        @media print { .no-print { display: none !important; } .modo { box-shadow: none !important; border: 1px solid #ccc !important; break-inside: avoid; } }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <% const _mostrador = (modo === 'mostrador'); %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4" style="max-width: 940px; margin-left: 0;">
+        <div class="pagina-cab"><div><h4>Cómo funciona</h4><div class="sub">Este local trabaja en modo <%= _mostrador ? 'mostrador' : 'salón con mesas' %>.</div></div>
+            <div class="acciones no-print"><button class="btn" onclick="window.print()"><i class="bi bi-printer me-2"></i>Imprimir esta guía</button></div></div>
+
+        <%# El modo activo va primero %>
+        <% const _orden = _mostrador ? ['mostrador', 'salon'] : ['salon', 'mostrador']; %>
+        <% _orden.forEach(function (m) { const activo = (m === (_mostrador ? 'mostrador' : 'salon')); %>
+            <% if (m === 'salon') { %>
+            <div class="card modo mb-3 <%= activo ? 'activo' : '' %>">
+                <div class="card-body">
+                    <h5 class="mb-1"><i class="bi bi-grid me-2"></i>Salón con mesas y meseros <% if (activo) { %><span class="etiqueta">Modo actual</span><% } %></h5>
+                    <div class="text-muted small mb-2">Para restaurantes: el cliente se sienta, lo atiende un mesero y paga al final.</div>
+                    <div class="paso"><div class="n">1</div><div><strong>Abrir la mesa.</strong> El mesero entra a <em>Mesas</em>, toca la mesa del cliente y carga los productos.</div></div>
+                    <div class="paso"><div class="n">2</div><div><strong>Enviar a cocina.</strong> Sale el <em>ticket de cocina</em> (si está activado) y el pedido aparece en la pantalla de Cocina.</div></div>
+                    <div class="paso"><div class="n">3</div><div><strong>Preparar y entregar.</strong> La cocina marca <em>Listo</em> y el mesero lleva el pedido a la mesa.</div></div>
+                    <div class="paso"><div class="n">4</div><div><strong>Cobrar.</strong> Se elige efectivo, transferencia, tarjeta, QR o pago mixto, y sale el <em>ticket del cliente</em>.</div></div>
+                    <div class="small text-muted mt-2"><i class="bi bi-people me-1"></i>Usuarios: <strong>administrador</strong> (todo), <strong>mesero</strong> (mesas y cobro), <strong>cocinero</strong> (pantalla de cocina).</div>
+                </div>
+            </div>
+            <% } else { %>
+            <div class="card modo mb-3 <%= activo ? 'activo' : '' %>">
+                <div class="card-body">
+                    <h5 class="mb-1"><i class="bi bi-bag-check me-2"></i>Mostrador (caja y retiro) <% if (activo) { %><span class="etiqueta">Modo actual</span><% } %></h5>
+                    <div class="text-muted small mb-2">Para hamburgueserías, pancherías y rotiserías: no hay mesas ni meseros. Se pide y se paga en caja, y el cliente retira.</div>
+                    <div class="paso"><div class="n">1</div><div><strong>Tomar el pedido en la Caja.</strong> El cajero toca los productos que pide el cliente (con su cantidad).</div></div>
+                    <div class="paso"><div class="n">2</div><div><strong>Cobrar.</strong> Elige la forma de pago y toca <em>Cobrar</em>.</div></div>
+                    <div class="paso"><div class="n">3</div><div><strong>Salen 2 tickets.</strong> El <em>ticket del cliente</em> (con su número de pedido, por ejemplo <strong>#012</strong>) y el <em>ticket de cocina</em> con el mismo número.</div></div>
+                    <div class="paso"><div class="n">4</div><div><strong>La cocina prepara.</strong> Cuando termina, toca <em>Listo</em> y el número aparece en la pantalla de <strong>Avisos</strong> (la tele del local).</div></div>
+                    <div class="paso"><div class="n">5</div><div><strong>El cliente retira.</strong> Mira su número en la pantalla, muestra el ticket y el cajero marca <em>Entregado</em>.</div></div>
+                    <div class="small text-muted mt-2"><i class="bi bi-people me-1"></i>Usuarios: <strong>administrador</strong> (todo), <strong>cajero</strong> (caja y entrega), <strong>cocinero</strong> (pantalla de cocina).</div>
+                    <div class="small text-muted"><i class="bi bi-123 me-1"></i>El número de pedido empieza en 1 cada día.</div>
+                </div>
+            </div>
+            <% } %>
+        <% }) %>
+
+        <div class="card modo activo mb-3">
+            <div class="card-body">
+                <h5 class="mb-2"><i class="bi bi-receipt me-2"></i>Los 2 tickets de cada pedido</h5>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="ticket-demo">
+                            <div class="fw-bold mb-1"><i class="bi bi-person me-1"></i>Ticket del cliente</div>
+                            <div class="small">Nombre y datos del local, <strong>número de pedido</strong>, detalle de lo que compró, total y forma de pago. En modo mostrador avisa que debe retirar cuando aparezca su número.</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="ticket-demo">
+                            <div class="fw-bold mb-1"><i class="bi bi-egg-fried me-1"></i>Ticket de cocina</div>
+                            <div class="small">Número (o mesa) bien grande, hora, qué preparar con cantidades y <strong>observaciones resaltadas</strong> (ej. “sin cebolla”). No muestra precios.</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="small text-muted mt-3">Los dos son opcionales: se activan en <em>Configuración → Tickets</em>. Se imprimen desde el navegador, en la impresora que elijas la primera vez.</div>
+            </div>
+        </div>
+
+        <div class="card modo mb-3"><div class="card-body">
+            <h5 class="mb-2"><i class="bi bi-safe2 me-2"></i>La caja: abrir, vender y cerrar</h5>
+            <ul class="mb-0">
+                <li><strong>Abrir:</strong> al entrar a Caja, si está cerrada, pregunta con cuánto efectivo empezás. También pregunta si vas a cobrar y te olvidaste.</li>
+                <li><strong>Durante el turno:</strong> el botón de las flechas anota la plata que sale o entra (por ejemplo, el pago al panadero).</li>
+                <li><strong>Cerrar:</strong> contás el efectivo y te dice si sobra o falta. Si querés salir del sistema con la caja abierta, te lo recuerda.</li>
+                <li><strong>Reimprimir:</strong> “Últimas ventas” muestra lo vendido hoy, con los dos tickets de cada una.</li>
+            </ul>
+        </div></div>
+
+        <div class="card modo mb-3"><div class="card-body">
+            <h5 class="mb-2"><i class="bi bi-wifi-off me-2"></i>Si se corta internet</h5>
+            <ul class="mb-0">
+                <li>Seguí cobrando desde Caja. Aparece un aviso amarillo y las ventas salen con números como A1, A2. Suben solas cuando vuelve.</li>
+                <li><strong>Imprimí el ticket de cocina</strong>: la pantalla de Cocina no ve esas ventas hasta que vuelva internet.</li>
+                <li>No cierres la sesión ni borres los datos del navegador mientras el aviso diga que hay ventas en el equipo.</li>
+                <li>Para abrir o cerrar la caja hace falta conexión.</li>
+            </ul>
+        </div></div>
+
+        <div class="card modo mb-3"><div class="card-body">
+            <h5 class="mb-2"><i class="bi bi-telephone me-2"></i>Pedidos por teléfono o WhatsApp</h5>
+            <ul class="mb-0">
+                <li>En <strong>Caja</strong>, elegí los productos, tocá <strong>Pedido</strong> y cargá los datos. Si el cliente ya pidió antes, aparece con solo escribir el teléfono.</li>
+                <li>En <strong>Pedidos</strong> se sigue cada uno: en cocina, listo, en camino. “Avisar” abre WhatsApp con el mensaje escrito.</li>
+                <li>Si no estaba pagado, se cobra al entregar. Recién ahí cuenta como venta.</li>
+            </ul>
+        </div></div>
+
+        <div class="card modo mb-3"><div class="card-body">
+            <h5 class="mb-2"><i class="bi bi-boxes me-2"></i>Stock</h5>
+            <ul class="mb-0">
+                <li>Cargá los insumos (pan, salchichas) y en “Qué gasta cada producto” decí cuánto lleva cada uno. Cada venta los descuenta sola.</li>
+                <li>Cuando llega mercadería, “Entró”. Cuando contás lo que hay de verdad, “Contar”.</li>
+            </ul>
+        </div></div>
+
+        <div class="card modo mb-3">
+            <div class="card-body">
+                <h5 class="mb-2"><i class="bi bi-fire me-2"></i>La pantalla de cocina</h5>
+                <ul class="mb-2">
+                    <li>Cada cartelito es un pedido y muestra <strong>cuántos minutos lleva esperando</strong>: verde al principio, ámbar y después rojo si se demora.</li>
+                    <li>Se avanza con el <strong>botón grande</strong> de cada cartelito o <strong>arrastrándolo</strong> a la etapa siguiente (con el dedo, mantené apretado un instante).</li>
+                    <li>Los botones <strong>A−</strong> y <strong>A+</strong> cambian el tamaño de la letra y el botón de pantalla completa deja solo los pedidos.</li>
+                </ul>
+                <div class="small text-muted"><i class="bi bi-gear me-1"></i>Si en la cocina nadie toca la pantalla, se activa <em>Configuración → Forma de trabajo → La cocina no usa la pantalla</em>: entonces el <%= _mostrador ? 'cajero' : 'mesero' %> pasa los pedidos de etapa arrastrándolos a medida que la cocina avisa.</div>
+            </div>
+        </div>
+
+        <div class="card modo mb-3">
+            <div class="card-body">
+                <h5 class="mb-2"><i class="bi bi-display me-2"></i>Pantallas del local</h5>
+                <ul class="mb-0">
+                    <li><strong>Caja / Mesas:</strong> donde se toman y cobran los pedidos.</li>
+                    <li><strong>Cocina:</strong> una tablet o pantalla en la cocina con los pedidos por preparar. Se actualiza sola.</li>
+                    <li><strong>Avisos:</strong> abrir <code>/avisos</code> en una tele (pantalla completa) para que los clientes vean qué número está listo.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    </main>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+</body>
+</html>

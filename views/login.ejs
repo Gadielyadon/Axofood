@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <%- include('partials/cabeza') %>
+  <title>Ingresar · <%= local.nombre || 'AxoFood' %></title>
+  <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+  <link rel="stylesheet" href="<%= v('/css/acceso.css') %>">
+</head>
+<body>
+  <div class="acceso">
+    <%- include('partials/foto-local', { saludo: local.nombre ? 'Bienvenidos a' : '', titulo: local.nombre || 'Bienvenidos' }) %>
+    <main class="acceso-form">
+      <div class="placa">
+        <h2>Ingresá</h2>
+        <p class="ayuda">Con tu usuario y contraseña.</p>
+        <% if (error) { %><div class="aviso-error" role="alert"><i class="bi bi-exclamation-circle-fill"></i><span><%= error %></span></div><% } %>
+        <form method="POST" action="/login">
+          <div class="campo">
+            <label for="usuario">Usuario</label>
+            <input id="usuario" name="usuario" required autocomplete="username" autocapitalize="none" spellcheck="false" value="<%= typeof usuario !== 'undefined' ? usuario : '' %>" <%= typeof usuario !== 'undefined' && usuario ? '' : 'autofocus' %>>
+          </div>
+          <div class="campo con-ver">
+            <label for="password">Contraseña</label>
+            <input id="password" name="password" type="password" required autocomplete="current-password" <%= typeof usuario !== 'undefined' && usuario ? 'autofocus' : '' %>>
+            <button type="button" class="ver" aria-label="Mostrar la contraseña"><i class="bi bi-eye"></i></button>
+          </div>
+          <button class="tecla" type="submit">Ingresar</button>
+        </form>
+        <p class="pie">¿Olvidaste tu contraseña? Pedile al administrador que la cambie desde Usuarios.</p>
+      </div>
+    </main>
+  </div>
+  <script src="<%= v('/js/acceso.js') %>"></script>
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Cocina · AxoFood</title>
+    <style>
+        /* Pantalla de cocina. Todo se mide en "em" a partir de --k-escala para poder agrandar la letra (A+ / A−). */
+        :root { --k-ok: var(--verde); --k-warn: var(--mostaza); --k-crit: var(--rojo); --k-ink: var(--grafito); }
+        .k-root { --k-escala: 1; font-size: calc(16px * var(--k-escala)); }
+
+        .k-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .6em 1em; margin: 1.3em 0 1em; }
+        .k-barra h1 { font-size: 1.65em; margin: 0; }
+        .k-resumen { color: var(--suave); } .k-resumen strong.dem { color: var(--k-crit); }
+        .k-barra .k-acciones { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: .6em; }
+
+        .k-board { display: grid; grid-template-columns: repeat(var(--k-cols, 3), minmax(0, 1fr)); gap: 1em; align-items: start; }
+        .k-col { background: #DFE4E8; box-shadow: var(--tallado); border-radius: 1.4em; padding: .9em .8em 1.1em; min-height: 60vh; transition: background .15s, opacity .15s; }
+        .k-col-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 1.12em; margin: 0 .3em .7em; }
+        .k-col-head .k-cuenta { background: #fff; border-radius: .6em; padding: .05em .6em; }
+        .k-lista { display: flex; flex-direction: column; gap: 1em; min-height: 6em; }
+        .k-vacio { color: var(--suave); text-align: center; padding: 2.2em 0; }
+
+        .k-card { background: #fff; border-radius: 1.1em; box-shadow: inset 0 .5em 0 var(--k-ok), 0 4px 0 var(--canto), 0 14px 18px -12px rgba(35,39,46,.5); padding: 1.15em 1em 1.05em; }
+        .k-card.warn { box-shadow: inset 0 .5em 0 var(--k-warn), 0 4px 0 var(--canto), 0 14px 18px -12px rgba(35,39,46,.5); }
+        .k-card.crit { box-shadow: inset 0 .5em 0 var(--k-crit), 0 4px 0 var(--canto), 0 14px 18px -12px rgba(35,39,46,.5); }
+        .k-card[data-drag="1"] { cursor: grab; user-select: none; -webkit-user-select: none; touch-action: pan-y; -webkit-touch-callout: none; }
+        .k-card.k-origen { opacity: .35; }
+        .k-cab { display: flex; justify-content: space-between; align-items: baseline; gap: .5em; }
+        .k-titulo { font-size: 2em; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+        .k-tiempo { font-weight: 700; padding: .12em .6em; border-radius: .6em; white-space: nowrap; background: var(--verde-luz); color: var(--verde-tx); }
+        .k-card.warn .k-tiempo { background: var(--mostaza); color: var(--tinta); }
+        .k-card.crit .k-tiempo { background: var(--rojo); color: #fff; }
+        .k-sub { color: var(--suave); font-size: .92em; margin: .1em 0 .5em; }
+
+        .k-item { display: flex; align-items: flex-start; gap: .65em; padding: .35em 0; }
+        .k-cant { flex: 0 0 auto; min-width: 1.75em; text-align: center; background: #E7EBEE; font-weight: 800; border-radius: .45em; padding: .05em .3em; font-size: 1.12em; }
+        .k-info { flex: 1 1 auto; min-width: 0; }
+        .k-nombre { font-weight: 600; font-size: 1.12em; line-height: 1.25; }
+        .k-nota { display: inline-block; margin-top: .2em; font-weight: 700; background: var(--mostaza); color: var(--tinta); padding: .1em .55em; border-radius: .4em; }
+        .k-x { flex: 0 0 auto; border: 0; background: transparent; color: #7C858F; padding: .3em .5em; border-radius: .5em; }
+        .k-x:hover { background: var(--rojo-luz); color: var(--k-crit); }
+
+        .k-btn { display: block; width: 100%; margin-top: .8em; min-height: 3.1em; border: 0; border-radius: .8em; font-weight: 700; font-size: 1.1em; color: var(--tinta); background: var(--mostaza); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 var(--mostaza-canto); transition: transform .07s, box-shadow .07s; }
+        .k-btn.verde { color: #fff; background: var(--verde); box-shadow: inset 0 2px 0 rgba(255,255,255,.22), 0 4px 0 var(--verde-canto); }
+        .k-btn.linea { background: #fff; color: var(--verde-tx); box-shadow: inset 0 0 0 1px var(--linea), 0 4px 0 var(--canto); }
+        .k-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(35,39,46,.4); }
+
+        .k-card.k-tile { text-align: center; } .k-tile .k-cab { justify-content: center; }
+        .k-tile .k-titulo { font-size: 2.7em; } .k-tile .k-espera { font-weight: 600; color: var(--verde-tx); } .k-tile.crit .k-espera { color: var(--k-crit); }
+        .k-resumen-items { color: var(--suave); margin-top: .3em; }
+        #etapas { display: none; }
+
+        /* Arrastrar */
+        .k-ghost { position: fixed; z-index: 3000; pointer-events: none; opacity: .93; transform: rotate(2deg); box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+        body.k-arrastrando { user-select: none; -webkit-user-select: none; cursor: grabbing; }
+        .k-col.k-drop-ok { outline: 3px dashed var(--k-ok); background: rgba(29,133,73,.08); }
+        .k-col.k-drop-ok.k-hover { background: rgba(29,133,73,.2); }
+        .k-col.k-drop-no { opacity: .4; }
+        .k-zona { display: none; position: fixed; left: 0; right: 0; bottom: 0; height: 5.5em; z-index: 2500; align-items: center; justify-content: center; font-weight: 800; font-size: 1.15em; color: #fff; background: rgba(29,133,73,.92); border-top: 4px dashed #fff; }
+        .k-zona.visible { display: flex; }
+        .k-zona.k-hover { background: var(--verde-canto); }
+
+        /* Pantalla completa */
+        #barraTV { display: none; position: fixed; top: .5em; right: .5em; z-index: 2600; gap: .3em; background: rgba(33,33,33,.85); padding: .3em; border-radius: .6em; }
+        body.k-tv #barraTV { display: flex; }
+        body.k-tv nav.axo-nav, body.k-tv .k-barra, body.k-tv #etapas { display: none !important; }
+        body.k-tv { padding: 0 !important; }
+        body.k-tv .k-root { padding-top: 2.6em; }
+
+        /* Celular: una etapa por vez */
+        @media (max-width: 860px) {
+            .k-board { grid-template-columns: 1fr; } .k-col { min-height: 0; background: none; box-shadow: none; padding: 0; } .k-col-head { display: none; }
+            #etapas { display: flex; width: 100%; margin-bottom: 14px; } #etapas button { flex: 1 1 auto; justify-content: center; padding: .6rem .2rem; gap: 5px; font-size: .9rem; min-width: 0; } .k-barra > div, .k-root { min-width: 0; max-width: 100%; } .k-etapas b { background: #E7EBEE; border-radius: 7px; padding: 0 7px; } .k-etapas .on b { background: var(--mostaza); }
+            body:not(.k-tv) .k-board[data-etapa="enviado"] .k-col:not([data-col="enviado"]), body:not(.k-tv) .k-board[data-etapa="preparando"] .k-col:not([data-col="preparando"]), body:not(.k-tv) .k-board[data-etapa="listo"] .k-col:not([data-col="listo"]) { display: none; }
+            .k-barra .k-acciones { margin: 0; width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; } .k-acciones > * { flex: none; } #btnAuto span { display: none; }
+        }
+        .k-hist .list-group-item { padding: .6rem .8rem; }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4 k-root" id="cocinaRaiz">
+        <div class="k-barra">
+            <div>
+                <h1>Cocina</h1>
+                <div class="k-resumen" id="resumen">&nbsp;</div>
+            </div>
+            <div class="k-acciones">
+                <div class="input-group" style="width: 15em;">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="search" id="buscar" class="form-control" placeholder="Buscar pedido o producto" aria-label="Buscar">
+                </div>
+                <button class="btn" id="btnAuto" type="button" title="Se actualiza sola cada pocos segundos"><i class="bi bi-arrow-repeat"></i> <span>Automático</span></button>
+                <button class="btn" id="btnSonido" type="button" title="Sonido de pedido nuevo"><i class="bi bi-volume-up-fill"></i></button>
+                <div class="btn-group" role="group" aria-label="Tamaño de letra">
+                    <button class="btn" id="btnMenos" type="button" title="Letra más chica">A−</button>
+                    <button class="btn" id="btnMas" type="button" title="Letra más grande">A+</button>
+                </div>
+                <button class="btn" id="btnTV" type="button" title="Pantalla completa"><i class="bi bi-fullscreen"></i></button>
+                <button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#modalEntregados"><i class="bi bi-check2-all"></i> Entregados</button>
+                <button class="btn" type="button" data-bs-toggle="modal" data-bs-target="#modalRechazados"><i class="bi bi-x-octagon"></i> Rechazados</button>
+            </div>
+        </div>
+
+        <div class="seg k-etapas" id="etapas" role="group" aria-label="Etapa">
+            <button type="button" class="on" data-etapa="enviado">Por hacer <b>0</b></button>
+            <button type="button" data-etapa="preparando">Preparando <b>0</b></button>
+            <button type="button" data-etapa="listo">Listos <b>0</b></button>
+        </div>
+        <div class="k-board" id="tablero" data-etapa="enviado">
+            <section class="k-col" data-col="enviado">
+                <div class="k-col-head"><span>Por preparar</span><span class="k-cuenta" id="cuenta-enviado">0</span></div>
+                <div class="k-lista" id="lista-enviado"></div>
+            </section>
+            <section class="k-col" data-col="preparando" id="colPreparando">
+                <div class="k-col-head"><span>Preparando</span><span class="k-cuenta" id="cuenta-preparando">0</span></div>
+                <div class="k-lista" id="lista-preparando"></div>
+            </section>
+            <section class="k-col" data-col="listo">
+                <div class="k-col-head"><span><%= modo === 'mostrador' ? 'Listos para retirar' : 'Listos para llevar a la mesa' %></span><span class="k-cuenta" id="cuenta-listo">0</span></div>
+                <div class="k-lista" id="lista-listo"></div>
+            </section>
+        </div>
+    </div>
+    </main>
+
+    <div class="k-zona" id="zonaEntregado"><i class="bi bi-check2-circle me-2"></i>Soltá acá para marcar como entregado</div>
+
+    <div id="barraTV">
+        <button class="btn btn-sm btn-light" id="tvMenos" type="button">A−</button>
+        <button class="btn btn-sm btn-light" id="tvMas" type="button">A+</button>
+        <button class="btn btn-sm btn-light" id="tvSonido" type="button"><i class="bi bi-volume-up-fill"></i></button>
+        <button class="btn btn-sm btn-warning" id="tvSalir" type="button"><i class="bi bi-fullscreen-exit"></i> Salir</button>
+    </div>
+
+    <!-- Entregados -->
+    <div class="modal fade" id="modalEntregados" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-check2-all me-1"></i>Pedidos entregados</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3 align-items-end">
+                        <div class="col-6 col-md-4"><label class="form-label small mb-0" for="entDesde">Desde</label><input type="date" id="entDesde" class="form-control"></div>
+                        <div class="col-6 col-md-4"><label class="form-label small mb-0" for="entHasta">Hasta</label><input type="date" id="entHasta" class="form-control"></div>
+                        <div class="col-12 col-md-4"><button class="btn btn-primary w-100" id="entBuscar" type="button"><i class="bi bi-search me-1"></i>Ver</button></div>
+                    </div>
+                    <div class="k-hist" id="listaEntregados"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rechazados -->
+    <div class="modal fade" id="modalRechazados" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title"><i class="bi bi-x-octagon me-1 text-danger"></i>Productos rechazados</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-body">
+                    <div class="row g-2 mb-3 align-items-end">
+                        <div class="col-6 col-md-4"><label class="form-label small mb-0" for="rechDesde">Desde</label><input type="date" id="rechDesde" class="form-control"></div>
+                        <div class="col-6 col-md-4"><label class="form-label small mb-0" for="rechHasta">Hasta</label><input type="date" id="rechHasta" class="form-control"></div>
+                        <div class="col-12 col-md-4"><button class="btn btn-primary w-100" id="rechBuscar" type="button"><i class="bi bi-search me-1"></i>Ver</button></div>
+                    </div>
+                    <div class="k-hist" id="listaRechazados"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        window.__COCINA_ITEMS__ = <%- json(items) %>;
+        window.__COCINA_CFG__ = <%- json(cfg) %>;
+        window.__USER_ROLE__ = <%- json(user ? user.rol : '') %>;
+    </script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/cocina.js') %>"></script>
+</body>
+</html>

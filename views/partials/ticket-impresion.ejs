@@ -1,0 +1,12 @@
+<%# Impresión de las pantallas de ticket. Recibe: autoPrint (imprimir al abrir) %>
+<script>
+(function () {
+    // Cuando termina (o se cancela) la impresión: si está dentro de la caja se avisa para quitar el marco invisible;
+    // si es una pestaña abierta solo para imprimir, se cierra sola.
+    window.addEventListener('afterprint', function () {
+        if (window.parent !== window) window.parent.postMessage({ axoImpreso: true }, window.location.origin);
+        else window.close();
+    });
+    <% if (autoPrint) { %>window.addEventListener('load', function () { try { window.print(); } catch (_) {} });<% } %>
+})();
+</script>

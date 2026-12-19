@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Historial de ventas · AxoFood</title>
+    <style>
+        .tabla-ventas tbody tr { cursor: pointer; }
+        .tabla-ventas tbody tr.anulada td { color: #8A939D; text-decoration: line-through; }
+        .tabla-ventas tbody tr.anulada td.estado { text-decoration: none; }
+        .insignia-anulada, .insignia-ok { font-weight: 600; padding: .15rem .55rem; border-radius: 8px; font-size: .82rem; }
+        .insignia-anulada { background: var(--rojo-luz); color: var(--rojo-tx); } .insignia-ok { background: var(--verde-luz); color: var(--verde-tx); }
+        @media (max-width: 700px) {
+            .tabla-ventas.fichas > tbody > tr[data-id] { display: grid !important; grid-template-columns: 1fr auto; gap: 1px 12px; align-items: center; }
+            .tabla-ventas.fichas > tbody > tr[data-id] > td { display: block !important; text-align: left !important; } .tabla-ventas.fichas > tbody > tr[data-id] > td::before { content: none !important; }
+            .tabla-ventas.fichas > tbody > tr[data-id] > td:nth-child(1) { order: 1; font-size: 1.1rem; } .tabla-ventas.fichas > tbody > tr[data-id] > td:nth-child(7) { order: 2; text-align: right !important; font-weight: 800; font-size: 1.1rem; }
+            .tabla-ventas.fichas > tbody > tr[data-id] > td:nth-child(3) { order: 3; color: var(--suave); } .tabla-ventas.fichas > tbody > tr[data-id] > td:nth-child(6) { order: 4; text-align: right !important; color: var(--suave); }
+            .tabla-ventas.fichas tr[data-id] td:nth-child(4) { order: 5; color: var(--suave); } .tabla-ventas.fichas > tbody > tr[data-id] > td:nth-child(8) { order: 6; text-align: right !important; }
+            .tabla-ventas.fichas tr[data-id] td:nth-child(2), .tabla-ventas.fichas tr[data-id] td:nth-child(5) { display: none !important; }
+        }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab"><div><h4>Ventas</h4><div class="sub" id="periodo">&nbsp;</div></div><% if (esAdmin) { %><div class="acciones"><a class="btn" id="btnExcel" href="/ventas/export"><i class="bi bi-file-earmark-excel me-2"></i>Descargar Excel</a></div><% } %></div>
+
+        <form class="row g-2 align-items-end mb-3" id="filtros" autocomplete="off">
+            <% if (esAdmin) { %>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fDesde">Desde</label><input type="date" class="form-control" id="fDesde" value="<%= hoy %>"></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fHasta">Hasta</label><input type="date" class="form-control" id="fHasta" value="<%= hoy %>"></div>
+            <% } else { %>
+            <div class="col-12 col-md-4"><div class="alert alert-light border py-2 mb-0 small"><i class="bi bi-calendar-day me-1"></i>Se muestran las ventas de hoy.</div></div>
+            <% } %>
+            <div class="col-12 col-md-3"><label class="form-label small mb-0" for="fBuscar">Buscar</label><input type="search" class="form-control" id="fBuscar" placeholder="N°, cliente, cajero o turno"></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fEstado">Estado</label>
+                <select class="form-select" id="fEstado"><option value="">Todas</option><option value="validas">Válidas</option><option value="anuladas">Anuladas</option></select></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fMetodo">Forma de pago</label>
+                <select class="form-select" id="fMetodo"><option value="">Todas</option><% medios.forEach(function (m) { %><option value="<%= m.clave %>"><%= m.nombre %></option><% }) %></select></div>
+            <% if (esAdmin) { %><div class="col-6 col-md-2"><label class="form-label small mb-0" for="fCajero">Atendió</label><select class="form-select" id="fCajero"><option value="">Todos</option></select></div><% } %>
+            <div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Ver</button></div>
+        </form>
+
+        <div class="row g-3 mb-3" id="resumen"></div>
+
+        <div class="table-responsive bg-white rounded shadow-sm">
+            <table class="table table-hover tabla-ventas fichas mb-0">
+                <thead><tr><th>Pedido</th><th>Comp. N°</th><th>Fecha y hora</th><th>Atendió</th><th>Cliente</th><th>Pago</th><th class="text-end">Total</th><th>Estado</th></tr></thead>
+                <tbody id="filas"><tr><td colspan="8" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+            </table>
+        </div>
+        <nav class="d-flex justify-content-between align-items-center mt-3">
+            <span class="small text-muted" id="infoPagina"></span>
+            <div class="btn-group"><button class="btn btn-sm" id="btnAnterior" type="button">Anterior</button><button class="btn btn-sm" id="btnSiguiente" type="button">Siguiente</button></div>
+        </nav>
+    </div>
+    </main>
+
+    <div class="modal fade" id="modalVenta" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="ventaTitulo">Venta</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+                <div class="modal-body" id="ventaCuerpo"></div>
+                <div class="modal-footer" id="ventaPie"></div>
+            </div>
+        </div>
+    </div>
+    <script>window.__VENTAS__ = { esAdmin: <%- json(esAdmin) %>, hoy: <%- json(hoy) %> };</script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/ventas.js') %>"></script>
+</body>
+</html>

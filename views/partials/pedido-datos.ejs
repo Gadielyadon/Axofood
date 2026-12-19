@@ -1,0 +1,15 @@
+<%# Formulario de un pedido por teléfono / WhatsApp. Lo usan Caja (alta) y Pedidos (corregir). Lógica: public/js/pedido-datos.js. Recibe: medios, envioCosto, editar %>
+<div class="seg w-100 mb-3" data-grupo="entrega" role="group" aria-label="Cómo se entrega"><button type="button" class="on flex-fill justify-content-center" data-v="envio"><i class="bi bi-bicycle"></i>Envío</button><button type="button" class="flex-fill justify-content-center" data-v="retiro"><i class="bi bi-bag-check"></i>Lo retira</button></div>
+<div class="row g-3">
+  <div class="col-6"><label class="form-label" for="pTel">Teléfono</label><input type="tel" class="form-control" id="pTel" name="contacto_tel" maxlength="30" placeholder="11 2345 6789"></div>
+  <div class="col-6"><label class="form-label" for="pNombre">Nombre</label><input class="form-control" id="pNombre" name="contacto" maxlength="100" required></div>
+  <div class="col-12 mt-0" id="pConocidos"></div>
+  <div class="col-12 solo-envio"><label class="form-label" for="pDir">Dirección</label><input class="form-control" id="pDir" name="direccion" maxlength="200" placeholder="Calle, número, piso"></div>
+  <div class="col-12 solo-envio"><label class="form-label" for="pRef">Referencia <span class="text-muted fw-normal">(opcional)</span></label><input class="form-control" id="pRef" name="referencia" maxlength="200" placeholder="Ej: portón verde, tocar timbre 2"></div>
+  <div class="col-6"><label class="form-label" for="pHora">¿Para qué hora?</label><input type="time" class="form-control" id="pHora" name="hora_prometida"></div>
+  <div class="col-6 solo-envio"><label class="form-label" for="pEnvio">Costo de envío</label><div class="input-group"><span class="input-group-text">$</span><input type="number" min="0" step="any" inputmode="decimal" class="form-control" id="pEnvio" name="costo_envio" value="<%= envioCosto || 0 %>"></div></div>
+  <div class="col-12"><span class="form-label d-block">Llamó por</span><div class="seg" data-grupo="canal" role="group" aria-label="Por dónde llegó"><button type="button" class="on" data-v="telefono">Teléfono</button><button type="button" data-v="whatsapp">WhatsApp</button><button type="button" data-v="mostrador">En persona</button></div></div>
+  <div class="col-sm-6"><label class="form-label" for="pMedio">Paga con</label><select class="form-select" id="pMedio" name="medio_previsto"><% medios.forEach((m) => { %><option value="<%= m.clave %>"><%= m.nombre %></option><% }) %></select></div>
+  <div class="col-sm-6 solo-efectivo"><label class="form-label" for="pPagaCon">¿Con cuánto? <span class="text-muted fw-normal">(para el vuelto)</span></label><input type="number" min="0" step="any" inputmode="decimal" class="form-control" id="pPagaCon" name="paga_con"></div>
+  <% if (!editar) { %><div class="col-12"><div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="pPagado" name="pagado" value="1"><label class="form-check-label" for="pPagado"><strong>Ya está pagado</strong><br><span class="text-muted">Por ejemplo, si ya te mandó la transferencia. Si no, se cobra al entregar.</span></label></div></div><% } %>
+</div>

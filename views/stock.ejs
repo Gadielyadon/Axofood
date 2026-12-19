@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Stock · AxoFood</title>
+    <style>
+        .st { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 18px; align-items: center; padding: 14px 20px; border-bottom: 1px solid #EBEEF0; } .st:last-child { border: 0; }
+        .st-nombre { font-weight: 600; font-size: 1.05rem; } .st-nombre small { display: block; color: var(--suave); font-weight: 400; font-size: .9rem; }
+        .st-cant { font-size: 1.7rem; font-weight: 800; text-align: right; min-width: 70px; line-height: 1.1; } .st.poco .st-cant { color: var(--rojo); }
+        .st-acc { display: flex; gap: 8px; }
+        .rec { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid #EBEEF0; } .rec:last-child { border: 0; } .rec b { font-weight: 600; } .rec .gasta { color: var(--suave); }
+        @media (max-width: 575px) { .st { grid-template-columns: 1fr auto; padding: 14px 16px; } .st-acc { grid-column: 1 / -1; margin-top: 6px; } .st-acc .btn:first-child { flex: 1; } .rec { padding: 12px 16px; } }
+        .vista-st { display: none; } .vista-st.on { display: block; }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4" style="max-width: 1000px; margin-left: 0">
+        <div class="pagina-cab"><div><h4>Stock</h4><div class="sub">Cada venta descuenta sola lo que gasta.</div></div>
+            <div class="acciones"><button type="button" class="btn btn-primary" id="btnInsumo"><i class="bi bi-plus-lg me-2"></i>Nuevo insumo</button></div></div>
+        <div class="seg mb-3" id="segStock" role="group" aria-label="Qué mirar"><button type="button" class="on" data-v="hay">Lo que hay</button><button type="button" data-v="gasta">Qué gasta cada producto</button></div>
+        <section class="vista-st on" id="v-hay"><div class="card" id="listaStock"></div></section>
+        <section class="vista-st" id="v-gasta">
+            <p class="text-muted">Para lo que se arma, elegí los insumos: un pancho gasta 1 pan y 1 salchicha. Para lo que se vende tal cual, como una gaseosa, activá “por unidad”.</p>
+            <div class="card" id="listaRecetas"></div>
+        </section>
+        <p class="text-muted mt-3"><%= bloquear ? 'No se puede vender más de lo que hay.' : 'Si se acaba algo, la Caja avisa pero deja vender.' %> Se cambia en <a href="/configuracion?p=modo">Configuración</a>.</p>
+    </div>
+    </main>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/stock.js') %>"></script>
+</body>
+</html>

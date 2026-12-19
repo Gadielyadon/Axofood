@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>QR de mesas · AxoFood</title>
+    <style>
+        .qr-card { border-radius: 24px; text-align: center; padding: 26px 18px; background: #fff; box-shadow: 0 5px 0 var(--canto), 0 20px 26px -18px rgba(35,39,46,.5); }
+        .qr-card h3 { margin: 12px 0 4px; font-weight: 800; }
+        .qr-card p { color: var(--suave); margin: 0; }
+        @media print {
+            .no-print { display: none !important; }
+            .qr-card { break-inside: avoid; page-break-inside: avoid; border: 1px solid #ccc; }
+            body { background: #fff; }
+        }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab no-print"><div><h4>QR de la carta</h4><div class="sub">Con uno solo alcanza para todo el local. Imprimilo y pegalo en el mostrador o en las mesas.</div></div><div class="acciones"><button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer me-2"></i>Imprimir</button></div></div>
+
+        <!-- QR general: la opción recomendada, uno solo para todo el local -->
+        <div class="row g-4 mb-2">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="qr-card">
+                    <img src="/carta/qr.png" alt="QR general de la carta" style="width:100%; max-width:220px;">
+                    <h3>Carta general</h3>
+                    <p>Escaneá para ver la carta</p>
+                    <a href="/carta/qr.png" download="qr-carta-general.png" class="btn btn-sm mt-3 no-print">
+                        <i class="bi bi-download me-1"></i>Descargar
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <% if (mesas.length) { %><h5 class="seccion no-print">Un QR por mesa</h5><% } %>
+
+        <div class="row g-4">
+            <% mesas.forEach(m => { %>
+                <div class="col-6 col-md-4 col-lg-3">
+                    <div class="qr-card">
+                        <img src="/mesas/<%= m.id %>/qr.png" alt="QR Mesa <%= m.numero %>" style="width:100%; max-width:220px;">
+                        <h3>Mesa <%= m.numero %></h3>
+                        <% if (m.descripcion) { %><p><%= m.descripcion %></p><% } %>
+                        <p>Escaneá para ver la carta</p>
+                        <a href="/mesas/<%= m.id %>/qr.png" download="qr-mesa-<%= m.numero %>.png" class="btn btn-sm mt-3 no-print">
+                            <i class="bi bi-download me-1"></i>Descargar
+                        </a>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+    </main>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Configuración · AxoFood</title>
+    <style>
+        .cfg { max-width: 860px; }
+        .cfg .card { margin-bottom: 18px; } .cfg .card-body > :last-child { margin-bottom: 0 !important; }
+        .nota { color: var(--suave); font-size: .92rem; }
+        .ajuste { display: flex; gap: 20px; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid #EBEEF0; cursor: pointer; } .ajuste:last-of-type { border-bottom: 0; }
+        .ajuste b { display: block; font-weight: 600; } .ajuste .nota { display: block; } .ajuste .form-switch { padding: 0; margin: 0; flex: none; } .ajuste .form-check-input { margin: 0; float: none; }
+        .opcion { display: block; position: relative; cursor: pointer; height: 100%; } .opcion input { position: absolute; opacity: 0; }
+        .opcion > span { display: block; height: 100%; padding: 17px 19px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px var(--linea), 0 5px 0 var(--canto); color: var(--suave); transition: transform .08s; } .opcion b { display: block; color: var(--tinta); font-size: 1.1rem; margin-bottom: 3px; }
+        .opcion input:checked + span { background: var(--mostaza-luz); color: #5C3F00; box-shadow: inset 0 0 0 2.5px var(--mostaza-canto), 0 2px 0 var(--mostaza-canto); transform: translateY(3px); } .opcion input:focus-visible + span { outline: 3px solid var(--tinta); outline-offset: 2px; }
+        /* Vista previa del ingreso, en miniatura */
+        .mini-login { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; aspect-ratio: 16/9; border-radius: 18px; background: var(--loza); padding: 10px; box-shadow: var(--tallado); }
+        .mini-foto { position: relative; border-radius: 13px; background: center/cover; box-shadow: 0 3px 0 var(--canto); } .mini-foto span { position: absolute; left: 8px; right: 8px; bottom: 10px; width: fit-content; max-width: calc(100% - 16px); background: #fff; border-radius: 9px; padding: 6px 10px; font-weight: 800; font-size: clamp(.75rem, 2vw, 1.05rem); line-height: 1.1; box-shadow: 0 4px 0 var(--canto); overflow-wrap: anywhere; } .mini-foto small { display: block; font-weight: 400; font-size: .7em; color: var(--suave); }
+        .mini-form { align-self: center; justify-self: center; width: 78%; display: grid; gap: 8px; background: #fff; border-radius: 13px; padding: 14px 12px; box-shadow: 0 4px 0 var(--canto); } .mini-form i { height: 15px; border-radius: 5px; background: #E7EBEE; } .mini-form i:last-child { background: var(--mostaza); box-shadow: 0 2px 0 var(--mostaza-canto); }
+        .img-ticket { height: 92px; border-radius: 14px; background: var(--hundido); box-shadow: var(--tallado); display: grid; place-items: center; color: var(--suave); margin-bottom: 10px; } .img-ticket img { max-height: 76px; max-width: 90%; }
+        .medio { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #EBEEF0; } .medio.apagado > :not(.form-switch) { opacity: .55; } .medio .ico { width: 30px; text-align: center; font-size: 1.35rem; } .medio .form-select { width: 64px; flex: none; } .medio .form-switch { padding: 0; margin: 0 4px; min-height: 0; } .medio .form-switch .form-check-input { margin: 0; float: none; }
+        @media (max-width: 575px) { .medio { flex-wrap: wrap; } .medio .form-control { flex: 1 1 55%; } .medio .form-switch { margin-left: auto; } .medio .form-select, .medio .ico { order: -1; } }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <%
+      const on = (v) => (Number(v) ? 'checked' : '');
+      const pestanas = [['negocio', 'Negocio'], ['modo', 'Forma de trabajo'], ['tickets', 'Tickets'], ['pagos', 'Medios de pago']];
+      const quien = config.modo_trabajo === 'mostrador' ? 'cajero' : 'mesero';
+    %>
+    <% const ajuste = (name, valor, titulo, nota) => { %>
+        <label class="ajuste" for="a_<%= name %>"><span><b><%= titulo %></b><span class="nota"><%= nota %></span></span><span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="a_<%= name %>" name="<%= name %>" value="1" <%= on(valor) %>></span></label>
+    <% }; %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4"><div class="cfg">
+        <div class="pagina-cab"><div><h4>Configuración</h4></div></div>
+        <div class="rolable mb-3"><div class="nav-tabs" role="tablist" id="cfgTabs">
+            <% pestanas.forEach(([id, texto]) => { %><button class="nav-link <%= pestana === id ? 'active' : '' %>" id="tab-<%= id %>-btn" data-bs-toggle="tab" data-bs-target="#tab-<%= id %>" type="button" role="tab" aria-selected="<%= pestana === id %>"><%= texto %></button><% }) %>
+        </div></div>
+        <% if (guardado) { %><div class="alert alert-success" role="status" id="avisoGuardado" style="background:var(--verde-luz);color:var(--verde-tx)"><i class="bi bi-check-circle-fill me-2"></i>Cambios guardados.</div><% } %>
+
+        <div class="tab-content">
+            <!-- ================= Negocio ================= -->
+            <div class="tab-pane <%= pestana === 'negocio' ? 'show active' : '' %>" id="tab-negocio" role="tabpanel">
+                <form action="/configuracion" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="_tab" value="negocio">
+                    <div class="card"><div class="card-header">Datos del local</div><div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-7"><label class="form-label" for="nombreNegocio">Nombre</label><input type="text" class="form-control" id="nombreNegocio" name="nombre_negocio" maxlength="100" value="<%= config.nombre_negocio === 'Mi Negocio' ? '' : config.nombre_negocio %>" placeholder="Ej: Panchería 26"><div class="form-text">Se ve en el ingreso, el menú, los tickets y la carta.</div></div>
+                            <div class="col-md-5"><label class="form-label" for="cuit">CUIT</label><input type="text" class="form-control" id="cuit" name="nit" maxlength="50" value="<%= config.nit || '' %>" placeholder="20-12345678-9"></div>
+                            <div class="col-md-7"><label class="form-label" for="direccion">Dirección</label><input type="text" class="form-control" id="direccion" name="direccion" maxlength="200" value="<%= config.direccion || '' %>"></div>
+                            <div class="col-md-5"><label class="form-label" for="telefono">Teléfono</label><input type="tel" class="form-control" id="telefono" name="telefono" maxlength="50" value="<%= config.telefono || '' %>"></div>
+                        </div>
+                    </div></div>
+
+                    <div class="card"><div class="card-header">Foto del local</div><div class="card-body">
+                        <div class="row g-4 align-items-center">
+                            <div class="col-md-6">
+                                <div class="mini-login" aria-hidden="true"><div class="mini-foto" id="miniFoto" style="background-image:url('<%= local.foto %>')"><span><small>Bienvenidos a</small><b id="miniNombre"><%= local.nombre || 'tu local' %></b></span></div><div class="mini-form"><i style="width:60%"></i><i></i><i></i><i></i></div></div>
+                            </div>
+                            <div class="col-md-6">
+                                <p class="nota">Ocupa la mitad izquierda de la pantalla de ingreso (en el celular, la parte de arriba). Queda mejor una foto vertical del frente o del mostrador.</p>
+                                <label class="form-label" for="fotoLocal">Elegir una foto</label>
+                                <input type="file" class="form-control" id="fotoLocal" name="foto_local" accept="image/jpeg,image/png,image/webp" data-vista="#miniFoto" data-max="1800">
+                                <% if (local.fotoPropia) { %><button type="button" class="btn btn-sm btn-outline-danger mt-3" data-quitar="foto_local">Quitar la foto</button><% } %>
+                            </div>
+                        </div>
+                    </div></div>
+                    <button type="submit" class="btn btn-primary btn-lg guardar">Guardar datos del local</button>
+                </form>
+            </div>
+
+            <!-- ================= Forma de trabajo ================= -->
+            <div class="tab-pane <%= pestana === 'modo' ? 'show active' : '' %>" id="tab-modo" role="tabpanel">
+                <form action="/configuracion" method="POST">
+                    <input type="hidden" name="_tab" value="modo"><input type="hidden" name="cocina_enviado" value="1"><input type="hidden" name="caja_enviado" value="1">
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6"><label class="opcion"><input type="radio" name="modo_trabajo" value="mostrador" <%= config.modo_trabajo === 'mostrador' ? 'checked' : '' %>><span><b>Mostrador</b>Panchería, hamburguesería, carrito. Se pide y se paga en caja, para llevar o comer en el local. El cliente retira con su número.</span></label></div>
+                        <div class="col-md-6"><label class="opcion"><input type="radio" name="modo_trabajo" value="salon" <%= config.modo_trabajo !== 'mostrador' ? 'checked' : '' %>><span><b>Salón con mesas</b>Bar o restaurante, con mesas adentro o afuera. El mesero carga el pedido en la mesa y se cobra al final. También vende para llevar.</span></label></div>
+                    </div>
+                    <p class="nota">Cambiar de modo no borra nada: solo cambia qué pantallas se ven.</p>
+
+                    <div class="card"><div class="card-header">Cocina</div><div class="card-body">
+                        <% ajuste('cocina_sin_pantalla', config.cocina_sin_pantalla, 'La cocina no usa la pantalla', `El ${quien} pasa los pedidos de una etapa a otra a medida que la cocina avisa.`); %>
+                        <% ajuste('cocina_saltear_preparando', config.cocina_saltear_preparando, 'Sin la etapa “Preparando”', 'Los pedidos pasan directo de “Por preparar” a “Listos”.'); %>
+                        <% if (config.modo_trabajo !== 'mostrador') { ajuste('cocina_auto_listo_comanda', config.cocina_auto_listo_comanda, 'Marcar listo al enviar', 'Al mandar el pedido de una mesa se imprime la comanda y queda listo sin pasar por cocina.'); } else if (Number(config.cocina_auto_listo_comanda)) { %><input type="hidden" name="cocina_auto_listo_comanda" value="1"><% } %>
+                        <div class="row g-3 mt-1">
+                            <div class="col-6"><label class="form-label" for="cocinaAlerta">Amarillo a los</label><div class="input-group"><input type="number" class="form-control" id="cocinaAlerta" name="cocina_alerta_min" min="1" max="120" value="<%= Number(config.cocina_alerta_min) || 5 %>"><span class="input-group-text">min</span></div></div>
+                            <div class="col-6"><label class="form-label" for="cocinaCritico">Rojo a los</label><div class="input-group"><input type="number" class="form-control" id="cocinaCritico" name="cocina_critico_min" min="2" max="240" value="<%= Number(config.cocina_critico_min) || 10 %>"><span class="input-group-text">min</span></div></div>
+                        </div>
+                        <p class="nota mt-2">Cada pedido cambia de color según cuánto lleva esperando.</p>
+                    </div></div>
+                    <div class="card"><div class="card-header">Caja, stock y envíos</div><div class="card-body">
+                        <% ajuste('caja_exigir_apertura', config.caja_exigir_apertura, 'No vender con la caja cerrada', 'Hay que abrir el turno en Cierre de caja para poder cobrar. Así ninguna venta queda afuera del cierre.'); %>
+                        <% ajuste('stock_bloquear', config.stock_bloquear, 'No vender si no alcanza el stock', 'Cuenta solo lo que controlás en la pantalla Stock. Apagado, avisa pero deja vender.'); %>
+                        <div class="row mt-2"><div class="col-sm-6"><label class="form-label" for="envioCosto">Costo de envío habitual</label><div class="input-group"><span class="input-group-text">$</span><input type="number" class="form-control" id="envioCosto" name="envio_costo" min="0" step="any" value="<%= Number(config.envio_costo) || 0 %>"></div><div class="form-text">Aparece cargado en cada pedido y se puede cambiar.</div></div></div>
+                    </div></div>
+                    <button type="submit" class="btn btn-primary btn-lg guardar">Guardar forma de trabajo</button>
+                </form>
+            </div>
+
+            <!-- ================= Tickets ================= -->
+            <div class="tab-pane <%= pestana === 'tickets' ? 'show active' : '' %>" id="tab-tickets" role="tabpanel">
+                <form action="/configuracion" method="POST" enctype="multipart/form-data">
+                    <input type="hidden" name="_tab" value="tickets"><input type="hidden" name="tickets_enviado" value="1">
+                    <div class="card"><div class="card-header">Qué se imprime</div><div class="card-body">
+                        <% ajuste('ticket_cliente', config.ticket_cliente, 'Ticket del cliente', 'Número de pedido, detalle, total y forma de pago.'); %>
+                        <% ajuste('ticket_cocina', config.ticket_cocina, 'Ticket de cocina', 'Qué preparar y las aclaraciones, en grande y sin precios.'); %>
+                    </div></div>
+                    <div class="card"><div class="card-header">Papel</div><div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-sm-6"><label class="form-label" for="anchoPapel">Ancho del rollo</label><select class="form-select" id="anchoPapel" name="ancho_papel"><% const anchos = [80, 58]; if (!anchos.includes(Number(config.ancho_papel))) anchos.push(Number(config.ancho_papel)); anchos.forEach((a) => { %><option value="<%= a %>" <%= Number(config.ancho_papel) === a ? 'selected' : '' %>><%= a %> mm<%= a === 80 ? ' (el más común)' : '' %></option><% }) %></select></div>
+                            <div class="col-sm-6"><label class="form-label" for="tamLetra">Letra</label><select class="form-select" id="tamLetra" name="font_size"><option value="1" <%= Number(config.font_size) !== 2 ? 'selected' : '' %>>Normal</option><option value="2" <%= Number(config.font_size) === 2 ? 'selected' : '' %>>Grande</option></select></div>
+                        </div>
+                        <p class="nota mt-3">La impresora se elige en el navegador la primera vez que imprimís, y queda recordada. Si en el ticket sale la dirección de la página, desactivá “Encabezados y pies de página” en esa misma ventana.</p>
+                    </div></div>
+                    <div class="card"><div class="card-header">Contenido del ticket del cliente</div><div class="card-body">
+                        <div class="row g-4">
+                            <% [['logo', 'Logo', config.logo_src, 'Sin logo'], ['qr', 'QR para pagar', config.qr_src, 'Sin QR']].forEach(([clave, titulo, src, vacio]) => { %>
+                            <div class="col-sm-6"><label class="form-label" for="img_<%= clave %>"><%= titulo %></label>
+                                <div class="img-ticket" id="vista_<%= clave %>"><% if (src) { %><img src="<%= src %>" alt="<%= titulo %> actual"><% } else { %><%= vacio %><% } %></div>
+                                <input type="file" class="form-control" id="img_<%= clave %>" name="<%= clave %>" accept="image/jpeg,image/png,image/webp" data-vista="#vista_<%= clave %>">
+                                <% if (src) { %><button type="button" class="btn btn-sm btn-outline-danger mt-3" data-quitar="<%= clave %>">Quitar</button><% } %></div>
+                            <% }) %>
+                            <div class="col-12"><label class="form-label" for="pie">Mensaje final</label><input type="text" class="form-control" id="pie" name="pie_pagina" maxlength="300" value="<%= config.pie_pagina || '' %>" placeholder="¡Gracias por tu compra!"></div>
+                        </div>
+                    </div></div>
+                    <button type="submit" class="btn btn-primary btn-lg guardar">Guardar tickets</button>
+                </form>
+            </div>
+
+            <!-- ================= Medios de pago ================= -->
+            <div class="tab-pane <%= pestana === 'pagos' ? 'show active' : '' %>" id="tab-pagos" role="tabpanel">
+                <div class="card"><div class="card-header">Botones que aparecen al cobrar</div><div class="card-body">
+                    <div id="listaMedios"></div>
+                    <button type="button" class="btn mt-3" id="btnAgregarMedio"><i class="bi bi-plus-lg me-2"></i>Agregar medio de pago</button>
+                    <p class="nota mt-3">Si un medio ya tiene ventas no se borra: queda desactivado y sigue en los reportes. Solo el efectivo admite vuelto.</p>
+                </div></div>
+                <div class="guardar d-flex flex-wrap align-items-center gap-3"><button type="button" class="btn btn-primary btn-lg" id="btnGuardarMedios">Guardar medios de pago</button><span id="estadoMedios" role="status"></span></div>
+                <script type="application/json" id="datosMedios"><%- json({ medios, iconos: iconosMedios }) %></script>
+            </div>
+        </div>
+    </div></div>
+    </main>
+
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/js/configuracion.js') %>"></script>
+</body>
+</html>

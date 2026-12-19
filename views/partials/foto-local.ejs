@@ -1,0 +1,6 @@
+<%# Mitad izquierda del ingreso: foto del local (Configuración → Negocio) con el cartel de bienvenida. Recibe: saludo, titulo %>
+<div class="acceso-foto">
+  <div class="acceso-marco" style="background-image:url('<%= local.foto %>')">
+    <div class="cartel"><% if (saludo) { %><p><%= saludo %></p><% } %><h1><%= titulo %></h1></div>
+  </div>
+</div>

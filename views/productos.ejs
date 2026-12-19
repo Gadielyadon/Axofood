@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Productos · AxoFood</title>
+    <style>
+        .action-buttons { display: inline-flex; gap: 7px; } .action-buttons .btn { margin: 0 !important; }
+        .prod-mini { width: 44px; height: 44px; border-radius: 11px; object-fit: cover; background: var(--hundido); display: grid; place-items: center; color: #A9B3BC; }
+        #productosTabla tr.fila-sel > td { background: var(--mostaza-luz) !important; }
+        #productosTabla tr.fila-sel > td:first-child { box-shadow: inset 4px 0 0 var(--mostaza); }
+        .atajos { color: var(--suave); font-size: .85rem; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+        @media (hover: none), (max-width: 991px) { .atajos, .modal kbd { display: none; } }
+        .precio-box { background: var(--loza); border-radius: var(--radio-m); padding: 14px; } .precio-box .form-control { background-color: #fff; }
+        .precio-box .total-input { font-weight: 800; font-size: 1.15rem; }
+        .ganancia { font-size: .9rem; margin-top: 8px; min-height: 1.3em; color: var(--suave); } .ganancia.pos { color: var(--verde); } .ganancia.neg { color: var(--rojo); }
+        @media (max-width: 700px) {
+            .tabla-prod.fichas > tbody > tr[data-id] { display: grid; grid-template-columns: 44px 1fr auto; gap: 0 12px; align-items: center; }
+            .tabla-prod.fichas tr[data-id] > td { display: block; } .tabla-prod.fichas tr[data-id] > td::before { content: none; }
+            .tabla-prod.fichas tr[data-id] > td:nth-child(n+2) { display: none; }
+            .tabla-prod.fichas tr[data-id] > td:nth-child(1) { grid-row: 1 / 3; } .tabla-prod.fichas tr[data-id] > td:nth-child(3) { display: block; font-weight: 600; text-align: left !important; font-size: 1.02rem; line-height: 1.2; }
+            .tabla-prod.fichas tr[data-id] > td:nth-child(6) { display: block; font-size: 1.05rem; } .tabla-prod.fichas tr[data-id] > td:nth-child(4) { display: block; grid-column: 2; text-align: left !important; }
+            .tabla-prod.fichas tr[data-id] > td:nth-child(9) { display: block; grid-column: 3; padding-top: 4px !important; }
+        }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab">
+            <div><h4>Productos</h4><div class="sub">Precios, costos y lo que se ve en la carta.</div></div>
+            <div class="acciones">
+                <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nuevoProductoModal"><i class="bi bi-plus-lg me-2"></i>Nuevo producto</button>
+                <button id="btnDescargarPlantilla" class="btn"><i class="bi bi-file-earmark-excel me-2"></i>Plantilla Excel</button>
+                <button id="btnImportarProductos" class="btn"><i class="bi bi-upload me-2"></i>Importar Excel</button>
+                <input type="file" id="archivoImport" accept=".xlsx" class="d-none">
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-body">
+                <div class="filtro-tabla d-flex flex-wrap align-items-center gap-3 mb-2">
+                    <div class="input-group" style="max-width:380px;flex:1 1 260px">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" class="form-control" id="buscarProducto" placeholder="Buscar por nombre o código" aria-label="Buscar producto">
+                    </div>
+                    <div class="atajos">
+                        <span><kbd>/</kbd> buscar</span><span><kbd>N</kbd> nuevo</span><span><kbd>↑</kbd> <kbd>↓</kbd> moverse</span>
+                        <span><kbd>Enter</kbd> editar</span><span><kbd>H</kbd> opciones</span><span><kbd>Supr</kbd> eliminar</span><span><kbd>Esc</kbd> cerrar</span>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover tabla-prod fichas" data-titulo="2">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:56px;"></th>
+                                <th>Código</th>
+                                <th>Nombre</th>
+                                <th>Categoría</th>
+                                <th class="text-end">Costo</th>
+                                <th class="text-end">Precio</th>
+                                <th class="text-end" title="Porcentaje que se suma al costo">Margen</th>
+                                <th class="text-center" title="Se muestra en la carta digital">Carta</th>
+                                <th class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productosTabla">
+                            <% productos.forEach(function(producto) { %>
+                                <% const _c = Number(producto.costo) || 0, _p = Number(producto.precio_unidad) || 0; const _mg = (_c > 0 && _p > 0) ? (_p - _c) / _c * 100 : null; %>
+                                <tr data-id="<%= producto.id %>">
+                                    <td>
+                                        <% if (producto.tiene_imagen) { %>
+                                            <img src="/productos/<%= producto.id %>/imagen?v=<%= encodeURIComponent(producto.updated_at) %>" alt=""
+                                                 class="prod-mini">
+                                        <% } else { %>
+                                            <div class="prod-mini">
+                                                <i class="bi bi-image"></i>
+                                            </div>
+                                        <% } %>
+                                    </td>
+                                    <td><%= producto.codigo %></td>
+                                    <td><%= producto.nombre %></td>
+                                    <td><% if (producto.categoria) { %><span class="badge text-bg-light border"><%= producto.categoria %></span><% } else { %><span class="text-muted small">—</span><% } %></td>
+                                    <td class="text-end text-muted"><%= _c > 0 ? '$' + _c.toLocaleString('es-AR', { maximumFractionDigits: 2 }) : '—' %></td>
+                                    <td class="text-end fw-semibold">$<%= _p.toLocaleString('es-AR', { maximumFractionDigits: 2 }) %></td>
+                                    <td class="text-end"><% if (_mg === null) { %><span class="text-muted small">—</span><% } else { %><span class="badge <%= _mg > 0 ? 'text-bg-success' : 'text-bg-danger' %>" title="Ganancia: $<%= (_p - _c).toFixed(2) %> por unidad"><%= _mg.toFixed(0) %>%</span><% } %></td>
+                                    <td class="text-center"><% if (Number(producto.en_carta) && Number(producto.precio_unidad) > 0) { %><i class="bi bi-eye text-success" title="Visible en la carta"></i><% } else { %><i class="bi bi-eye-slash text-muted" title="<%= Number(producto.en_carta) ? 'No se muestra: no tiene precio' : 'Oculto en la carta' %>"></i><% } %></td>
+                                    <td class="text-center">
+                                        <div class="action-buttons">
+                                            <!-- Gestión de productos hijos (Padre -> Hijos) -->
+                                            <!-- Relacionado con: tabla producto_hijos (db.js), routes/productos.js (/:padreId/hijos), public/js/productos.js -->
+                                            <button class="btn btn-sm btn-outline-secondary me-1"
+                                                    data-id="<%= producto.id %>"
+                                                    data-nombre="<%= producto.nombre %>"
+                                                    data-action="hijos"
+                                                    title="Opciones del producto (salsas, agregados…)" aria-label="Opciones">
+                                                <i class="bi bi-ui-checks"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-primary me-1" 
+                                                    data-id="<%= producto.id %>" 
+                                                    data-action="editar">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button class="btn btn-sm btn-outline-danger"
+                                                    data-id="<%= producto.id %>"
+                                                    data-action="eliminar">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            <% }); %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    </main>
+
+    <!-- Modal Nuevo/Editar Producto -->
+    <div class="modal fade" id="nuevoProductoModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <span id="modalTitle">Nuevo Producto</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formProducto">
+                        <input type="hidden" id="productoId">
+                        <div class="row g-4">
+                            <!-- Columna izquierda: datos y precio -->
+                            <div class="col-md-7">
+                                <div class="row g-2 mb-3">
+                                    <div class="col-4">
+                                        <label class="form-label" for="codigo">Código</label>
+                                        <input type="text" class="form-control" id="codigo" required>
+                                    </div>
+                                    <div class="col-8">
+                                        <label class="form-label" for="nombre">Nombre</label>
+                                        <input type="text" class="form-control" id="nombre" required>
+                                    </div>
+                                </div>
+                                <div class="precio-box mb-0">
+                                    <div class="row g-2">
+                                        <div class="col-4">
+                                            <label class="form-label" for="costo">Costo ($)</label>
+                                            <input type="number" class="form-control" id="costo" step="any" min="0" placeholder="0">
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label" for="margen">Margen (%)</label>
+                                            <input type="number" class="form-control" id="margen" step="1" min="-100" placeholder="Ej: 100">
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label" for="precioUnidad">Precio venta ($)</label>
+                                            <input type="number" class="form-control total-input" id="precioUnidad" step="any" min="0" required>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                        <label class="small text-muted mb-0" for="redondeo">Redondear hacia arriba a</label>
+                                        <select id="redondeo" class="form-select form-select-sm" style="width:auto">
+                                            <option value="0.01">Exacto</option><option value="1" selected>$1</option><option value="10">$10</option><option value="50">$50</option><option value="100">$100</option>
+                                        </select>
+                                    </div>
+                                    <div class="small text-muted mt-1">El margen se suma al costo: $1.000 + 50 % = $1.500</div>
+                                    <div class="ganancia" id="infoGanancia"></div>
+                                </div>
+                            </div>
+
+                            <!-- Columna derecha: carta digital -->
+                            <div class="col-md-5">
+                                <div class="mb-3">
+                                    <label class="form-label" for="categoria">Categoría <span class="text-muted small">(sección de la carta)</span></label>
+                                    <input type="text" class="form-control" id="categoria" maxlength="60" list="listaCategorias" placeholder="Ej: Entradas, Bebidas">
+                                    <datalist id="listaCategorias"><% (categorias || []).forEach(function (c) { %><option value="<%= c %>"><% }) %></datalist>
+                                </div>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="enCarta" checked>
+                                    <label class="form-check-label" for="enCarta">Mostrar en la carta digital</label>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label" for="descripcion">Descripción <span class="text-muted small">(opcional)</span></label>
+                                    <textarea class="form-control" id="descripcion" rows="2" maxlength="200" placeholder="Ej: Doble carne, cheddar y tomate"></textarea>
+                                </div>
+                                <div>
+                                    <label class="form-label" for="imagenProducto">Foto <span class="text-muted small">(para la carta)</span></label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="file" class="form-control form-control-sm" id="imagenProducto" accept="image/*">
+                                        <img id="previewImagenProducto" src="" alt="" class="border rounded p-1 bg-white" style="width:44px;height:44px;object-fit:cover;display:none;">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary" id="guardarProducto">
+                        <i class="bi bi-save me-1"></i>
+                        Guardar <kbd class="ms-1">Ctrl+Enter</kbd>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Gestión de Hijos (Padre -> Hijos) -->
+    <!-- Permite configurar qué productos se pueden elegir como "hijos" al montar el pedido del producto padre -->
+    <!-- Relacionado con: routes/productos.js (GET/POST/DELETE /api/productos/:padreId/hijos) y public/js/mesas.js (guarda selección en pedido_items.nota) -->
+    <div class="modal fade" id="hijosProductoModal" tabindex="-1" aria-labelledby="hijosProductoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="hijosProductoModalLabel">
+                        <i class="bi bi-ui-checks me-2"></i>
+                        Opciones de <span id="hijosPadreNombre" class="fw-semibold"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="hijosPadreId" value="">
+
+                    <p class="text-muted mb-3">Lo que se agrega con un toque al vender (en Caja, Pedidos y Mesas), por ejemplo “Mostaza” o “Sin cebolla”. No cambia el precio y llega escrito a la cocina.</p>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-lg-6">
+                            <div class="mb-2">
+                                <label class="form-label fw-semibold mb-1">Agregar</label>
+                                <!-- Hijos como "items" de texto (NO son productos) -->
+                                <!-- Relacionado con: routes/productos.js (/:padreId/hijos-items) y public/js/productos.js (agregar/quitar items) -->
+                                <div class="input-group mb-2">
+                                    <span class="input-group-text"><i class="bi bi-plus-lg"></i></span>
+                                    <input id="nuevoItemHijoNombre" type="text" class="form-control" placeholder="Ej: Mostaza, Mayonesa, Lluvia de papas">
+                                    <button id="btnAgregarItemHijo" class="btn btn-primary" type="button">
+                                        Agregar
+                                    </button>
+                                </div>
+                                <div class="form-text mb-2">
+                                    Podés agregar varias juntas, separadas por coma.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label fw-semibold mb-1">Opciones cargadas</label>
+                            <!-- Lista de items hijos (texto) -->
+                            <!-- Relacionado con: tabla producto_hijos_items (db.js) -->
+                            <div id="listaItemsHijosConfigurados" class="list-group mb-2"></div>
+                            <button type="button" class="btn btn-sm" id="btnCopiarOpciones">Poner estas opciones en toda la categoría</button>
+                            <div id="emptyItemsHijosConfigurados" class="text-muted small mt-2 d-none">
+                                Todavía no hay opciones. Agregá la primera.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="<%= v('/vendor/jquery.js') %>"></script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/productos.js') %>"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Delegación de eventos para los botones de acción
+        document.querySelector('.table').addEventListener('click', function(e) {
+            const button = e.target.closest('button');
+            if (!button) return;
+
+            const id = button.dataset.id;
+            const action = button.dataset.action;
+
+            if (action === 'editar') {
+                editarProducto(id);
+            } else if (action === 'hijos') {
+                // Gestión de hijos: usa función global definida en /js/productos.js
+                // Relacionado con: routes/productos.js (/:padreId/hijos)
+                const nombre = button.dataset.nombre || '';
+                if (typeof gestionarHijosProducto === 'function') {
+                    gestionarHijosProducto(id, nombre);
+                } else {
+                    alert('No se pudo abrir la gestión de hijos (función no encontrada).');
+                }
+            } else if (action === 'eliminar') {
+                if (confirm('¿Eliminar este producto?')) {
+                    eliminarProducto(id);
+                }
+            }
+        });
+
+        // Descargar plantilla
+        document.getElementById('btnDescargarPlantilla').addEventListener('click', function(){
+            window.open('/api/productos/plantilla','_blank');
+        });
+
+        // Importar productos
+        const input = document.getElementById('archivoImport');
+        document.getElementById('btnImportarProductos').addEventListener('click', ()=> input.click());
+        input.addEventListener('change', async function(){
+            if (!this.files.length) return;
+            const fd = new FormData();
+            fd.append('archivo', this.files[0]);
+            const btn = document.getElementById('btnImportarProductos');
+            btn.disabled = true; btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Importando...';
+            try{
+                const resp = await fetch('/api/productos/importar', { method:'POST', body: fd });
+                const data = await resp.json();
+                if(!resp.ok) throw new Error(data.error||'Error al importar');
+                alert('Importación completa: ' + data.inserted + ' filas.');
+                location.reload();
+            }catch(err){ alert(err.message); }
+            finally{ btn.disabled=false; btn.innerHTML = '<i class="bi bi-upload"></i> Importar Excel'; this.value=''; }
+        });
+    });
+    </script>
+</body>
+</html> 

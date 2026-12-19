@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Registro de acciones · AxoFood</title>
+    <style>
+        .etiqueta { display: inline-block; padding: .15rem .55rem; border-radius: 8px; font-size: .84rem; font-weight: 600; background: #E7EBEE; color: #414954; white-space: nowrap; }
+        .etiqueta.peligro { background: var(--rojo-luz); color: var(--rojo-tx); } .etiqueta.aviso { background: var(--mostaza-luz); color: var(--mostaza-tx); } .etiqueta.ok { background: var(--verde-luz); color: var(--verde-tx); }
+        @media (max-width: 700px) { .tabla-registro.fichas td { text-align: left !important; } .tabla-registro.fichas td::before { content: none !important; } .tabla-registro.fichas td:first-child { color: var(--suave); font-weight: 400 !important; font-size: .9rem !important; } }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab"><div><h4>Registro</h4><div class="sub">Quién hizo qué y cuándo. Solo se puede consultar.</div></div></div>
+        <form class="row g-2 align-items-end mb-3" id="filtros" autocomplete="off">
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fDesde">Desde</label><input type="date" class="form-control" id="fDesde"></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fHasta">Hasta</label><input type="date" class="form-control" id="fHasta"></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fUsuario">Quién</label><select class="form-select" id="fUsuario"><option value="">Todos</option></select></div>
+            <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fAccion">Qué</label><select class="form-select" id="fAccion"><option value="">Todo</option></select></div>
+            <div class="col-12 col-md-3"><label class="form-label small mb-0" for="fTexto">Buscar en el detalle</label><input type="search" class="form-control" id="fTexto" placeholder="Ej.: pizza, anulada, precio"></div>
+            <div class="col-auto"><button class="btn btn-primary" type="submit"><i class="bi bi-search me-1"></i>Ver</button></div>
+        </form>
+        <div class="table-responsive bg-white rounded shadow-sm">
+            <table class="table table-hover tabla-registro fichas mb-0">
+                <thead><tr><th>Fecha y hora</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead>
+                <tbody id="filas"><tr><td colspan="4" class="text-center text-muted py-4">Cargando…</td></tr></tbody>
+            </table>
+        </div>
+        <nav class="d-flex justify-content-between align-items-center mt-3">
+            <span class="small text-muted" id="infoPagina"></span>
+            <div class="btn-group"><button class="btn btn-sm" id="btnAnterior" type="button">Anterior</button><button class="btn btn-sm" id="btnSiguiente" type="button">Siguiente</button></div>
+        </nav>
+    </div>
+    </main>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/registro.js') %>"></script>
+</body>
+</html>

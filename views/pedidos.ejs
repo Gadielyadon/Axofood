@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title>Pedidos · AxoFood</title>
+    <style>
+        .tablero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+        .col-ped { background: #DFE4E8; box-shadow: var(--tallado); border-radius: 22px; padding: 14px 13px 18px; min-height: 55vh; }
+        .col-ped > h5 { display: flex; justify-content: space-between; margin: 0 5px 12px; font-size: 1.12rem; } .col-ped > h5 b { background: #fff; border-radius: 9px; padding: 1px 10px; }
+        .col-lista { display: grid; gap: 16px; }
+        .ped { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 4px 0 var(--canto), 0 14px 18px -12px rgba(35,39,46,.5); }
+        .ped-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; } .ped-num { font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; line-height: 1; }
+        .ped-hora { font-weight: 700; background: #E7EBEE; border-radius: 9px; padding: 3px 10px; white-space: nowrap; } .ped-hora.tarde { background: var(--rojo); color: #fff; } .ped-hora.pronto { background: var(--mostaza); }
+        .ped-quien { font-size: 1.1rem; font-weight: 700; margin-top: 9px; } .ped-dir { font-size: 1.05rem; line-height: 1.3; } .ped-dir small { color: var(--suave); font-size: .92rem; display: block; }
+        .ped-items { color: #3C434D; margin: 9px 0; padding-top: 9px; border-top: 1px solid #EBEEF0; } .ped-items em { font-style: normal; font-weight: 600; background: var(--mostaza-luz); color: var(--mostaza-tx); border-radius: 6px; padding: 0 6px; }
+        .ped-pago { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .ped-pago strong { font-size: 1.35rem; }
+        .pago { font-weight: 600; border-radius: 9px; padding: 4px 10px; } .pago.si { background: var(--verde-luz); color: var(--verde-tx); } .pago.no { background: var(--mostaza-luz); color: var(--mostaza-tx); }
+        .ped-acc { display: flex; gap: 8px; margin-top: 13px; } .ped-acc > .btn { flex: 1 1 auto; } .ped-acc .mini { flex: 0 0 auto; padding-inline: .75rem; }
+        .terminado { display: flex; gap: 12px; align-items: center; padding: 12px 18px; border-bottom: 1px solid #EBEEF0; } .terminado:last-child { border: 0; } .terminado.cancelado { color: var(--suave); text-decoration: line-through; }
+        #etapasPed { display: none; }
+        @media (max-width: 991.98px) {
+            #etapasPed { display: flex; width: 100%; margin-bottom: 14px; } #etapasPed button { flex: 1 1 auto; justify-content: center; padding: .6rem .2rem; gap: 5px; font-size: .92rem; } #etapasPed b { background: #E7EBEE; border-radius: 7px; padding: 0 7px; } #etapasPed .on b { background: var(--mostaza); }
+            .tablero { display: block; } .col-ped { display: none; background: none; box-shadow: none; padding: 0; min-height: 0; } .col-ped > h5 { display: none; }
+            .tablero[data-etapa=cocina] [data-col=cocina], .tablero[data-etapa=listo] [data-col=listo], .tablero[data-etapa=camino] [data-col=camino] { display: block; }
+        }
+    </style>
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+</head>
+<body>
+    <%- include('partials/navbar') %>
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4 pb-4">
+        <div class="pagina-cab"><div><h4>Pedidos</h4><div class="sub" id="resumenPed">Por teléfono y WhatsApp, para enviar o retirar.</div></div>
+            <div class="acciones"><a class="btn btn-primary" href="/caja?pedido=1"><i class="bi bi-plus-lg me-2"></i>Nuevo pedido</a></div></div>
+        <div class="seg" id="etapasPed" role="group" aria-label="Etapa"><button type="button" class="on" data-etapa="cocina">En cocina <b>0</b></button><button type="button" data-etapa="listo">Listos <b>0</b></button><button type="button" data-etapa="camino">En camino <b>0</b></button></div>
+        <div class="tablero" id="tableroPed" data-etapa="cocina">
+            <% [['cocina', 'En cocina'], ['listo', 'Listos'], ['camino', 'En camino']].forEach(([id, titulo]) => { %>
+            <section class="col-ped" data-col="<%= id %>"><h5><%= titulo %> <b id="n-<%= id %>">0</b></h5><div class="col-lista" id="col-<%= id %>"></div></section>
+            <% }) %>
+        </div>
+        <h5 class="seccion">Terminados hoy</h5>
+        <div class="card" id="terminados"></div>
+    </div>
+    </main>
+
+    <div class="modal fade" id="modalEditar" tabindex="-1" aria-labelledby="editarTitulo" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable modal-dialog-centered"><form class="modal-content" id="formEditar" autocomplete="off">
+            <div class="modal-header"><h5 class="modal-title" id="editarTitulo">Corregir datos</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <div class="modal-body"><%- include('partials/pedido-datos', { medios, envioCosto: 0, editar: true }) %></div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-danger me-auto" id="btnCancelarPedido">Cancelar el pedido</button><button type="submit" class="btn btn-primary">Guardar</button></div>
+        </form></div>
+    </div>
+
+    <script>window.__PEDIDOS__ = <%- json({ medios, negocio: local.nombre || negocio }) %>;</script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/caja-turno.js') %>"></script>
+    <script src="<%= v('/js/pedido-datos.js') %>"></script>
+    <script src="<%= v('/js/pedidos.js') %>"></script>
+</body>
+</html>

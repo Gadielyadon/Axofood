@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Carta · <%= nombrePublico %></title>
+    <style>
+        :root { --acento: <%= colorPrincipal %>; --tinta: #2B2420; --suave: #7d7268; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        @page { size: <%= papel %>; margin: 0; }
+        body { margin: 0; background: #d9dde2; font-family: system-ui, 'Segoe UI', Roboto, sans-serif; color: var(--tinta); }
+        .serif { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
+
+        .barra { position: sticky; top: 0; z-index: 5; background: #2c3e50; color: #fff; padding: 10px 16px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; font-size: 14px; }
+        .barra label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+        .barra select, .barra button { font: inherit; border-radius: 8px; border: 0; padding: 6px 12px; }
+        .barra button { background: #26C9B4; color: #0B1D38; font-weight: 700; cursor: pointer; margin-left: auto; }
+
+        .hoja { background: #fff; width: <%= ancho %>; min-height: <%= alto %>; margin: 18px auto; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 12mm 13mm 14mm; position: relative; }
+        .borde { position: absolute; inset: 6mm; border: 1.5px solid var(--acento); border-radius: 4px; pointer-events: none; }
+        .borde::after { content: ""; position: absolute; inset: 2px; border: .5px solid var(--acento); opacity: .6; border-radius: 3px; }
+
+        header { text-align: center; padding: 4mm 0 5mm; }
+        header img { height: 24mm; max-width: 60mm; object-fit: contain; margin-bottom: 3mm; }
+        header h1 { margin: 0; font-size: 34pt; line-height: 1.1; color: var(--acento); letter-spacing: .5px; }
+        header .sub { margin: 2mm 0 0; font-style: italic; color: var(--suave); font-size: 11pt; }
+        .adorno { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 4mm auto 0; width: 60mm; color: var(--acento); }
+        .adorno::before, .adorno::after { content: ""; flex: 1; height: .5pt; background: currentColor; }
+        .adorno i { width: 6px; height: 6px; background: currentColor; transform: rotate(45deg); display: block; }
+
+        .cols { column-count: <%= columnas %>; column-gap: 12mm; column-rule: .5pt solid #e6ded3; margin-top: 4mm; }
+        .cat { break-inside: auto; margin-bottom: 7mm; }
+        .cat h2 { margin: 0 0 2.5mm; font-size: 17pt; color: var(--acento); border-bottom: 1.2pt solid var(--acento); padding-bottom: 1mm; break-after: avoid; }
+        .item { break-inside: avoid; margin-bottom: 3.4mm; display: flex; gap: 3mm; }
+        .item img { width: 17mm; height: 17mm; object-fit: cover; border-radius: 2mm; flex: none; }
+        .item .c { flex: 1; min-width: 0; }
+        .fila { display: flex; align-items: baseline; gap: 2mm; }
+        .fila b { font-size: 10.5pt; }
+        .fila .p { flex: 1; border-bottom: 1pt dotted #b9aea3; transform: translateY(-1mm); }
+        .fila .precio { font-weight: 800; font-size: 10.5pt; color: var(--acento); white-space: nowrap; }
+        .desc { margin: .8mm 0 0; font-size: 8.5pt; color: var(--suave); line-height: 1.35; }
+        .opc { margin: .6mm 0 0; font-size: 8pt; color: var(--suave); font-style: italic; }
+        footer { text-align: center; margin-top: 6mm; font-size: 9pt; color: var(--suave); line-height: 1.6; }
+        footer .nota { font-style: italic; }
+        .vacio { text-align: center; padding: 40mm 0; color: var(--suave); }
+
+        <% if (incrustado) { %> .barra { display: none; } body { background: #d9dde2; } .hoja { margin: 0 auto; box-shadow: none; } <% } %>
+        @media print {
+            body { background: #fff; }
+            .barra { display: none; }
+            .hoja { margin: 0; box-shadow: none; width: auto; min-height: 0; padding: 12mm 13mm; }
+            .borde { position: fixed; }
+        }
+    </style>
+</head>
+<body>
+<% if (!incrustado) { %>
+<div class="barra">
+    <strong>Imprimir carta</strong>
+    <label>Papel
+        <select id="selPapel"><option value="A4"<%= papelId === 'A4' ? ' selected' : '' %>>A4</option><option value="Letter"<%= papelId === 'Letter' ? ' selected' : '' %>>Carta (Letter)</option></select>
+    </label>
+    <label>Columnas
+        <select id="selCols"><option value="1"<%= columnas === 1 ? ' selected' : '' %>>1</option><option value="2"<%= columnas === 2 ? ' selected' : '' %>>2</option></select>
+    </label>
+    <label><input type="checkbox" id="chkFotos" <%= mostrarFotos ? 'checked' : '' %>> Con fotos</label>
+    <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
+</div>
+<% } %>
+
+<div class="hoja">
+    <div class="borde"></div>
+    <header>
+        <% if (tieneLogo) { %><img src="/carta/logo" alt="Logo"><% } %>
+        <h1 class="serif"><%= nombrePublico %></h1>
+        <% if (subtitulo) { %><p class="sub"><%= subtitulo %></p><% } %>
+        <div class="adorno"><i></i></div>
+    </header>
+
+    <div class="cols">
+        <% categorias.forEach(function (c) { %>
+            <section class="cat">
+                <h2 class="serif"><%= c.nombre %></h2>
+                <% c.items.forEach(function (p) { %>
+                    <div class="item">
+                        <% if (mostrarFotos && p.tiene_imagen) { %><img src="/productos/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt=""><% } %>
+                        <div class="c">
+                            <div class="fila"><b><%= p.nombre %></b><span class="p"></span><span class="precio">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span></div>
+                            <% if (p.descripcion) { %><p class="desc"><%= p.descripcion %></p><% } %>
+                            <% if (p.opciones.length) { %><p class="opc"><%= p.opciones.join(' · ') %></p><% } %>
+                        </div>
+                    </div>
+                <% }) %>
+            </section>
+        <% }) %>
+    </div>
+    <% if (!categorias.length) { %><div class="vacio">La carta todavía no tiene productos para mostrar.</div><% } %>
+
+    <footer>
+        <% if (pie) { %><div class="nota"><%= pie %></div><% } %>
+        <% if (mostrarContacto && (direccion || telefono)) { %><div><%= [direccion, telefono].filter(Boolean).join('  ·  ') %></div><% } %>
+    </footer>
+</div>
+
+<% if (!incrustado) { %>
+<script>
+    function recargar() {
+        var u = new URL(location.href);
+        u.searchParams.set('papel', document.getElementById('selPapel').value);
+        u.searchParams.set('columnas', document.getElementById('selCols').value);
+        u.searchParams.set('fotos', document.getElementById('chkFotos').checked ? '1' : '0');
+        location.href = u.toString();
+    }
+    ['selPapel', 'selCols', 'chkFotos'].forEach(function (id) { document.getElementById(id).addEventListener('change', recargar); });
+</script>
+<% } %>
+</body>
+</html>
