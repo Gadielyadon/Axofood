@@ -42,3 +42,10 @@ async function achicarFoto(archivo, max = 640, calidad = 0.8) {
 
 // Ventanas de aviso en español en todas las pantallas
 if (typeof Swal !== 'undefined') Swal = Swal.mixin({ confirmButtonText: 'Aceptar', cancelButtonText: 'Cancelar' });   // eslint-disable-line no-global-assign
+
+// Una ventana de aviso (con un campo para escribir) abierta arriba de otra ventana: la de abajo no tiene que robarle el cursor
+if (document.addEventListener) {
+  document.addEventListener('focusin', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.swal2-container')) e.stopImmediatePropagation();
+  }, true);
+}
