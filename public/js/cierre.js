@@ -40,7 +40,7 @@
       cont.innerHTML = `<div class="card shadow-sm"><div class="card-body">
         <h5><i class="bi bi-lock me-1"></i>La caja está cerrada</h5>
         <p class="text-muted mb-3">Abrí la caja con el efectivo con el que empezás el turno (el "fondo"). Todas las ventas desde ese momento quedan en este turno.${d.exigir ? ' <strong>Mientras esté cerrada no se puede vender.</strong>' : ''}</p>
-        <div class="row g-2 align-items-end"><div class="col-sm-4"><label class="form-label small mb-0" for="fondo">Efectivo inicial</label><input type="number" min="0" step="0.01" class="form-control" id="fondo" value="0"></div>
+        <div class="row g-2 align-items-end"><div class="col-sm-4"><label class="form-label small mb-0" for="fondo">Efectivo inicial</label><input type="number" min="0" step="any" class="form-control" id="fondo" value="0"></div>
         <div class="col-auto"><button class="btn btn-success" id="btnAbrir" type="button"><i class="bi bi-unlock me-1"></i>Abrir caja</button></div></div></div></div>`;
       $('btnAbrir').addEventListener('click', async () => {
         try { await api('/cierre/abrir', 'POST', { fondo: $('fondo').value }); await panel(); } catch (e) { falla(e); }
@@ -60,14 +60,14 @@
           <div class="card shadow-sm mb-3"><div class="card-body">
             <h6>Ingreso o retiro de efectivo</h6>
             <div class="row g-2"><div class="col-12"><select class="form-select" id="movTipo"><option value="egreso">Retiro (sale efectivo)</option><option value="ingreso">Ingreso (entra efectivo)</option></select></div>
-            <div class="col-5"><input type="number" min="0" step="0.01" class="form-control" id="movMonto" placeholder="Monto"></div>
+            <div class="col-5"><input type="number" min="0" step="any" class="form-control" id="movMonto" placeholder="Monto"></div>
             <div class="col-7"><input type="text" maxlength="120" class="form-control" id="movConcepto" placeholder="Concepto (ej.: pago proveedor)"></div>
             <div class="col-12"><button class="btn btn-outline-dark w-100" id="btnMov" type="button">Anotar</button></div></div>
           </div></div>
           <div class="card shadow-sm"><div class="card-body">
             <h6>Cerrar la caja</h6>
             <label class="form-label small mb-0" for="contado">Contá el efectivo del cajón y escribilo acá</label>
-            <input type="number" min="0" step="0.01" class="form-control mb-1" id="contado" placeholder="Efectivo contado">
+            <input type="number" min="0" step="any" class="form-control mb-1" id="contado" placeholder="Efectivo contado">
             <div class="mb-2 fw-bold" id="difPrevia">&nbsp;</div>
             <input type="text" maxlength="300" class="form-control mb-2" id="obs" placeholder="Observaciones (opcional)">
             <button class="btn btn-danger w-100" id="btnCerrar" type="button"><i class="bi bi-lock me-1"></i>Cerrar caja</button>

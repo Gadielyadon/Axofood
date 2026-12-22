@@ -465,7 +465,7 @@ $(function() {
               </div>
 
               <label class="form-label small mb-1">Cantidad</label>
-              <input id="phCantidad" type="number" class="form-control mb-2" value="1" step="0.1" min="0.1" />
+              <input id="phCantidad" type="number" class="form-control mb-2" value="1" step="any" min="0.001" />
 
               <label class="form-label small mb-1">Hijos</label>
               <div class="border rounded p-2 mb-2" style="max-height:220px; overflow:auto;">
@@ -601,7 +601,7 @@ $(function() {
         html: `
           <div class="text-start">
             <label class="form-label small">Cantidad</label>
-            <input id="editItemCantidad" type="number" class="form-control mb-2" step="0.1" min="0.1" value="${Number(item.cantidad || 1)}">
+            <input id="editItemCantidad" type="number" class="form-control mb-2" step="any" min="0.001" value="${Number(item.cantidad || 1)}">
 
             ${hasHijos ? `
               <label class="form-label small mb-1">Hijos</label>
