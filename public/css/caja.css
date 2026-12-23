@@ -47,7 +47,6 @@
 .carrito-vacio { text-align: center; color: var(--suave); padding: 34px 10px; } .carrito-vacio i { font-size: 2rem; display: block; margin-bottom: 8px; }
 
 .carrito-footer { padding: 14px 20px 22px; }
-.metodos-label { font-size: .92rem; color: var(--suave); margin-bottom: 7px; }
 .servicio-sel { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 5px; border-radius: 16px; background: #E1E6EA; box-shadow: var(--tallado); margin-bottom: 14px; }
 .servicio-btn { border: 0; background: transparent; border-radius: 12px; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--suave); font-weight: 600; }
 .servicio-btn.activo { background: #fff; color: var(--tinta); box-shadow: 0 2px 0 var(--canto), 0 5px 9px -4px rgba(35,39,46,.35); }

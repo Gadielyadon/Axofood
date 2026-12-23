@@ -2,9 +2,6 @@
 .mesa-volver { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
 .mesa-volver h4 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .mesa-volver .zona { font-size: .95rem; font-weight: 600; color: var(--suave); margin-left: 4px; }
-.prod-card.sumo { animation: sumo .25s ease-out; }
-@keyframes sumo { 50% { transform: translateY(3px) scale(.97); } }
-@media (prefers-reduced-motion: reduce) { .prod-card.sumo { animation: none; } }
 
 .carrito-col { width: 400px; }
 .a-nombre { position: relative; margin: 0 20px 6px; }

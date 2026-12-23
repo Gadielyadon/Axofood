@@ -156,10 +156,10 @@ test('mesas: el estado "ocupada" se calcula y la pantalla consulta con 304', asy
 });
 
 test('cocina: flujo enviado → preparando → listo → entregado y permisos', async () => {
-    assert.equal((await mesero.put(`/api/mesas/items/${itemId}/enviar`)).status, 200);
+    assert.equal((await mesero.post(`/api/mesas/pedidos/${pedidoId}/pedir`)).data.item_ids.length, 2, 'Pedir manda todo lo nuevo junto');
     assert.equal((await mesero.put(`/api/mesas/items/${itemId}`, { cantidad: 3 })).status, 400, 'ya enviado: no se edita');
     const cola = await cocinero.get('/api/cocina/cola');
-    assert.equal(cola.data.length, 1);
+    assert.equal(cola.data.length, 2);
     assert.equal((await moverPedido(mesero, pedidoId, ['enviado'], 'preparando')).status, 403);
     assert.equal((await moverPedido(cocinero, pedidoId, ['enviado'], 'preparando')).status, 200);
     assert.equal((await moverPedido(cocinero, pedidoId, ['preparando'], 'listo')).status, 200);
@@ -171,7 +171,7 @@ test('cocina: flujo enviado → preparando → listo → entregado y permisos', 
 
 test('XSS: una nota con </script> no rompe la pantalla de cocina', async () => {
     const it = await mesero.post(`/api/mesas/pedidos/${pedidoId}/items`, { producto_id: gaseosa, cantidad: 1, nota: '</script><script>alert(1)</script>' });
-    await mesero.put(`/api/mesas/items/${it.data.id}/enviar`);
+    await mesero.post(`/api/mesas/pedidos/${pedidoId}/pedir`);
     const html = (await cocinero.get('/cocina')).data;
     assert.ok(!html.includes('</script><script>alert(1)'), 'la nota no puede cerrar el script');
     assert.ok(html.includes('\\u003c/script'));
@@ -179,17 +179,19 @@ test('XSS: una nota con </script> no rompe la pantalla de cocina', async () => {
 });
 
 let facturaId;
-test('facturar: total desde la base, vuelto descontado del efectivo y sin doble facturación', async () => {
-    assert.equal((await mesero.post(`/api/mesas/pedidos/${pedidoId}/facturar`, { pagos: [{ metodo: 'efectivo', monto: 100 }] })).status, 400, 'pago insuficiente');
-    const r = await mesero.post(`/api/mesas/pedidos/${pedidoId}/facturar`, { total: 1, pagos: [{ metodo: 'tarjeta', monto: 5000 }, { metodo: 'efectivo', monto: 10000 }] });
+test('cobrar la mesa: total desde la base, vuelto descontado del efectivo y sin doble cobro', async () => {
+    const url = `/api/mesas/pedidos/${pedidoId}/pagos`;
+    assert.equal((await mesero.post(url, { metodo: 'tarjeta', monto: 5000, total: 1 })).data.falta, 6500, 'una parte con tarjeta; el total sale de la base');
+    const r = await mesero.post(url, { metodo: 'efectivo', monto: 10000 });
     assert.equal(r.status, 201);
+    assert.equal(r.data.vuelto, 3500);
     facturaId = r.data.factura_id;
     const f = db.get('SELECT total, forma_pago FROM facturas WHERE id = ?', facturaId);
     assert.equal(f.total, 11500, 'ignora el total que manda el navegador (10000 pizza + 1500 gaseosa)');
     assert.equal(f.forma_pago, 'mixto');
     assert.equal(db.get('SELECT SUM(monto) AS s FROM factura_pagos WHERE factura_id = ?', facturaId).s, 11500, 'el vuelto no infla los reportes');
     // doble clic / segundo mesero: no duplica
-    assert.equal((await mesero.post(`/api/mesas/pedidos/${pedidoId}/facturar`, {})).status, 409);
+    assert.equal((await mesero.post(url, { metodo: 'efectivo', todo: true })).status, 409);
     assert.equal(db.get('SELECT COUNT(*) AS n FROM facturas').n, 1);
     assert.equal((await mesero.post(`/api/mesas/pedidos/${pedidoId}/items`, { producto_id: pizza, cantidad: 1 })).status, 409, 'pedido cerrado');
 });
@@ -542,7 +544,7 @@ test('retiro: la cocina termina, el número aparece en Avisos y el cajero entreg
     const cola = (await cajero.get('/api/cocina/cola')).data.filter((i) => i.pedido_id === id);
     assert.equal(cola[0].numero_dia, numero);
     assert.equal((await cajero.put(`/api/mesas/items/${cola[0].id}/estado`, { estado: 'preparando' })).status, 403, 'el cajero solo entrega');
-    assert.equal((await cajero.put(`/api/mesas/pedido/${id}/entregar`)).status, 200);
+    assert.equal((await moverPedido(cajero, id, ['listo'], 'servido')).status, 200);
     assert.ok(!(await anonimo.get('/avisos/listos')).data.includes(numero), 'entregado: sale de la pantalla');
 });
 

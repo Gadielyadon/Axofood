@@ -67,6 +67,7 @@
     const pago = ocupada && m.pagado > 0;
     const zona = !zonaSel && m.zona ? `<span class="zona">${escapeHtml(m.zona)}</span>` : '';
     return `<a class="mesa-card ${m.estado}${pago ? ' pago' : ''}" href="/mesas/mesa/${m.id}" data-mesa="${m.id}">
+      ${D.admin ? `<button type="button" class="mesa-editar" data-editar="${m.id}" aria-label="Editar o borrar ${escapeHtml(nombreMesa(m.numero))}" title="Editar o borrar"><i class="bi bi-pencil"></i></button>` : ''}
       <span class="nombre">${escapeHtml(nombreMesa(m.numero))}</span>${zona}
       ${ocupada ? `<span class="quien">${m.nombre ? escapeHtml(m.nombre) : '&nbsp;'}</span>
         <span class="pie"><b>${plata(pago ? m.total - m.pagado : m.total)}</b><small>${pago ? 'falta' : minutos(m.desde)}</small></span>`
@@ -179,6 +180,13 @@
     });
     if (value) { await recargar(); aviso('Mesa creada'); }
   }
+  // Lápiz de cada mesa en la grilla (administrador): editar o borrar sin pasar por el plano
+  $('#gridMesas').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-editar]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    editarMesa(mesas.find((m) => m.id === Number(b.dataset.editar)));
+  });
   async function editarMesa(m) {
     if (!m || !D.admin) return;
     const t = m.ancho >= 120 ? 'grande' : m.ancho <= 75 ? 'chica' : 'mediana';

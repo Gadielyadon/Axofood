@@ -7,7 +7,6 @@ const { requireRole } = require('../middleware/auth');
 const { registrar } = require('../lib/registro');
 const { crearFactura } = require('../lib/facturacion');
 const { prepararItems, enviarACocina } = require('../lib/venta');
-const pedidos = require('../lib/pedidos');
 const tickets = require('../lib/tickets');
 const sinInternet = require('../lib/sin-internet');
 const medios = require('../lib/medios');
@@ -23,7 +22,7 @@ const admin = requireRole('administrador');
 
 // El cajero trabaja con la venta en caja, sus tickets y la entrega al cliente.
 // Si el local también atiende mesas (Configuración → Forma de trabajo), además carga y cobra las mesas.
-const RUTAS_CAJERO = /^\/(venta-rapida|pedidos\/\d+\/tickets|pedido\/\d+\/entregar|items\/\d+\/estado)$/;
+const RUTAS_CAJERO = /^\/(venta-rapida|pedidos\/\d+\/tickets|items\/\d+\/estado)$/;
 router.use((req, res, next) => (req.session.user.rol === 'cajero' && !config.get().usa_mesas && !RUTAS_CAJERO.test(req.path) ? next(new HttpError(403, 'No autorizado')) : next()));
 
 const PEDIDO_ACTIVO = `p.estado NOT IN ('cerrado','cancelado','rechazado') AND p.canal IS NULL`;   // los de teléfono / WhatsApp van por Pedidos
@@ -326,20 +325,6 @@ router.delete('/items/:itemId(\\d+)', (req, res) => {
     res.json({ message: 'Item eliminado' });
 });
 
-// Enviar a cocina (pasa directo a "listo" si la configuración lo indica)
-router.put('/items/:itemId(\\d+)/enviar', (req, res) => {
-    const id = entero(req.params.itemId);
-    const auto = !!config.get().cocina_auto_listo_comanda;
-    const estado = auto ? 'listo' : 'enviado';
-    const mesero = nombreUsuario(req);
-    db.tx(() => {
-        const it = itemOError(id);
-        if (it.estado !== 'pendiente') throw new HttpError(400, 'Solo se pueden enviar items pendientes');
-        db.run(`UPDATE pedido_items SET estado = ?, enviado_at = ahora(), listo_at = CASE WHEN ? = 'listo' THEN ahora() END WHERE id = ?`, estado, estado, id);
-        if (mesero) db.run(`UPDATE pedidos SET mesero_nombre = COALESCE(NULLIF(mesero_nombre, ''), ?) WHERE id = ?`, mesero, it.pedido_id);
-    });
-    res.json({ message: auto ? 'Item enviado e iniciado como listo' : 'Item enviado a cocina', estado, auto_listo_comanda: auto });
-});
 
 // Cancelar un ítem ya cargado: queda "rechazado" y se ve en la pestaña Rechazados de Cocina
 router.put('/items/:itemId(\\d+)/cancelar', (req, res) => {
@@ -350,34 +335,8 @@ router.put('/items/:itemId(\\d+)/cancelar', (req, res) => {
     res.json({ message: 'Item cancelado' });
 });
 
-// Borra los rechazados de un pedido; si queda vacío, el pedido pasa a cancelado
-router.delete('/pedidos/:pedidoId(\\d+)/items/rechazados', (req, res) => {
-    const id = entero(req.params.pedidoId);
-    const out = db.tx(() => {
-        const pedido = pedidoOError(id);
-        const eliminados = db.run(`DELETE FROM pedido_items WHERE pedido_id = ? AND estado = 'rechazado'`, id).changes;
-        const quedan = db.get('SELECT COUNT(*) AS n FROM pedido_items WHERE pedido_id = ?', id).n;
-        if (quedan === 0 && pedido.estado === 'abierto') db.run(`UPDATE pedidos SET estado = 'cancelado', total = 0 WHERE id = ?`, id);
-        return { eliminados, quedan };
-    });
-    res.json({ message: 'Items rechazados limpiados', eliminados: out.eliminados, pedido_cancelado: out.quedan === 0 });
-});
 
-// Marcar como entregado lo que está listo (por mesa completa o por un pedido)
-router.put('/:mesaId(\\d+)/entregar', (req, res) => {
-    const r = db.run(
-        `UPDATE pedido_items SET estado = 'servido', servido_at = ahora()
-         WHERE estado = 'listo' AND pedido_id IN (SELECT id FROM pedidos WHERE mesa_id = ?)`, entero(req.params.mesaId));
-    if (!r.changes) throw new HttpError(400, 'No hay items listos para entregar en esta mesa');
-    res.json({ message: 'Mesa entregada', actualizados: r.changes });
-});
 
-router.put('/pedido/:pedidoId(\\d+)/entregar', (req, res) => {
-    pedidos.controlarEntregaDesdeCocina(entero(req.params.pedidoId));
-    const r = db.run(`UPDATE pedido_items SET estado = 'servido', servido_at = ahora() WHERE estado = 'listo' AND pedido_id = ?`, entero(req.params.pedidoId));
-    if (!r.changes) throw new HttpError(400, 'No hay items listos para entregar en este pedido');
-    res.json({ message: 'Pedido entregado', actualizados: r.changes });
-});
 
 // Cambio manual de estado. Mesero: solo "servido" y solo si estaba "listo". Administrador: cualquiera válido.
 const COLUMNA_FECHA = { enviado: 'enviado_at', preparando: 'preparado_at', listo: 'listo_at', servido: 'servido_at', rechazado: 'rechazado_at' };
@@ -488,27 +447,6 @@ router.put('/pedidos/:pedidoId(\\d+)/mover', (req, res) => {
     res.json({ message: 'Pedido movido', mesa_origen_id: origen, mesa_destino_id: destino });
 });
 
-// ---------------------------------------------------------------- Cobro
-// Factura el pedido completo. Los importes salen de los ítems guardados; el pedido no puede facturarse dos veces.
-router.post('/pedidos/:pedidoId(\\d+)/facturar', (req, res) => {
-    const id = entero(req.params.pedidoId);
-    const clienteId = req.body.cliente_id ? entero(req.body.cliente_id, 'cliente_id') : null;
-    const venta = db.tx(() => {
-        const pedido = pedidoOError(id);
-        if (pedido.estado !== 'abierto') throw new HttpError(409, 'Este pedido ya fue facturado o cerrado');
-        const items = db.all(`SELECT producto_id, cantidad, unidad_medida, precio_unitario, subtotal FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, id);
-        if (!items.length) throw new HttpError(400, 'El pedido no tiene items para facturar');
-        const subtotal = redondear(items.reduce((a, it) => a + it.subtotal, 0));
-        const venta = crearFactura({
-            pedidoId: id, clienteId, items, subtotal,
-            pagos: req.body.pagos, formaPago: req.body.forma_pago, descuento: req.body.descuento, propina: req.body.propina, rol: req.session.user.rol,
-            creadoPor: pedido.mesero_nombre || nombreUsuario(req),
-        });
-        db.run(`UPDATE pedidos SET estado = 'cerrado', total = ? WHERE id = ?`, venta.total, id);
-        return venta;
-    });
-    res.status(201).json({ factura_id: venta.facturaId, total: venta.total, descuento: venta.descuento, propina: venta.propina });
-});
 
 // Venta de mostrador: crea el pedido, lo manda a cocina y lo cobra, todo en un solo paso.
 router.post('/venta-rapida', (req, res) => {
