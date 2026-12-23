@@ -14,7 +14,7 @@ const volverA = (v) => (/^\/(?!\/)[\w\-./?=&%]*$/.test(String(v || '')) ? String
 function cargarFactura(id) {
     const factura = db.get(
         `SELECT f.*, c.nombre AS cliente_nombre, c.direccion, c.telefono,
-                p.numero_dia, p.numero_local, p.servicio, p.mesero_nombre, p.canal, p.entrega, p.contacto, p.contacto_tel, p.direccion AS entrega_direccion, p.referencia, p.hora_prometida, p.medio_previsto, p.paga_con, m.numero AS mesa_numero, m.sistema AS mesa_sistema
+                p.numero_dia, p.numero_local, p.servicio, p.nombre AS pedido_nombre, p.mesero_nombre, p.canal, p.entrega, p.contacto, p.contacto_tel, p.direccion AS entrega_direccion, p.referencia, p.hora_prometida, p.medio_previsto, p.paga_con, m.numero AS mesa_numero, m.sistema AS mesa_sistema
          FROM facturas f JOIN clientes c ON c.id = f.cliente_id
          LEFT JOIN pedidos p ON p.id = f.pedido_id LEFT JOIN mesas m ON m.id = p.mesa_id
          WHERE f.id = ?`, id);
@@ -26,7 +26,7 @@ function cargarFactura(id) {
     // Mismo número y tipo de pedido que en el ticket original (si la factura viene de un pedido)
     const pedido = factura.pedido_id
         ? { id: factura.pedido_id, numero_dia: factura.numero_dia, numero_local: factura.numero_local, servicio: factura.servicio, mesero_nombre: factura.mesero_nombre, mesa_numero: factura.mesa_numero, mesa_sistema: factura.mesa_sistema,
-            canal: factura.canal, entrega: factura.entrega, contacto: factura.contacto, contacto_tel: factura.contacto_tel, direccion: factura.entrega_direccion, referencia: factura.referencia, hora_prometida: factura.hora_prometida, medio_previsto: factura.medio_previsto, paga_con: factura.paga_con }
+            canal: factura.canal, entrega: factura.entrega, contacto: factura.contacto, contacto_tel: factura.contacto_tel, direccion: factura.entrega_direccion, referencia: factura.referencia, hora_prometida: factura.hora_prometida, medio_previsto: factura.medio_previsto, paga_con: factura.paga_con, nombre: factura.pedido_nombre }
         : null;
     return { factura, detalles, pagos, pedido };
 }
@@ -43,6 +43,7 @@ router.get('/:id(\\d+)/imprimir', (req, res) => {
         tipoTexto: pedido ? tickets.tipoPedido(pedido) : null,
         atendio: pedido?.mesero_nombre || factura.creado_por || null,
         mostrador: c.modo_trabajo === 'mostrador',
+        nombre: pedido?.nombre || null, esMesa: !!pedido && !pedido.mesa_sistema && !pedido.canal,
         config: { ...c, logo_src: config.dataUrl('logo'), qr_src: config.dataUrl('qr') },
         return_to: volverA(req.query.return_to),
         auto_print: req.query.auto_print === '1',

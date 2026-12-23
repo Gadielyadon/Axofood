@@ -214,7 +214,7 @@ window.Conexion = (function () {
   function armar(x, tipo) {
     const b = base || { config: {}, mostrador: true }, c = x.cuerpo, pedido = x.tipo === 'pedido';
     const entrega = pedido ? { envio: c.entrega === 'envio', contacto: c.contacto, telefono: c.contacto_tel, direccion: c.entrega === 'envio' ? c.direccion : '', referencia: c.entrega === 'envio' ? c.referencia : '', hora: c.hora_prometida, pagado: c.pagado, medio: c.medio_previsto, paga_con: c.pagado ? null : Number(c.paga_con) || null } : null;
-    const comun = { config: b.config, numeroTexto: x.numero, tipoTexto: pedido ? (entrega.envio ? 'Envío' : 'Retira') : c.servicio === 'local' ? 'En el local' : 'Para llevar', atendio: x.vendedor, entrega };
+    const comun = { config: b.config, numeroTexto: x.numero, tipoTexto: pedido ? (entrega.envio ? 'Envío' : 'Retira') : c.servicio === 'local' ? 'En el local' : 'Para llevar', atendio: x.vendedor, entrega, nombre: c.nombre || '' };
     const items = x.items.map((i) => ({ cantidad: i.cantidad, nota: i.nota, producto_nombre: i.nombre, precio_unitario: i.precio, subtotal: i.precio * i.cantidad }));
     const T = window.TicketsLocales;
     const cuerpo = tipo === 'cocina' ? T.cocina({ ...comun, esLlevar: true, items })

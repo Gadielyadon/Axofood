@@ -114,3 +114,9 @@
       dibujar();
   })();
 })();
+
+// Ticket de prueba: se abre aparte con lo guardado, se imprime y se cierra solo
+(function () {
+  const b = document.getElementById('btnTicketPrueba');
+  if (b) b.addEventListener('click', () => imprimirOculto('/configuracion/ticket-prueba?auto_print=1'));
+})();

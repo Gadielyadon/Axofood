@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <%- include('partials/cabeza') %>
+    <title><%= mesa.nombre %> · AxoFood</title>
+    <link rel="stylesheet" href="<%= v('/css/caja.css') %>">
+    <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
+    <link rel="stylesheet" href="<%= v('/css/mesa.css') %>">
+</head>
+<body class="pantalla-mesa">
+    <%- include('partials/navbar') %>
+
+    <main class="flex-grow-1">
+    <div class="container-fluid px-3 px-lg-4">
+        <div class="caja-wrap">
+            <div class="catalogo-col">
+                <div class="mesa-volver">
+                    <a href="/mesas" class="btn"><i class="bi bi-arrow-left me-2"></i>Mesas</a>
+                    <h4 class="m-0"><%= mesa.nombre %><% if (mesa.zona) { %> <span class="zona"><%= mesa.zona %></span><% } %></h4>
+                </div>
+                <div class="buscador">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="buscarProducto" class="form-control" placeholder="Buscar producto..." autocomplete="off">
+                    <button type="button" class="limpiar" id="limpiarBusqueda" aria-label="Limpiar búsqueda"><i class="bi bi-x-circle-fill"></i></button>
+                </div>
+                <% const cats = [...new Set(productos.map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+                   const tono = (c) => (c ? 'tono-' + (cats.indexOf(c) % 6 + 1) : ''); %>
+                <% if (cats.length > 1) { %>
+                <div class="rolable"><div class="categorias" id="categorias" role="group" aria-label="Categorías">
+                    <button type="button" class="btn on" data-cat="">Todo</button>
+                    <% cats.forEach((c) => { %><button type="button" class="btn" data-cat="<%= c %>"><%= c %></button><% }) %>
+                </div></div>
+                <% } %>
+                <div class="grid-productos" id="gridProductos">
+                    <% productos.forEach(p => { %>
+                        <button type="button" class="prod-card <%= tono(p.categoria) %>" data-id="<%= p.id %>" data-nombre="<%= p.nombre.toLowerCase() %>" data-cat="<%= p.categoria || '' %>">
+                            <span class="qty-badge">0</span>
+                            <% if (p.tiene_imagen) { %><img class="foto" src="/productos/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt="" loading="lazy"><% } %>
+                            <span class="info"><span class="nombre"><%= p.nombre %></span><span class="precio">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span></span>
+                        </button>
+                    <% }) %>
+                    <% if (!productos.length) { %><div class="sin-resultados"><i class="bi bi-box-seam"></i>No hay productos con precio cargado todavía.</div><% } %>
+                    <div class="sin-resultados" id="sinResultados" style="display:none"><i class="bi bi-search"></i>Ningún producto coincide con la búsqueda.</div>
+                </div>
+            </div>
+
+            <div class="carrito-col" id="panelCuenta">
+                <div class="carrito-panel">
+                    <div class="carrito-header">
+                        <div class="titulo"><%= mesa.nombre %></div>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-sm cerrar-movil" id="cerrarCuenta" aria-label="Volver a los productos"><i class="bi bi-x-lg"></i></button>
+                            <div class="dropdown">
+                                <button class="btn btn-sm" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más opciones"><i class="bi bi-three-dots"></i></button>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li><button class="dropdown-item" type="button" id="btnReimprimir"><i class="bi bi-printer me-2"></i>Reimprimir comanda</button></li>
+                                    <li><button class="dropdown-item" type="button" id="btnMover"><i class="bi bi-arrow-left-right me-2"></i>Pasar a otra mesa</button></li>
+                                    <li><hr class="dropdown-divider"></li>
+                                    <li><button class="dropdown-item text-danger" type="button" id="btnLiberar"><i class="bi bi-door-open me-2"></i>Liberar mesa (sin cobrar)</button></li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="a-nombre">
+                        <i class="bi bi-person"></i>
+                        <input type="text" id="aNombre" maxlength="60" placeholder="A nombre de… (opcional)" autocomplete="off" aria-label="A nombre de">
+                    </div>
+                    <div class="carrito-items" id="cuentaItems"></div>
+                    <div class="carrito-footer">
+                        <div id="pagosParciales"></div>
+                        <div class="carrito-total"><span class="rotulo" id="rotuloTotal">Total</span><span class="monto" id="cuentaTotal">$0</span></div>
+                        <button type="button" class="btn-pedir" id="btnPedir" disabled><i class="bi bi-send me-2"></i>Pedir</button>
+                        <div class="fila-2">
+                            <button type="button" class="btn btn-lg" id="btnCuenta" disabled><i class="bi bi-receipt me-2"></i>Cuenta</button>
+                            <button type="button" class="btn-cobrar" id="btnCobrar" disabled>Cobrar</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    </main>
+
+    <!-- Celular: barra con el total que abre la cuenta -->
+    <button type="button" class="barra-movil con-items" id="barraMovil">
+        <span id="barraMovilCantidad">Ver la cuenta</span><span class="der" id="barraMovilTotal">$0</span>
+    </button>
+
+    <!-- Agregados y aclaraciones del producto -->
+    <div class="modal fade" id="modalNota" tabindex="-1" aria-labelledby="notaProducto" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title" id="notaProducto"></h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <div class="agregados" id="agregados" role="group" aria-label="Agregados" hidden></div>
+            <label for="notaTexto" class="form-label fw-semibold mb-1">¿Alguna aclaración? <span class="text-muted fw-normal">(opcional)</span></label>
+            <input type="text" id="notaTexto" class="form-control form-control-lg" maxlength="300" autocomplete="off" placeholder="Ej: sin mayonesa, bien cocido...">
+            <div class="form-text">Sale resaltada en la comanda y en la pantalla de Cocina. Después la podés cambiar tocando el producto en la cuenta.</div>
+            <div class="d-flex align-items-center justify-content-between mt-3" id="notaCantidadWrap">
+              <span class="fw-semibold">Cantidad</span>
+              <div class="qty-stepper">
+                <button type="button" id="notaMenos" aria-label="Quitar uno"><i class="bi bi-dash-lg"></i></button>
+                <span id="notaCantidad">1</span>
+                <button type="button" id="notaMas" aria-label="Agregar uno"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-lg" data-bs-dismiss="modal">Cancelar</button>
+            <button type="button" class="btn btn-primary btn-lg" id="notaAceptar">Agregar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cobrar: todo o una parte -->
+    <div class="modal fade" id="modalCobro" tabindex="-1" aria-labelledby="cobroTitulo" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title" id="cobroTitulo">Cobrar</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <div class="cobro-falta"><span id="cobroRotulo">Total</span><strong id="cobroFalta">$0</strong></div>
+            <div class="metodos" id="cobroMedios">
+                <% medios.forEach((m, i) => { %>
+                    <button type="button" class="metodo-btn<%= i === 0 ? ' activo' : '' %>" data-metodo="<%= m.clave %>"><i class="bi <%= m.icono %>"></i><%= m.nombre %></button>
+                <% }) %>
+            </div>
+            <label class="form-label fw-semibold mb-1" for="cobroMonto">¿Cuánto paga?</label>
+            <div class="cobro-monto">
+                <input type="number" id="cobroMonto" class="form-control form-control-lg" min="0" step="any" inputmode="decimal">
+                <div class="partes" role="group" aria-label="Dividir la cuenta">
+                    <button type="button" data-partes="1">Todo</button>
+                    <button type="button" data-partes="2">÷2</button>
+                    <button type="button" data-partes="3">÷3</button>
+                    <button type="button" data-partes="4">÷4</button>
+                </div>
+            </div>
+            <div class="form-text mb-2" id="cobroAyuda">Si paga una parte, la mesa sigue abierta con lo que falta.</div>
+            <div class="vuelto" id="cobroVuelto" hidden>
+                <div class="vuelto-fila"><span class="vuelto-chips d-flex gap-1" id="cobroChips"></span><input type="number" min="0" step="any" inputmode="decimal" class="paga-con" id="cobroPagaCon" placeholder="Paga con" aria-label="¿Con cuánto paga?"></div>
+                <div class="vuelto-res" id="cobroVueltoRes" hidden><span>Vuelto</span><strong></strong></div>
+            </div>
+            <div class="cobro-cliente">
+                <button type="button" class="btn-link-suave" id="cobroAgregarCliente"><i class="bi bi-person-plus me-1"></i>Agregar cliente (opcional)</button>
+                <div id="cobroClienteWrap" hidden>
+                    <input type="text" class="form-control" id="cobroCliente" list="cobroClientes" placeholder="Buscar cliente por nombre o teléfono" autocomplete="off">
+                    <datalist id="cobroClientes"></datalist>
+                </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn-cobrar" id="cobroConfirmar">Cobrar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="<%= v('/vendor/jquery.js') %>"></script>
+    <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
+    <script>window.__MESA__ = <%- json({ pedidoId, mesa, opciones, ajustes, rol: user.rol, productos: productos.map((p) => ({ id: p.id, nombre: p.nombre, precio: p.precio_unidad })) }) %>;</script>
+    <script src="<%= v('/js/util.js') %>"></script>
+    <script src="<%= v('/js/caja-turno.js') %>"></script>
+    <script src="<%= v('/js/mesa.js') %>"></script>
+</body>
+</html>

@@ -77,6 +77,7 @@ app.use(usuarioEnVistas);
 app.use((req, res, next) => {   // el menú se adapta al modo y todas las pantallas muestran el nombre del local
     const c = config.get();
     res.locals.modo = c.modo_trabajo;
+    res.locals.usaMesas = c.usa_mesas;
     res.locals.local = { nombre: c.nombre_negocio === 'Mi Negocio' ? '' : c.nombre_negocio, foto: c.foto_rev ? `/foto-local?v=${c.foto_rev}` : estaticos.v('/img/local.webp'), fotoPropia: !!c.foto_rev };
     next();
 });
@@ -122,7 +123,7 @@ app.get('/', requireAuth, (req, res) => {
 
 // ---- Rutas privadas (cada router además protege sus acciones de escritura) ----
 const admin = requireRole('administrador');
-const atencion = requireRole('mesero', 'administrador');                       // salón: mesas y clientes
+const atencion = requireRole('mesero', 'cajero', 'administrador');             // salón: mesas y clientes (el cajero también, si el local atiende mesas)
 const caja = requireRole('mesero', 'cajero', 'administrador');                 // venta, tickets y consulta de productos
 const todos = requireRole('cocinero', 'mesero', 'cajero', 'administrador');
 

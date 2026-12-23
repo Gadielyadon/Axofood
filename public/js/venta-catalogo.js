@@ -132,8 +132,13 @@ $(function () {
   $(document).on('click', '[data-paga]', function () { const n = Number(this.dataset.paga); pagaCon = pagaCon === n ? null : n; document.activeElement.blur(); renderVuelto(); });
   $(document).on('input', '.paga-con', function () { pagaCon = this.value === '' ? null : Number(this.value) || 0; renderVuelto(); });
 
+  // "A nombre de" (opcional): sale en el ticket y en la comanda. Los dos campos (PC y celular) van juntos.
+  $(document).on('input', '.a-nombre-caja', function () { $('.a-nombre-caja').not(this).val(this.value); });
+  const aNombre = () => String($('.a-nombre-caja').first().val() || '').trim().slice(0, 60);
+
   function vaciarCarrito() {
     pagaCon = null;
+    $('.a-nombre-caja').val('');
     carrito = {};
     renderCarrito();
   }
@@ -332,7 +337,7 @@ $(function () {
     $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
 
     try {
-      const data = await Conexion.vender('venta', { items, forma_pago: formaPago, servicio }, { items: items.map((it) => ({ ...it })), total });
+      const data = await Conexion.vender('venta', { items, forma_pago: formaPago, servicio, nombre: aNombre() || undefined }, { items: items.map((it) => ({ ...it })), total });
       data.vuelto = vuelto;
 
       // Cerrar el modal de mobile si estaba abierto

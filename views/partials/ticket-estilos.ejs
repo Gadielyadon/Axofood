@@ -1,23 +1,26 @@
 <%
+  // El rollo de 58 mm imprime unos 48 mm; el de 80 mm, unos 72 mm. El ticket ocupa justo eso, centrado,
+  // así no se corta nada en ninguna impresora térmica.
   const _ancho = Number(config.ancho_papel || 80);
+  const _util = _ancho <= 58 ? 48 : _ancho >= 80 ? 72 : _ancho - 8;
   const _grande = Number(config.font_size || 1) === 2;
-  const _base = _grande ? 11.5 : 10;
+  const _base = _ancho <= 58 ? (_grande ? 9.6 : 8.4) : (_grande ? 11.5 : 10);
 %>
 <style>
     /* Ticket térmico: sin encabezados ni pies del navegador y con el ancho exacto del rollo */
     @page { margin: 0; size: <%= _ancho %>mm auto; }
     * { box-sizing: border-box; }
-    body { margin: 0; background: #ececec; font-family: Arial, Helvetica, sans-serif; color: #000; }
+    body { margin: 0; background: #ececec; font-family: Arial, Helvetica, sans-serif; color: #000; -webkit-text-size-adjust: none; }
 
     .ticket {
-        width: <%= _ancho %>mm; max-width: 100%; margin: 14px auto; padding: 4mm 3.5mm 7mm;
-        background: #fff; font-size: <%= _base %>pt; line-height: 1.3;
-        box-shadow: 0 2px 10px rgba(0,0,0,.15);
+        width: <%= _util %>mm; max-width: 100%; margin: 14px auto; padding: 3mm 1mm 6mm;
+        background: #fff; font-size: <%= _base %>pt; line-height: 1.28; overflow-wrap: anywhere;
+        box-shadow: 0 0 0 <%= (_ancho - _util) / 2 %>mm #fff, 0 2px 10px <%= (_ancho - _util) / 2 %>mm rgba(0,0,0,.12);
     }
-    .t-centro { text-align: center; }
+.t-centro { text-align: center; }
     .t-chico { font-size: .82em; color: #222; }
     .t-fuerte { font-weight: 700; }
-    .t-logo { display: block; max-width: 26mm; max-height: 20mm; margin: 0 auto 2mm; }
+    .t-logo { display: block; max-width: <%= _ancho <= 58 ? 22 : 28 %>mm; max-height: <%= _ancho <= 58 ? 16 : 20 %>mm; margin: 0 auto 2mm; }
     .t-negocio { font-size: 1.25em; font-weight: 800; text-transform: uppercase; text-align: center; letter-spacing: .5px; }
     .t-datos { text-align: center; font-size: .8em; color: #222; margin-top: 1mm; }
     .t-linea { border: 0; border-top: 1px dashed #000; margin: 2.5mm 0; }
@@ -25,7 +28,7 @@
 
     .t-numero { text-align: center; border: 2px solid #000; border-radius: 2mm; padding: 2mm 0 1.5mm; margin: 2.5mm 0; }
     .t-numero small { display: block; font-size: .75em; letter-spacing: 3px; text-transform: uppercase; }
-    .t-numero strong { display: block; font-size: 3.1em; line-height: 1.05; font-weight: 900; letter-spacing: 2px; }
+    .t-numero strong { display: block; font-size: <%= _ancho <= 58 ? 2.6 : 3.1 %>em; line-height: 1.05; font-weight: 900; letter-spacing: 2px; }
     .t-numero span { display: block; font-size: .9em; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
 
     .t-fila { display: flex; justify-content: space-between; gap: 3mm; font-size: .88em; padding: .4mm 0; }
@@ -36,22 +39,27 @@
     .t-items th { text-align: left; font-size: .78em; text-transform: uppercase; letter-spacing: .5px; padding: 1mm 0; border-bottom: 1px solid #000; }
     .t-items th.der, .t-items td.der { text-align: right; white-space: nowrap; }
     .t-items td { padding: 1.2mm 0; vertical-align: top; border-bottom: 1px dotted #999; }
-    .t-items td.cant { width: 9mm; font-weight: 800; }
+    .t-items td.cant { width: <%= _ancho <= 58 ? 6 : 9 %>mm; font-weight: 800; }
     .t-items .unit { display: block; font-size: .85em; color: #333; }
     .t-items tr { break-inside: avoid; page-break-inside: avoid; }
 
     .t-total { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.35em; font-weight: 900; padding: 1.5mm 0; border-top: 2px solid #000; border-bottom: 2px solid #000; margin: 2mm 0; }
     .t-aviso { text-align: center; font-size: .88em; border: 1px dashed #000; padding: 2mm; margin: 2.5mm 0; }
-    .t-qr { display: block; max-width: 32mm; margin: 2mm auto; }
+    .t-qr { display: block; width: <%= _ancho <= 58 ? 30 : 38 %>mm; max-width: 100%; margin: 1mm auto 2mm; image-rendering: pixelated; }
+    .t-qr-texto { text-align: center; font-weight: 800; font-size: .9em; margin-top: 2.5mm; }
+    .t-para { text-align: center; border: 2px solid #000; border-radius: 1.5mm; padding: 1mm 1.5mm; margin: 2mm 0; font-weight: 900; font-size: 1.15em; text-transform: uppercase; }
+    .t-para small { display: block; font-size: .62em; font-weight: 700; letter-spacing: 2px; }
+    .t-cuenta { text-align: center; font-weight: 900; letter-spacing: 4px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 1mm 0; margin: 2mm 0; }
+    .t-falta { display: flex; justify-content: space-between; font-weight: 900; font-size: 1.15em; padding: 1mm 0; }
 
     /* Cocina */
     .k-titulo { background: #000; color: #fff; text-align: center; font-weight: 900; letter-spacing: 6px; font-size: 1.15em; padding: 1.6mm 0; border-radius: 1mm; }
     .k-grande { text-align: center; margin: 2.5mm 0 1mm; }
-    .k-grande strong { display: block; font-size: 3.4em; line-height: 1.02; font-weight: 900; letter-spacing: 1px; }
+    .k-grande strong { display: block; font-size: <%= _ancho <= 58 ? 2.7 : 3.4 %>em; line-height: 1.02; font-weight: 900; letter-spacing: 1px; }
     .k-grande span { display: inline-block; margin-top: 1mm; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; border: 2px solid #000; border-radius: 1.5mm; padding: .4mm 2.5mm; font-size: .95em; }
     .k-item { display: flex; gap: 2.5mm; padding: 1.6mm 0; border-bottom: 1px dotted #777; break-inside: avoid; page-break-inside: avoid; }
     .k-item:last-child { border-bottom: 0; }
-    .k-cant { flex: 0 0 auto; min-width: 10mm; text-align: center; background: #000; color: #fff; font-weight: 900; font-size: 1.35em; border-radius: 1mm; padding: .5mm 1.5mm; align-self: flex-start; }
+    .k-cant { flex: 0 0 auto; min-width: <%= _ancho <= 58 ? 8 : 10 %>mm; text-align: center; background: #000; color: #fff; font-weight: 900; font-size: 1.35em; border-radius: 1mm; padding: .5mm 1.5mm; align-self: flex-start; }
     .k-nombre { font-weight: 800; font-size: 1.1em; text-transform: uppercase; }
     .k-nota { display: inline-block; margin-top: 1mm; font-weight: 800; font-size: .95em; text-transform: uppercase; background: #000; color: #fff; padding: .3mm 1.6mm; border-radius: 1mm; }
     .k-total { display: flex; justify-content: space-between; font-weight: 900; font-size: 1.1em; }
@@ -66,8 +74,9 @@
     @media print {
         body { background: #fff; }
         .no-print { display: none !important; }
-        .ticket { margin: 0; box-shadow: none; width: <%= _ancho %>mm; padding: 3mm 3mm 8mm; break-after: page; page-break-after: always; }
+        .ticket { margin: 0 auto; box-shadow: none; width: <%= _util %>mm; padding: 2mm 0 8mm; break-after: page; page-break-after: always; }
         .ticket:last-of-type { break-after: auto; page-break-after: auto; }
         .t-numero strong, .k-cant, .k-titulo, .k-nota { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
+    .t-cant { white-space: nowrap; }
 </style>

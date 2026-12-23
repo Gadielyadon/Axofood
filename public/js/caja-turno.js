@@ -80,6 +80,7 @@ window.CajaTurno = (function () {
       title: 'Cerrar la caja',
       html: `<div class="text-start">
         ${s.pedidos_por_cobrar ? `<div class="alert alert-warning py-2">${s.pedidos_por_cobrar === 1 ? 'Queda 1 pedido sin cobrar' : `Quedan ${s.pedidos_por_cobrar} pedidos sin cobrar`}. Si los cobrás después, entran en el próximo turno.</div>` : ''}
+        ${s.mesas_abiertas ? `<div class="alert alert-warning py-2">${s.mesas_abiertas === 1 ? 'Hay 1 mesa abierta' : `Hay ${s.mesas_abiertas} mesas abiertas`}. Lo que se cobre después entra en el próximo turno.${s.efectivo_mesas_a_medias ? ` Ojo: ya hay ${plata(s.efectivo_mesas_a_medias)} en efectivo de mesas que pagaron una parte; está en la caja pero no figura acá.` : ''}</div>` : ''}
         ${fila(`Vendido (${t.ventas.cantidad})`, plata(t.ventas.total))}${metodos}
         <hr class="my-2">${fila('Efectivo que tiene que haber', plata(t.efectivoEsperado), 'fs-5')}
         <label class="form-label mt-3" for="ctContado">¿Cuánto efectivo contaste?</label>

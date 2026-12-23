@@ -98,3 +98,8 @@
 }
 /* Con el aviso de "sin internet" arriba, el pedido baja lo justo para no quedar tapado */
 main:has(> .conexion) .carrito-col { top: 64px; } main:has(> .conexion) .carrito-panel { max-height: calc(100vh - 88px); }
+
+/* "A nombre de" (opcional): sale en el ticket y en la comanda */
+.a-nombre-caja { width: 100%; height: 42px; border: 0; border-radius: 12px; padding: 0 12px; margin-bottom: 12px; background: var(--hundido); box-shadow: var(--tallado); font-weight: 600; color: var(--tinta); }
+.a-nombre-caja:focus { outline: 2px solid var(--mostaza); }
+.modo-pedido .a-nombre-caja { display: none; }

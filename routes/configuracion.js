@@ -1,6 +1,7 @@
 'use strict';
 // Configuración del negocio (solo administrador). Cada formulario guarda solo lo suyo: lo que no viene, no se toca.
 const config = require('../lib/config');
+const db = require('../db');
 const { registrar } = require('../lib/registro');
 const medios = require('../lib/medios');
 const { subidor, tipoImagen } = require('../lib/imagenes');
@@ -24,7 +25,7 @@ const GRUPOS = {
         telefono: texto(b.telefono, 'El teléfono', { max: 50 }),
         nit: texto(b.nit, 'El CUIT', { max: 50 }),
     }),
-    modo_trabajo: (b) => ({ modo_trabajo: MODOS.includes(b.modo_trabajo) ? b.modo_trabajo : 'salon' }),
+    modo_trabajo: (b) => ({ modo_trabajo: MODOS.includes(b.modo_trabajo) ? b.modo_trabajo : 'salon', mesas_en_mostrador: flag(b.mesas_en_mostrador) }),
     cocina_enviado: (b) => {
         const alerta = entre(b.cocina_alerta_min, 1, 120, 5);
         return {
@@ -36,7 +37,15 @@ const GRUPOS = {
         };
     },
     caja_enviado: (b) => ({ caja_exigir_apertura: flag(b.caja_exigir_apertura), stock_bloquear: flag(b.stock_bloquear), envio_costo: entre(b.envio_costo, 0, 1e6, 0) }),
-    tickets_enviado: (b) => ({ ticket_cliente: flag(b.ticket_cliente), ticket_cocina: flag(b.ticket_cocina) }),
+    tickets_enviado: (b) => ({
+        ticket_cliente: flag(b.ticket_cliente), ticket_cocina: flag(b.ticket_cocina),
+    }),
+    // Qué se muestra en el ticket del cliente (su propia tarjeta: solo se toca si vino esa tarjeta)
+    ticket_ver_enviado: (b) => ({
+        ticket_ver_logo: flag(b.ticket_ver_logo), ticket_ver_datos: flag(b.ticket_ver_datos), ticket_ver_qr: flag(b.ticket_ver_qr),
+        ticket_ver_atendio: flag(b.ticket_ver_atendio), ticket_ver_unitario: flag(b.ticket_ver_unitario),
+    }),
+    qr_texto: (b) => ({ qr_texto: texto(b.qr_texto, 'El texto del QR', { max: 80 }) }),
     ancho_papel: (b) => ({ ancho_papel: entre(b.ancho_papel, 40, 120, 80), font_size: entre(b.font_size, 1, 2, 1) }),
     pie_pagina: (b) => ({ pie_pagina: texto(b.pie_pagina, 'El mensaje final', { max: 300 }) }),
 };
@@ -49,6 +58,25 @@ router.get('/', (req, res) => {
         medios: medios.todos(), iconosMedios: medios.ICONOS,
         pestana: ['negocio', 'modo', 'tickets', 'pagos'].includes(req.query.p) ? req.query.p : 'negocio',
         guardado: req.query.ok === '1',
+    });
+});
+
+// Ticket de prueba: con el ancho y las opciones guardadas, para ver en la impresora cómo sale
+router.get('/ticket-prueba', (req, res) => {
+    const c = config.get();
+    const ahora = db.ahoraLocal();
+    const detalles = [
+        { cantidad: 2, producto_nombre: 'Pancho con papas', precio_unitario: 4500, subtotal: 9000 },
+        { cantidad: 1, producto_nombre: 'Hamburguesa doble con cheddar y panceta', precio_unitario: 9500, subtotal: 9500 },
+        { cantidad: 1, producto_nombre: 'Gaseosa 1,5 L', precio_unitario: 4800, subtotal: 4800 },
+    ];
+    const conf = { ...c, logo_src: config.dataUrl('logo'), qr_src: config.dataUrl('qr') };
+    res.render('tickets', {
+        config: conf, numeroTexto: '#012', auto_print: req.query.auto_print === '1',
+        cliente: { config: conf, factura: { id: 123, fecha: ahora, total: 23300, forma_pago: 'efectivo', descuento: 0, envio: 0 }, entrega: null, detalles,
+            pagos: [{ metodo: 'efectivo', monto: 23300 }], numeroTexto: '#012', tipoTexto: 'Para llevar', atendio: 'Vero', mostrador: c.modo_trabajo === 'mostrador', nombre: 'Familia Ibáñez' },
+        cocina: { config: conf, numeroTexto: '#012', tipoTexto: 'Mesa 5', esLlevar: false, atendio: 'Vero', nombre: 'Familia Ibáñez',
+            items: [{ cantidad: 2, producto_nombre: 'Pancho con papas', nota: 'Uno sin mostaza' }, { cantidad: 1, producto_nombre: 'Hamburguesa doble con cheddar y panceta', nota: '' }] },
     });
 });
 

@@ -20,7 +20,11 @@ router.get('/', (req, res) => res.render('cierre'));
 
 router.get('/estado', (req, res) => {
     const c = cajas.actual();
-    res.json({ ...cajas.situacion(), pedidos_por_cobrar: pedidos.porCobrar(), exigir: !!config.get().caja_exigir_apertura, resumen: c ? cajas.resumen(c.id) : null, medios: nombresMedios() });
+    // Mesas con cuenta abierta, y efectivo ya cobrado de mesas que pagaron una parte (está en la caja pero todavía no es venta)
+    const mesas = db.get(`SELECT COUNT(DISTINCT p.mesa_id) AS n FROM pedidos p JOIN mesas m ON m.id = p.mesa_id JOIN pedido_items i ON i.pedido_id = p.id
+                          WHERE m.sistema = 0 AND p.estado = 'abierto' AND p.canal IS NULL AND i.estado <> 'rechazado'`).n;
+    const parcial = db.get(`SELECT COALESCE(SUM(monto), 0) AS t FROM pagos_mesa WHERE metodo = 'efectivo' AND pedido_id IN (SELECT id FROM pedidos WHERE estado = 'abierto')`).t;
+    res.json({ ...cajas.situacion(), pedidos_por_cobrar: pedidos.porCobrar(), mesas_abiertas: mesas, efectivo_mesas_a_medias: parcial, exigir: !!config.get().caja_exigir_apertura, resumen: c ? cajas.resumen(c.id) : null, medios: nombresMedios() });
 });
 
 router.post('/abrir', (req, res) => {

@@ -81,12 +81,15 @@
                         <div class="col-md-6"><label class="opcion"><input type="radio" name="modo_trabajo" value="mostrador" <%= config.modo_trabajo === 'mostrador' ? 'checked' : '' %>><span><b>Mostrador</b>Panchería, hamburguesería, carrito. Se pide y se paga en caja, para llevar o comer en el local. El cliente retira con su número.</span></label></div>
                         <div class="col-md-6"><label class="opcion"><input type="radio" name="modo_trabajo" value="salon" <%= config.modo_trabajo !== 'mostrador' ? 'checked' : '' %>><span><b>Salón con mesas</b>Bar o restaurante, con mesas adentro o afuera. El mesero carga el pedido en la mesa y se cobra al final. También vende para llevar.</span></label></div>
                     </div>
+                    <div class="card"><div class="card-body">
+                        <% ajuste('mesas_en_mostrador', config.mesas_en_mostrador, 'En mostrador, también atiendo mesas', 'El cajero ve Caja y Mesas. La Caja para lo que se lleva; las mesas quedan abiertas toda la noche y se cobran al final. Todo entra en la misma caja.'); %>
+                    </div></div>
                     <p class="nota">Cambiar de modo no borra nada: solo cambia qué pantallas se ven.</p>
 
                     <div class="card"><div class="card-header">Cocina</div><div class="card-body">
                         <% ajuste('cocina_sin_pantalla', config.cocina_sin_pantalla, 'La cocina no usa la pantalla', `El ${quien} pasa los pedidos de una etapa a otra a medida que la cocina avisa.`); %>
                         <% ajuste('cocina_saltear_preparando', config.cocina_saltear_preparando, 'Sin la etapa “Preparando”', 'Los pedidos pasan directo de “Por preparar” a “Listos”.'); %>
-                        <% if (config.modo_trabajo !== 'mostrador') { ajuste('cocina_auto_listo_comanda', config.cocina_auto_listo_comanda, 'Marcar listo al enviar', 'Al mandar el pedido de una mesa se imprime la comanda y queda listo sin pasar por cocina.'); } else if (Number(config.cocina_auto_listo_comanda)) { %><input type="hidden" name="cocina_auto_listo_comanda" value="1"><% } %>
+                        <% ajuste('cocina_auto_listo_comanda', config.cocina_auto_listo_comanda, 'Mesas: la cocina trabaja solo con la comanda impresa', 'Al tocar “Pedir” en una mesa sale la comanda y queda como entregado. No pasa por la pantalla de Cocina ni hay que marcar nada.'); %>
                         <div class="row g-3 mt-1">
                             <div class="col-6"><label class="form-label" for="cocinaAlerta">Amarillo a los</label><div class="input-group"><input type="number" class="form-control" id="cocinaAlerta" name="cocina_alerta_min" min="1" max="120" value="<%= Number(config.cocina_alerta_min) || 5 %>"><span class="input-group-text">min</span></div></div>
                             <div class="col-6"><label class="form-label" for="cocinaCritico">Rojo a los</label><div class="input-group"><input type="number" class="form-control" id="cocinaCritico" name="cocina_critico_min" min="2" max="240" value="<%= Number(config.cocina_critico_min) || 10 %>"><span class="input-group-text">min</span></div></div>
@@ -125,10 +128,22 @@
                                 <input type="file" class="form-control" id="img_<%= clave %>" name="<%= clave %>" accept="image/jpeg,image/png,image/webp" data-vista="#vista_<%= clave %>">
                                 <% if (src) { %><button type="button" class="btn btn-sm btn-outline-danger mt-3" data-quitar="<%= clave %>">Quitar</button><% } %></div>
                             <% }) %>
+                            <div class="col-12"><label class="form-label" for="qrTexto">Texto arriba del QR</label><input type="text" class="form-control" id="qrTexto" name="qr_texto" maxlength="80" value="<%= config.qr_texto || '' %>" placeholder="Escaneá para pagar"></div>
                             <div class="col-12"><label class="form-label" for="pie">Mensaje final</label><input type="text" class="form-control" id="pie" name="pie_pagina" maxlength="300" value="<%= config.pie_pagina || '' %>" placeholder="¡Gracias por tu compra!"></div>
                         </div>
                     </div></div>
-                    <button type="submit" class="btn btn-primary btn-lg guardar">Guardar tickets</button>
+                    <div class="card"><div class="card-header">Qué se muestra en el ticket del cliente</div><div class="card-body"><input type="hidden" name="ticket_ver_enviado" value="1">
+                        <% ajuste('ticket_ver_logo', config.ticket_ver_logo, 'Logo', 'Si hay uno cargado arriba.'); %>
+                        <% ajuste('ticket_ver_datos', config.ticket_ver_datos, 'Dirección, teléfono y CUIT', 'Los de la pestaña Negocio.'); %>
+                        <% ajuste('ticket_ver_qr', config.ticket_ver_qr, 'QR para pagar', 'Sale al final, con el total arriba: el cliente lo escanea y paga.'); %>
+                        <% ajuste('ticket_ver_atendio', config.ticket_ver_atendio, 'Quién atendió', 'El nombre del cajero o del mesero.'); %>
+                        <% ajuste('ticket_ver_unitario', config.ticket_ver_unitario, 'Precio por unidad', 'Cuando se lleva más de uno del mismo producto.'); %>
+                    </div></div>
+                    <div class="d-flex gap-2 flex-wrap guardar">
+                        <button type="submit" class="btn btn-primary btn-lg">Guardar tickets</button>
+                        <button type="button" class="btn btn-lg" id="btnTicketPrueba"><i class="bi bi-printer me-2"></i>Imprimir ticket de prueba</button>
+                    </div>
+                    <p class="nota mt-2">La prueba usa lo guardado: guardá primero si cambiaste algo.</p>
                 </form>
             </div>
 
@@ -147,6 +162,7 @@
     </main>
 
     <script src="<%= v('/vendor/bootstrap.js') %>"></script>
+    <script src="<%= v('/js/util.js') %>"></script>
     <script src="<%= v('/js/configuracion.js') %>"></script>
 </body>
 </html>

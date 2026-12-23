@@ -1,37 +1,52 @@
-<%# Ticket del CLIENTE. Recibe: config, entrega (pedidos por teléfono), factura, detalles, pagos, numeroTexto, tipoTexto, atendio, mostrador %>
+<%# Ticket del CLIENTE. Recibe: config, entrega (pedidos por teléfono), factura, detalles, pagos, numeroTexto, tipoTexto, atendio, mostrador
+    y, si los hay: nombre ("A nombre de"), esMesa, precuenta (cuenta para llevar a la mesa, sin cobrar), pagosParciales %>
 <%
   const _m = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
   const _c = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
   const _f = new Date(String(factura.fecha).replace(' ', 'T'));
-  const _metodo = (t) => String(t || '').charAt(0).toUpperCase() + String(t || '').slice(1);
+  const _metodo = (t) => { t = String(t || ''); return t.toLowerCase() === 'qr' ? 'QR' : t.charAt(0).toUpperCase() + t.slice(1); };
+  const _metodoMin = (t) => (String(t || '').toLowerCase() === 'qr' ? 'QR' : String(t || '').toLowerCase());
+  const _ver = (k) => config[k] === undefined || config[k] === null || Number(config[k]) !== 0;   // opciones de Configuración → Tickets (por defecto, todo visible)
+  const _nombre = (typeof nombre !== 'undefined' && nombre) || '';
+  const _mesa = typeof esMesa !== 'undefined' && esMesa;
+  const _pre = typeof precuenta !== 'undefined' && precuenta;
+  const _parciales = (typeof pagosParciales !== 'undefined' && pagosParciales) || [];
+  const _pagado = _parciales.reduce((a, p) => a + Number(p.monto || 0), 0);
+  const _e = (typeof entrega !== 'undefined' && entrega) || null;
 %>
 <section class="ticket" id="ticket-cliente">
-    <% if (config.logo_src) { %><img src="<%= config.logo_src %>" alt="" class="t-logo"><% } %>
+    <% if (config.logo_src && _ver('ticket_ver_logo')) { %><img src="<%= config.logo_src %>" alt="" class="t-logo"><% } %>
     <div class="t-negocio"><%= config.nombre_negocio || 'Comprobante' %></div>
+    <% if (_ver('ticket_ver_datos')) { %>
     <div class="t-datos">
         <% if (config.direccion) { %><div><%= config.direccion %></div><% } %>
         <% if (config.telefono) { %><div>Tel: <%= config.telefono %></div><% } %>
         <% if (config.nit) { %><div>CUIT: <%= config.nit %></div><% } %>
     </div>
+    <% } %>
 
     <hr class="t-linea-fuerte">
 
-    <% if (numeroTexto) { %>
+    <% if (_pre) { %><div class="t-cuenta">CUENTA</div><% } %>
+
+    <% if (_mesa) { %>
+        <div class="t-numero"><strong><%= tipoTexto %></strong></div>
+    <% } else if (numeroTexto) { %>
         <div class="t-numero">
             <small>Tu pedido</small>
             <strong><%= numeroTexto %></strong>
             <% if (tipoTexto) { %><span><%= tipoTexto %></span><% } %>
         </div>
     <% } %>
+    <% if (_nombre) { %><div class="t-para"><small>A NOMBRE DE</small><%= _nombre %></div><% } %>
 
     <div class="t-fila"><span>Fecha</span><span><%= _f.toLocaleDateString('es-AR') %> <%= _f.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false }) %></span></div>
     <% if (factura.id) { %><div class="t-fila"><span>Comprobante N°</span><span><%= String(factura.id).padStart(6, '0') %></span></div><% } %>
-    <% if (atendio) { %><div class="t-fila"><span><%= mostrador ? 'Cajero/a' : 'Atendió' %></span><span><%= atendio %></span></div><% } %>
+    <% if (atendio && _ver('ticket_ver_atendio')) { %><div class="t-fila"><span><%= mostrador && !_mesa ? 'Cajero/a' : 'Atendió' %></span><span><%= atendio %></span></div><% } %>
     <% if (factura.cliente_nombre && factura.cliente_nombre !== 'Consumidor Final') { %>
         <div class="t-fila"><span>Cliente</span><span><%= factura.cliente_nombre %></span></div>
     <% } %>
 
-    <% const _e = (typeof entrega !== 'undefined' && entrega) || null; %>
     <% if (_e) { %>
         <hr class="t-linea">
         <div class="t-fuerte"><%= _e.contacto %><%= _e.telefono ? ' · ' + _e.telefono : '' %></div>
@@ -43,12 +58,12 @@
     <hr class="t-linea">
 
     <table class="t-items">
-        <thead><tr><th>Cant.</th><th>Descripción</th><th class="der">Importe</th></tr></thead>
+        <thead><tr><th class="t-cant">Cant</th><th>Descripción</th><th class="der">Importe</th></tr></thead>
         <tbody>
         <% detalles.forEach(function (d) { %>
             <tr>
                 <td class="cant"><%= _c(d.cantidad) %></td>
-                <td><%= d.producto_nombre %><% if (Number(d.cantidad) !== 1) { %><span class="unit"><%= _m(d.precio_unitario) %> c/u</span><% } %></td>
+                <td><%= d.producto_nombre %><% if (Number(d.cantidad) !== 1 && _ver('ticket_ver_unitario')) { %><span class="unit"><%= _m(d.precio_unitario) %> c/u</span><% } %></td>
                 <td class="der"><%= _m(d.subtotal) %></td>
             </tr>
         <% }) %>
@@ -59,23 +74,31 @@
     <% if (Number(factura.envio) > 0) { %><div class="t-fila"><span>Envío</span><span><%= _m(factura.envio) %></span></div><% } %>
     <div class="t-total"><span>TOTAL</span><span><%= _m(factura.total) %></span></div>
 
-    <% if (_e && !_e.pagado) { %>
+    <% if (_pre) { %>
+        <% _parciales.forEach(function (p) { %><div class="t-fila"><span>Pagó <%= _metodoMin(p.metodo) %></span><span><%= _m(p.monto) %></span></div><% }) %>
+        <% if (_pagado > 0) { %><div class="t-falta"><span>FALTA PAGAR</span><span><%= _m(Math.max(0, factura.total - _pagado)) %></span></div><% } %>
+    <% } else if (_e && !_e.pagado) { %>
         <div class="t-aviso t-fuerte" style="font-size:1.15em">A COBRAR <%= _m(factura.total) %><% if (_e.medio) { %><br><%= _e.medio %><% } %><% if (_e.paga_con) { %><br>Paga con <%= _m(_e.paga_con) %>: vuelto <%= _m(_e.paga_con - factura.total) %><% } %></div>
-    <% } else if (_e && _e.envio) { %><div class="t-centro t-fuerte">PAGADO</div><% } %>
-    <% if (_e && !_e.pagado) { /* sin cobrar */ } else if (pagos && pagos.length) { %>
-        <% pagos.forEach(function (p) { %>
-            <div class="t-fila"><span>Pago <%= _metodo(p.metodo).toLowerCase() %><%= p.referencia ? ' (' + p.referencia + ')' : '' %></span><span><%= _m(p.monto) %></span></div>
-        <% }) %>
     <% } else { %>
-        <div class="t-fila"><span>Forma de pago</span><span><%= _metodo(factura.forma_pago) %></span></div>
+        <% if (_e && _e.envio) { %><div class="t-centro t-fuerte">PAGADO</div><% } %>
+        <% if (pagos && pagos.length) { %>
+            <% pagos.forEach(function (p) { %>
+                <div class="t-fila"><span>Pago <%= _metodoMin(p.metodo) %><%= p.referencia ? ' (' + p.referencia + ')' : '' %></span><span><%= _m(p.monto) %></span></div>
+            <% }) %>
+        <% } else { %>
+            <div class="t-fila"><span>Forma de pago</span><span><%= _metodo(factura.forma_pago) %></span></div>
+        <% } %>
     <% } %>
 
-    <% if (config.qr_src) { %><img src="<%= config.qr_src %>" alt="QR de pago" class="t-qr"><% } %>
+    <% if (config.qr_src && _ver('ticket_ver_qr')) { %>
+        <div class="t-qr-texto"><%= config.qr_texto || 'Escaneá para pagar' %></div>
+        <img src="<%= config.qr_src %>" alt="QR de pago" class="t-qr">
+    <% } %>
 
-    <% if (mostrador && numeroTexto && !_e) { %>
+    <% if (mostrador && numeroTexto && !_e && !_mesa && !_pre) { %>
         <div class="t-aviso">Retirá tu pedido cuando aparezca tu número <strong><%= numeroTexto %></strong> en la pantalla.</div>
     <% } %>
 
     <hr class="t-linea">
-    <div class="t-centro t-chico"><%= config.pie_pagina || '¡Gracias por su compra!' %></div>
+    <div class="t-centro t-chico"><%= _pre ? 'Este ticket no es comprobante de pago' : (config.pie_pagina || '¡Gracias por su compra!') %></div>
 </section>

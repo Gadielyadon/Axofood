@@ -4,6 +4,7 @@
 .bi-123::before{content:"\f67f"}
 .bi-arrow-down::before{content:"\f128"}
 .bi-arrow-down-up::before{content:"\f127"}
+.bi-arrow-left::before{content:"\f12f"}
 .bi-arrow-left-right::before{content:"\f12b"}
 .bi-arrow-repeat::before{content:"\f130"}
 .bi-arrow-up::before{content:"\f148"}
@@ -40,9 +41,9 @@
 .bi-currency-dollar::before{content:"\f636"}
 .bi-dash-lg::before{content:"\f63b"}
 .bi-display::before{content:"\f302"}
+.bi-door-open::before{content:"\f308"}
 .bi-download::before{content:"\f30a"}
 .bi-egg-fried::before{content:"\f312"}
-.bi-eraser::before{content:"\f331"}
 .bi-exclamation-circle-fill::before{content:"\f332"}
 .bi-exclamation-triangle-fill::before{content:"\f33a"}
 .bi-eye::before{content:"\f341"}
@@ -57,6 +58,7 @@
 .bi-gift::before{content:"\f3ec"}
 .bi-grid::before{content:"\f3fc"}
 .bi-grid-3x3-gap::before{content:"\f3f9"}
+.bi-hand-index::before{content:"\f403"}
 .bi-image::before{content:"\f42a"}
 .bi-info-circle::before{content:"\f431"}
 .bi-key::before{content:"\f44f"}
@@ -69,11 +71,13 @@
 .bi-people::before{content:"\f4d0"}
 .bi-person::before{content:"\f4e1"}
 .bi-person-badge::before{content:"\f4d3"}
+.bi-person-plus::before{content:"\f4dd"}
 .bi-person-vcard::before{content:"\f8c9"}
 .bi-phone::before{content:"\f4e7"}
 .bi-piggy-bank::before{content:"\f64a"}
 .bi-play-fill::before{content:"\f4f4"}
 .bi-plus-lg::before{content:"\f64d"}
+.bi-plus-square::before{content:"\f4fd"}
 .bi-printer::before{content:"\f501"}
 .bi-qr-code::before{content:"\f6ae"}
 .bi-qr-code-scan::before{content:"\f6ad"}
@@ -82,6 +86,7 @@
 .bi-safe2::before{content:"\f653"}
 .bi-save::before{content:"\f525"}
 .bi-search::before{content:"\f52a"}
+.bi-send::before{content:"\f6c0"}
 .bi-shop::before{content:"\f543"}
 .bi-shop-window::before{content:"\f542"}
 .bi-sliders::before{content:"\f56b"}
@@ -98,6 +103,7 @@
 .bi-wallet2::before{content:"\f615"}
 .bi-whatsapp::before{content:"\f618"}
 .bi-wifi-off::before{content:"\f61b"}
+.bi-x::before{content:"\f62a"}
 .bi-x-circle-fill::before{content:"\f622"}
 .bi-x-lg::before{content:"\f659"}
 .bi-x-octagon::before{content:"\f627"}

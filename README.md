@@ -61,6 +61,17 @@ Se elige al instalar (primer uso) y se puede cambiar en **Configuración → For
 | Usuarios | administrador, mesero, cocinero | administrador, **cajero**, cocinero |
 
 En mostrador cada pedido recibe un **número de turno** (#001, #002...) que **vuelve a 1 cada día**. Es el mismo número que sale en el ticket del cliente, en el de cocina, en la pantalla de Cocina y en la pantalla pública de **Avisos** (`/avisos`, pensada para una tele).
+**Mostrador + mesas:** en mostrador se puede activar también **Mesas**. El cajero cobra lo que se lleva en Caja y atiende las mesas desde Mesas: quedan abiertas toda la noche y se cobran al final, sin cerrar la caja.
+
+### Mesas (v3.3)
+
+- **Zonas** que escribe el administrador (Salón, Terraza...), cada una con una **foto del local opcional** de fondo. Las mesas se arrastran sobre la foto y quedan guardadas (*Acomodar mesas*).
+- Una mesa se crea con **un solo campo** (número o nombre). Una mesa con ventas viejas no se borra: se **archiva** (sale de la lista y libera el nombre).
+- Colores: **verde** libre, **rojo** ocupada, **naranja** pagó una parte.
+- Pantalla de la mesa igual a la Caja: búsqueda al instante con fotos, **A nombre de** (sale en comanda y ticket), **Pedir** (imprime la comanda siempre; se puede reimprimir), **Cuenta** (precuenta con QR) y **Cobrar** todo junto o **por partes**. Cada parte queda anotada y la venta se hace al completar el total.
+- Sin pantalla de Cocina: activar *Mesas: la cocina trabaja solo con la comanda impresa*.
+- Al cerrar la caja avisa si quedan mesas abiertas y cuánto efectivo de pagos parciales hay en el cajón.
+
 La página **Ayuda** del sistema explica cada modo paso a paso (se puede imprimir para mostrarle al cliente).
 
 ## Tickets
@@ -71,7 +82,7 @@ Cada pedido puede sacar **2 tickets**, y cada uno se puede activar o desactivar 
 - **Ticket de cocina:** número o mesa bien grande, hora, qué preparar y observaciones resaltadas (por ejemplo "SIN CEBOLLA"). Sin precios.
 
 Los tickets se imprimen desde el navegador y se activan en **Configuración → Tickets**. Después de cobrar, la Caja ofrece imprimir uno, el otro o los dos.
-Los rollos de 58 y 80 mm se ajustan solos.
+Los rollos de 58 y 80 mm se ajustan solos. En **Qué se muestra en el ticket del cliente** se elige logo, datos del local, QR para pagar (el QR fijo que se sube, con su texto), quién atendió y precio por unidad; **Imprimir ticket de prueba** muestra cómo sale con lo guardado.
 
 ## Roles
 

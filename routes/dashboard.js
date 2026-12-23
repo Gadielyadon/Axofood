@@ -128,7 +128,7 @@ function calcular() {
     // Operación en vivo + totales del sistema (una sola consulta)
     const v = db.get(
         `SELECT
-            (SELECT COUNT(*) FROM mesas WHERE sistema = 0) AS mesas_total,
+            (SELECT COUNT(*) FROM mesas WHERE sistema = 0 AND archivada = 0) AS mesas_total,
             (SELECT COUNT(DISTINCT p.mesa_id) FROM pedidos p JOIN mesas m ON m.id = p.mesa_id
                JOIN pedido_items i ON i.pedido_id = p.id
               WHERE m.sistema = 0 AND p.estado = 'abierto' AND i.estado <> 'rechazado') AS mesas_ocupadas,

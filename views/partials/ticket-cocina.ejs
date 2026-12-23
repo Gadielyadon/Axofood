@@ -1,4 +1,4 @@
-<%# Ticket de COCINA. Recibe: config, numeroTexto, tipoTexto, esLlevar, atendio, items %>
+<%# Ticket de COCINA (comanda). Recibe: config, numeroTexto, tipoTexto, esLlevar, atendio, items y, si lo hay, nombre ("A nombre de") %>
 <%
   const _c = (n) => Number(n).toLocaleString('es-AR', { maximumFractionDigits: 2 });
   const _unidades = items.reduce((a, it) => a + Number(it.cantidad || 0), 0);
@@ -11,6 +11,8 @@
         <strong><%= esLlevar ? numeroTexto : tipoTexto %></strong>
         <span><%= esLlevar ? tipoTexto : 'Pedido ' + numeroTexto %></span>
     </div>
+
+    <% if (typeof nombre !== 'undefined' && nombre) { %><div class="t-para"><small>PARA</small><%= nombre %></div><% } %>
 
     <div class="t-fila"><span>Hora</span><span><%= _hora %></span></div>
     <% if (atendio) { %><div class="t-fila"><span>Atendió</span><span><%= atendio %></span></div><% } %>

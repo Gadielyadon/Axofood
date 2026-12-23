@@ -1,0 +1,72 @@
+/* Pantalla de una mesa (views/mesa.ejs). Usa la base de la Caja (caja.css) y le suma la cuenta en dos partes. */
+.mesa-volver { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+.mesa-volver h4 { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
+.mesa-volver .zona { font-size: .95rem; font-weight: 600; color: var(--suave); margin-left: 4px; }
+.prod-card.sumo { animation: sumo .25s ease-out; }
+@keyframes sumo { 50% { transform: translateY(3px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { .prod-card.sumo { animation: none; } }
+
+.carrito-col { width: 400px; }
+.a-nombre { position: relative; margin: 0 20px 6px; }
+.a-nombre i { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--suave); }
+.a-nombre input { width: 100%; height: 44px; border: 0; border-radius: 13px; padding: 0 12px 0 38px; background: var(--hundido); box-shadow: var(--tallado); font-weight: 600; font-size: 1rem; color: var(--tinta); }
+.a-nombre input:focus { outline: 2px solid var(--mostaza); }
+
+.seccion { padding-bottom: 6px; }
+.seccion-tit { font-size: .82rem; font-weight: 700; color: var(--suave); text-transform: none; letter-spacing: .02em; padding: 10px 0 2px; display: flex; align-items: center; gap: 6px; }
+.seccion.nueva .seccion-tit { color: var(--mostaza-tx); }
+.seccion.nueva .seccion-tit span { background: var(--mostaza); color: var(--tinta); border-radius: 9px; padding: 0 7px; font-size: .78rem; }
+.seccion.nueva { background: var(--mostaza-luz); margin: 4px -12px 8px; padding: 0 12px 4px; border-radius: 16px; }
+.seccion.nueva .carrito-item { border-color: rgba(122,82,0,.12); }
+.editar-nota { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; text-align: left; text-decoration: underline dotted rgba(35,39,46,.35); text-underline-offset: 3px; }
+.carrito-item .quitar { width: 34px; height: 34px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--rojo); }
+.carrito-item .quitar:hover { background: var(--rojo-luz); }
+.carrito-item .quitar.suave { color: #9AA3AC; }
+.carrito-item.pedido .cant { min-width: 30px; height: 30px; border-radius: 9px; background: var(--grafito); color: #fff; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: none; }
+.carrito-item.pedido .monto { font-weight: 700; white-space: nowrap; }
+.est { font-weight: 700; } .est.cocina { color: var(--mostaza-tx); } .est.listo { color: var(--verde); }
+
+.pago-parcial { display: flex; justify-content: space-between; align-items: center; font-size: .93rem; color: var(--verde-tx); padding: 3px 0; }
+.pago-parcial button { border: 0; background: transparent; color: var(--suave); padding: 0 0 0 6px; }
+.pago-parcial.total { color: var(--suave); border-bottom: 1px dashed #D6DBDF; padding-bottom: 8px; margin-bottom: 8px; }
+
+.btn-pedir { width: 100%; height: 58px; border: 0; border-radius: 17px; font-weight: 800; font-size: 1.2rem; color: var(--tinta); background: var(--mostaza); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 5px 0 var(--mostaza-canto), 0 14px 20px -10px rgba(35,39,46,.45); margin-bottom: 14px; }
+.btn-pedir:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--mostaza-canto); }
+.btn-pedir:disabled { background: #E3E7EA; color: #8A939C; box-shadow: 0 3px 0 var(--canto); }
+.fila-2 { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
+.fila-2 .btn { height: 60px; border-radius: 17px; padding-inline: 16px; }
+.fila-2 .btn-cobrar { font-size: 1.1rem; }
+
+/* Cobro */
+.cobro-falta { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.cobro-falta span { color: var(--suave); } .cobro-falta strong { font-size: 2.2rem; font-weight: 800; letter-spacing: -.02em; }
+.cobro-monto { display: flex; gap: 8px; align-items: center; }
+.cobro-monto input { font-weight: 800; font-size: 1.4rem; }
+.partes { display: flex; gap: 4px; }
+.partes button { border: 0; border-radius: 11px; background: #fff; padding: 10px 9px; font-weight: 700; box-shadow: 0 2px 0 var(--canto); white-space: nowrap; }
+.partes button:active { transform: translateY(2px); box-shadow: none; }
+#modalCobro .vuelto { margin: 8px 0 4px; }
+#modalCobro .modal-footer .btn-cobrar { margin: 0; }
+.cobro-cliente { margin-top: 12px; }
+.btn-link-suave { border: 0; background: transparent; color: var(--suave); padding: 4px 0; font-weight: 600; }
+
+/* Aviso corto abajo, con "Deshacer" */
+.aviso-mesa { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 1090; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 24px);
+    background: var(--grafito); color: #fff; border-radius: 16px; padding: 12px 14px 12px 18px; font-weight: 600; box-shadow: 0 16px 30px -12px rgba(0,0,0,.5); transition: transform .2s cubic-bezier(.2,.8,.3,1); }
+.aviso-mesa.visible { transform: translate(-50%, 0); }
+.aviso-mesa.error { background: var(--rojo); }
+.aviso-mesa button { border: 0; border-radius: 10px; background: var(--mostaza); color: var(--tinta); font-weight: 700; padding: 7px 12px; }
+@media (prefers-reduced-motion: reduce) { .aviso-mesa { transition: none; } }
+
+.cerrar-movil { display: none; }
+@media (max-width: 991.98px) {
+    /* En el celular la cuenta se abre a pantalla completa con la barra de abajo */
+    .pantalla-mesa .carrito-col { display: block; position: fixed; inset: 0; width: auto; z-index: 1040; padding: 10px; background: rgba(35,39,46,.45); transform: translateY(100%); transition: transform .22s cubic-bezier(.2,.8,.3,1); }
+    .pantalla-mesa.cuenta-abierta .carrito-col { transform: none; }
+    .pantalla-mesa .carrito-panel { height: 100%; max-height: none; }
+    .cerrar-movil { display: inline-flex; }
+    .pantalla-mesa .barra-movil { transform: none; }
+    .pantalla-mesa { padding-bottom: calc(var(--barra-inf) + 92px + env(safe-area-inset-bottom)) !important; }
+    .aviso-mesa { bottom: calc(var(--barra-inf) + 90px + env(safe-area-inset-bottom)); }
+    .cuenta-abierta .aviso-mesa { bottom: 24px; }
+}

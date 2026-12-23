@@ -215,7 +215,18 @@ test('borrados protegidos: producto con ventas, cliente y mesa de sistema', asyn
     assert.equal(c.status, 201);
     assert.equal((await mesero.get('/api/clientes/buscar?q=prueba')).data.length, 1);
     assert.equal((await admin.del(`/api/mesas/${db.paraLlevarId}`)).status, 400);
-    assert.equal((await admin.del(`/api/mesas/${mesaId}`)).status, 400, 'mesa con pedidos');
+    // Mesa con ventas viejas: no se borra, se archiva (deja de verse y libera el nombre)
+    const vieja = (await admin.post('/api/mesas/crear', { numero: 'Vieja' })).data.id;
+    db.run(`INSERT INTO pedidos (mesa_id, estado) VALUES (?, 'cerrado')`, vieja);
+    const r = await admin.del(`/api/mesas/${vieja}`);
+    assert.equal(r.status, 200);
+    assert.equal(r.data.archivada, true);
+    assert.equal(db.get('SELECT archivada FROM mesas WHERE id = ?', vieja).archivada, 1);
+    const nueva = await admin.post('/api/mesas/crear', { numero: 'Vieja' });
+    assert.equal(nueva.status, 201, 'el nombre queda libre');
+    const sin = await admin.del(`/api/mesas/${nueva.data.id}`);
+    assert.equal(sin.data.archivada, false, 'sin ventas se borra de verdad');
+    assert.equal(db.get('SELECT 1 AS x FROM mesas WHERE id = ?', nueva.data.id), undefined);
 });
 
 test('reportes: ventas, horas pico, Excel y auditoría', async () => {
@@ -739,3 +750,94 @@ test('tickets: se imprimen desde un marco (avisan al terminar) y solo imprimen s
     assert.match((await admin.get(`/api/facturas/${facturaId}/imprimir?embed=1&auto_print=1`)).data, imprimeSolo);
 });
 
+
+// ======================================================================
+// Mostrador + mesas: el cajero cobra lo que se lleva en Caja y atiende mesas abiertas toda la noche
+// ======================================================================
+test('mostrador + mesas: el cajero ve Mesas solo si está activado', async () => {
+    const modo = (extra) => admin.post('/configuracion', { _tab: 'modo', tickets_enviado: '1', modo_trabajo: 'mostrador', ticket_cliente: '1', ticket_cocina: '1', ...extra }, { form: true });
+    await modo({});
+    assert.ok(!/data-nav="mesas"/.test((await cajero.get('/caja')).data), 'mostrador solo: sin Mesas');
+    assert.equal((await cajero.get('/api/mesas/listar')).status, 403);
+    await modo({ mesas_en_mostrador: '1' });
+    assert.match((await cajero.get('/caja')).data, /data-nav="mesas"/);
+    assert.equal((await cajero.get('/api/mesas/listar')).status, 200);
+    assert.equal((await cajero.get('/mesas')).status, 200);
+});
+
+let cuentaBarra;
+test('mesas: zonas escritas a mano y mesa de un solo campo', async () => {
+    const z = await admin.post('/api/mesas/zonas', { nombre: 'Terraza' });
+    assert.equal(z.status, 201);
+    assert.equal((await admin.post('/api/mesas/zonas', { nombre: 'terraza' })).status, 409, 'sin zonas repetidas');
+    const m = await admin.post('/api/mesas/crear', { numero: 'Barra', zona: 'Patio' });
+    assert.equal(m.status, 201);
+    const fila = (await cajero.get('/api/mesas/listar')).data.find((x) => x.id === m.data.id);
+    assert.equal(fila.zona, 'Patio', 'la zona escrita se crea sola');
+    assert.ok((await admin.get('/api/mesas/zonas')).data.some((x) => x.nombre === 'Patio'));
+    assert.equal((await mesero.post('/api/mesas/zonas', { nombre: 'X' })).status, 403);
+
+    const r = await cajero.post('/api/mesas/abrir', { mesa_id: m.data.id });
+    cuentaBarra = r.data.pedido.id;
+    assert.equal((await cajero.get(`/mesas/cuenta/${cuentaBarra}`)).status, 200, 'pantalla de la mesa');
+});
+
+test('mesas: Pedir manda todo junto, la comanda lleva el nombre y la mesa', async () => {
+    await cajero.post(`/api/mesas/pedidos/${cuentaBarra}/items`, { producto_id: pizza, cantidad: 2 });
+    await cajero.post(`/api/mesas/pedidos/${cuentaBarra}/items`, { producto_id: gaseosa, cantidad: 1, nota: 'sin hielo' });
+    assert.equal((await cajero.put(`/api/mesas/pedidos/${cuentaBarra}/nombre`, { nombre: 'Familia Ibáñez' })).status, 200);
+    const p = await cajero.post(`/api/mesas/pedidos/${cuentaBarra}/pedir`);
+    assert.equal(p.data.item_ids.length, 2);
+    assert.equal((await cajero.post(`/api/mesas/pedidos/${cuentaBarra}/pedir`)).data.item_ids.length, 0, 'lo ya pedido no se repite');
+    const comanda = (await cajero.get(`/api/mesas/pedidos/${cuentaBarra}/comanda?items=${p.data.item_ids.join(',')}`)).data;
+    assert.match(comanda, /Familia Ibáñez/);
+    assert.match(comanda, /Barra/);
+    assert.match(comanda, /sin hielo/);
+    const cuenta = (await cajero.get(`/mesas/pedidos/${cuentaBarra}/tickets?cliente=1&cocina=0&precuenta=1`)).data;
+    assert.match(cuenta, /CUENTA/);
+    assert.match(cuenta, /no es comprobante/);
+    assert.match(cuenta, /Familia Ibáñez/);
+});
+
+test('mesas: cobro por partes y cierre con todos los pagos', async () => {
+    const url = `/api/mesas/pedidos/${cuentaBarra}/pagos`;   // 2 pizzas (10.000) + 1 gaseosa (1.500) = 11.500
+    let r = await cajero.post(url, { metodo: 'efectivo', monto: 5000 });
+    assert.equal(r.status, 201);
+    assert.deepEqual([r.data.cerrada, r.data.falta], [false, 6500]);
+    const estado = await admin.get('/cierre/estado');
+    assert.equal(estado.data.efectivo_mesas_a_medias, 5000, 'al cerrar la caja avisa del efectivo de mesas a medias');
+    assert.ok(estado.data.mesas_abiertas >= 1);
+    assert.equal((await cajero.post(url, { metodo: 'tarjeta', monto: 9000 })).status, 400, 'con tarjeta no se paga de más');
+    r = await cajero.post(url, { metodo: 'qr', monto: 1500 });
+    const quitar = r.data && (await cajero.get(`/api/mesas/pedidos/${cuentaBarra}`)).data.pagos.at(-1).id;
+    assert.equal((await cajero.del(`${url}/${quitar}`)).status, 200, 'una parte mal cobrada se puede quitar');
+    r = await cajero.post(url, { metodo: 'efectivo', monto: 10000 });
+    assert.equal(r.data.cerrada, true);
+    assert.equal(r.data.vuelto, 3500);
+    const pagos = db.all('SELECT metodo, monto FROM factura_pagos WHERE factura_id = ? ORDER BY id', r.data.factura_id);
+    assert.equal(pagos.reduce((a, x) => a + x.monto, 0), 11500, 'la venta guarda lo cobrado, sin el vuelto');
+    assert.ok(pagos.length >= 1 && pagos.every((x) => x.metodo === 'efectivo'), 'la parte quitada no quedó');
+    assert.equal(db.get('SELECT total FROM facturas WHERE id = ?', r.data.factura_id).total, 11500);
+    assert.equal(db.get('SELECT COUNT(*) AS n FROM pagos_mesa WHERE pedido_id = ?', cuentaBarra).n, 0);
+    assert.equal(db.get('SELECT estado FROM pedidos WHERE id = ?', cuentaBarra).estado, 'cerrado');
+    assert.equal((await cajero.post(url, { metodo: 'efectivo', monto: 1 })).status, 409, 'no se cobra dos veces');
+    const ticket = (await admin.get(`/api/facturas/${r.data.factura_id}/imprimir?embed=1`)).data;
+    assert.match(ticket, /Familia Ibáñez/);
+});
+
+test('caja: "A nombre de" queda en la venta rápida', async () => {
+    const r = await cajero.post('/api/mesas/venta-rapida', { items: [{ producto_id: gaseosa, cantidad: 1 }], forma_pago: 'efectivo', nombre: 'Juan' });
+    assert.equal(db.get('SELECT nombre FROM pedidos WHERE id = ?', r.data.pedido_id).nombre, 'Juan');
+    await admin.post('/configuracion', { _tab: 'modo', tickets_enviado: '1', modo_trabajo: 'salon', ticket_cliente: '1', ticket_cocina: '1' }, { form: true });
+});
+
+test('tickets: opciones de qué mostrar y ticket de prueba', async () => {
+    await admin.post('/configuracion', { _tab: 'tickets', ticket_ver_enviado: '1', ticket_ver_qr: '1' }, { form: true });
+    const c = db.get('SELECT ticket_ver_logo AS l, ticket_ver_qr AS q, ticket_ver_atendio AS a FROM configuracion');
+    assert.deepEqual([c.l, c.q, c.a], [0, 1, 0]);
+    const prueba = await admin.get('/configuracion/ticket-prueba');
+    assert.equal(prueba.status, 200);
+    assert.match(prueba.data, /id="ticket-cocina"/);
+    assert.equal((await cajero.get('/configuracion/ticket-prueba')).status, 403);
+    await admin.post('/configuracion', { _tab: 'tickets', ticket_ver_enviado: '1', ticket_ver_logo: '1', ticket_ver_datos: '1', ticket_ver_qr: '1', ticket_ver_atendio: '1', ticket_ver_unitario: '1' }, { form: true });
+});

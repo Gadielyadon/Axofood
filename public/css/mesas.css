@@ -1,0 +1,69 @@
+/* Mesas (views/mesas.ejs): grilla de teclas o plano del local. El color dice el estado:
+   verde manzana = libre, rojo = ocupada, naranja = pagó una parte, gris = reservada o no disponible (colores al final del archivo). */
+.mesas-cab .acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+.zonas-bar { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 10px; margin-bottom: 8px; scrollbar-width: none; }
+.zonas-bar::-webkit-scrollbar { display: none; }
+.zona-tab { flex: none; border: 0; border-radius: 13px; padding: 9px 15px; background: #fff; font-weight: 700; color: var(--tinta); box-shadow: 0 3px 0 var(--canto); display: inline-flex; gap: 8px; align-items: center; }
+.zona-tab span { font-weight: 600; color: var(--suave); font-size: .85rem; }
+.zona-tab.on { background: var(--grafito); color: #fff; transform: translateY(2px); box-shadow: 0 1px 0 var(--grafito-canto); }
+.zona-tab.on span { color: rgba(255,255,255,.7); }
+.zona-tab.editar { padding-inline: 12px; color: var(--suave); }
+
+/* Grilla */
+.grid-mesas { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 18px 16px; }
+.mesa-card { --t: #fff; --kt: var(--canto); display: flex; flex-direction: column; min-height: 138px; padding: 16px 18px 14px; border-radius: 22px; text-decoration: none; color: var(--tinta);
+    background: var(--t); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 6px 0 var(--kt), 0 18px 22px -14px rgba(35,39,46,.5); transition: transform .07s, box-shadow .07s; }
+.mesa-card:hover { color: var(--tinta); filter: brightness(1.02); }
+.mesa-card:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--kt); }
+.mesa-card.ocupada { --t: var(--mostaza); --kt: var(--mostaza-canto); }
+.mesa-card.pago { --t: #CFEBD8; --kt: #8CC39F; }
+.mesa-card.reservada, .mesa-card.bloqueada { --t: #DCE1E5; --kt: #A9B3BC; }
+.mesa-card .nombre { font-size: 1.45rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; overflow-wrap: anywhere; }
+.mesa-card .zona { font-size: .85rem; font-weight: 600; color: #5C646E; }
+.mesa-card .quien { font-weight: 600; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mesa-card .pie { margin-top: auto; padding-top: 10px; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.mesa-card .pie b { font-size: 1.25rem; font-weight: 800; }
+.mesa-card .pie small { color: #4C545E; font-weight: 600; font-size: .88rem; }
+.mesa-card.libre .pie small { color: var(--verde-tx); }
+@media (max-width: 575px) { .grid-mesas { grid-template-columns: 1fr 1fr; gap: 16px 12px; } .mesa-card { min-height: 124px; padding: 14px; } .mesa-card .nombre { font-size: 1.25rem; } }
+
+/* Plano */
+.plano-barra { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.refs { display: flex; gap: 14px; flex-wrap: wrap; color: var(--suave); font-size: .92rem; }
+.ref { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; box-shadow: 0 2px 0 var(--canto); }
+.ref.libre { background: #fff; } .ref.ocupada { background: var(--mostaza); } .ref.pago { background: #CFEBD8; }
+.plano { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: calc(100dvh - 230px); min-height: 320px; border-radius: 22px; overflow: hidden;
+    background-color: #DFE4E8; box-shadow: var(--tallado);
+    background-image: radial-gradient(circle, rgba(35,39,46,.08) 1.5px, transparent 1.6px); background-size: 28px 28px; }
+.plano.con-foto { background-size: 100% 100%; background-repeat: no-repeat; background-position: center; max-height: none; }
+.plano.con-foto::before { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.12); pointer-events: none; }
+.plano-vacio { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); text-align: center; padding: 20px; }
+.mesa-box { --t: #fff; --kt: var(--canto); position: absolute; transform: translate(-50%, -50%); width: 78px; height: 78px; border: 0; border-radius: 16px; padding: 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--tinta); text-align: center; line-height: 1.05;
+    background: var(--t); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 5px 0 var(--kt), 0 12px 16px -8px rgba(35,39,46,.55); }
+.mesa-box b { font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; max-width: 100%; }
+.mesa-box small { font-size: .78rem; font-weight: 700; }
+.mesa-box.chica { width: 62px; height: 62px; } .mesa-box.grande { width: 106px; height: 106px; } .mesa-box.grande b { font-size: 1.2rem; }
+.mesa-box.redonda { border-radius: 50%; }
+.mesa-box.ocupada { --t: var(--mostaza); --kt: var(--mostaza-canto); }
+.mesa-box.pago { --t: #CFEBD8; --kt: #8CC39F; }
+.mesa-box.reservada, .mesa-box.bloqueada { --t: #DCE1E5; --kt: #A9B3BC; }
+.mesa-box:active { transform: translate(-50%, calc(-50% + 4px)); box-shadow: 0 1px 0 var(--kt); }
+.plano.editando .mesa-box { cursor: grab; touch-action: none; outline: 2px dashed rgba(35,39,46,.55); outline-offset: 3px; }
+.plano.editando .mesa-box.arrastrando { cursor: grabbing; z-index: 5; outline-color: var(--tinta); transform: translate(-50%, -50%) scale(1.06); }
+@media (max-width: 575px) { .mesa-box { width: 60px; height: 60px; border-radius: 13px; } .mesa-box.chica { width: 50px; height: 50px; } .mesa-box.grande { width: 80px; height: 80px; } .mesa-box b { font-size: .92rem; } .mesa-box small { font-size: .68rem; } }
+
+.aviso-mesas { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 1090; background: var(--grafito); color: #fff; border-radius: 16px; padding: 12px 18px; font-weight: 600; box-shadow: 0 16px 30px -12px rgba(0,0,0,.5); transition: transform .2s; max-width: calc(100vw - 24px); }
+.aviso-mesas.visible { transform: translate(-50%, 0); }
+@media (max-width: 991.98px) { .aviso-mesas { bottom: calc(var(--barra-inf) + 20px + env(safe-area-inset-bottom)); } }
+
+/* Colores pedidos por el cliente: verde manzana = libre, rojo = ocupada, naranja = pagó una parte */
+.mesa-card.libre, .mesa-box.libre { --t: #9BDB4D; --kt: #6FAE2A; }
+.mesa-card.ocupada, .mesa-box.ocupada { --t: #E5484D; --kt: #B0282D; color: #fff; }
+.mesa-card.pago, .mesa-box.pago { --t: #FF9F1C; --kt: #C9740A; color: #23272E; }
+.mesa-card.libre .zona, .mesa-card.libre .pie small { color: #2C4A0E; }
+.mesa-card.ocupada:hover { color: #fff; }
+.mesa-card.ocupada .zona, .mesa-card.ocupada .pie small { color: rgba(255,255,255,.85); }
+.mesa-card.pago .zona, .mesa-card.pago .pie small { color: #4A3305; }
+.ref.libre { background: #9BDB4D; } .ref.ocupada { background: #E5484D; } .ref.pago { background: #FF9F1C; }

@@ -340,6 +340,39 @@ agregarColumna('pedidos', 'numero_local', 'TEXT');                             /
 agregarColumna('configuracion', 'equipos_caja', 'INTEGER NOT NULL DEFAULT 0'); // cuántas letras de equipo se repartieron
 sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_pedidos_clave ON pedidos(clave) WHERE clave IS NOT NULL');
 
+// Mesas: zonas que escribe el dueño (Salón, Vereda…), con foto opcional para ubicar las mesas encima
+sqlite.exec(`CREATE TABLE IF NOT EXISTS zonas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    nombre TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    orden INTEGER NOT NULL DEFAULT 0,
+    foto BLOB,
+    foto_tipo TEXT,
+    foto_rev INTEGER NOT NULL DEFAULT 0
+)`);
+agregarColumna('mesas', 'zona_id', 'INTEGER REFERENCES zonas(id)');
+agregarColumna('mesas', 'archivada', 'INTEGER NOT NULL DEFAULT 0');   // con ventas viejas no se borra: se archiva
+agregarColumna('pedidos', 'nombre', 'TEXT');                            // "A nombre de" (Familia Ibáñez): sale en la comanda y el ticket
+// Pagos de una mesa que paga por partes: se juntan acá hasta completar el total, y ahí se hace la venta
+sqlite.exec(`CREATE TABLE IF NOT EXISTS pagos_mesa (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pedido_id INTEGER NOT NULL REFERENCES pedidos(id),
+    metodo TEXT NOT NULL,
+    monto REAL NOT NULL,
+    usuario TEXT,
+    created_at TEXT NOT NULL DEFAULT (ahora())
+)`);
+sqlite.exec('CREATE INDEX IF NOT EXISTS idx_pagos_mesa_pedido ON pagos_mesa(pedido_id)');
+agregarColumna('configuracion', 'mesas_en_mostrador', 'INTEGER NOT NULL DEFAULT 0');   // local de mostrador que también atiende mesas
+// Qué se muestra en el ticket del cliente
+agregarColumna('configuracion', 'ticket_ver_logo', 'INTEGER NOT NULL DEFAULT 1');
+agregarColumna('configuracion', 'ticket_ver_datos', 'INTEGER NOT NULL DEFAULT 1');
+agregarColumna('configuracion', 'ticket_ver_qr', 'INTEGER NOT NULL DEFAULT 1');
+agregarColumna('configuracion', 'ticket_ver_atendio', 'INTEGER NOT NULL DEFAULT 1');
+agregarColumna('configuracion', 'ticket_ver_unitario', 'INTEGER NOT NULL DEFAULT 1');
+agregarColumna('configuracion', 'qr_texto', 'TEXT');
+// Fotos cargadas con la primera versión de scripts/cargar-fotos.js: el tipo quedó como 'image/webp' en vez de 'webp'
+sqlite.exec("UPDATE productos SET imagen_tipo = substr(imagen_tipo, 7) WHERE imagen_tipo LIKE 'image/%'");
+
 // Insumos: se guardan junto a los productos (tipo = 'insumo') pero no se venden. La receta dice cuánto gasta cada producto.
 agregarColumna('productos', 'tipo', "TEXT NOT NULL DEFAULT 'producto'");
 sqlite.exec(`CREATE TABLE IF NOT EXISTS producto_receta (

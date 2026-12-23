@@ -3,6 +3,7 @@
   const u = (typeof user !== 'undefined' && user) ? user : null;
   const rol = u ? String(u.rol || '').toLowerCase() : '';
   const mostrador = (typeof modo !== 'undefined' && modo === 'mostrador');
+  const conMesas = !mostrador || (typeof usaMesas !== 'undefined' && usaMesas);   // mostrador que también atiende mesas
   const iniciales = u ? String(u.nombre || u.usuario || '?').trim().split(/\s+/).slice(0, 2).map((x) => x.charAt(0)).join('').toUpperCase() : '';
   const etiquetaRol = { administrador: 'Administrador', mesero: 'Mesero', cajero: 'Cajero', cocinero: 'Cocinero' }[rol] || rol;
   const nombreLocal = (typeof local !== 'undefined' && local.nombre) || 'AxoFood';
@@ -15,14 +16,15 @@
     productos: ['/productos', 'bi-box-seam', 'Productos'], stock: ['/stock', 'bi-boxes', 'Stock'], carta: ['/carta-digital', 'bi-qr-code', 'Carta digital'], clientes: ['/clientes', 'bi-person-vcard', 'Clientes'],
     usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
   };
-  const salon = mostrador ? [] : ['mesas'];
+  const salon = conMesas ? ['mesas'] : [];
+  const mesasCaja = mostrador && conMesas ? ['mesas'] : [];
   const MENU = {
-    administrador: [['Atención', [...salon, 'caja', 'pedidos', 'cocina', 'avisos']], ['Negocio', ['dashboard', 'ventas', 'cierre', 'productos', 'stock', 'carta', 'clientes']], ['Sistema', ['usuarios', 'registro', 'configuracion', 'ayuda']]],
-    cajero: [['Atención', ['caja', 'pedidos', 'cocina', 'avisos']], ['Mi turno', ['ventas', 'cierre']], ['Sistema', ['ayuda']]],
+    administrador: [['Atención', mostrador ? ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos'] : [...salon, 'caja', 'pedidos', 'cocina', 'avisos']], ['Negocio', ['dashboard', 'ventas', 'cierre', 'productos', 'stock', 'carta', 'clientes']], ['Sistema', ['usuarios', 'registro', 'configuracion', 'ayuda']]],
+    cajero: [['Atención', ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos']], ['Mi turno', ['ventas', 'cierre']], ['Sistema', ['ayuda']]],
     mesero: [['Atención', ['mesas', 'cocina', 'clientes']], ['Sistema', ['ayuda']]],
     cocinero: [['Atención', ['cocina', 'avisos']], ['Sistema', ['ayuda']]],
   }[rol] || [];
-  const ABAJO = { administrador: mostrador ? ['caja', 'pedidos', 'cocina', 'ventas'] : ['mesas', 'caja', 'pedidos', 'cocina'], cajero: ['caja', 'pedidos', 'cocina', 'ventas'], mesero: ['mesas', 'cocina', 'clientes'], cocinero: ['cocina', 'avisos'] }[rol] || [];
+  const ABAJO = { administrador: mostrador ? ['caja', ...mesasCaja, 'pedidos', mesasCaja.length ? 'ventas' : 'cocina', ...(mesasCaja.length ? [] : ['ventas'])] : ['mesas', 'caja', 'pedidos', 'cocina'], cajero: ['caja', ...mesasCaja, 'pedidos', 'ventas'], mesero: ['mesas', 'cocina', 'clientes'], cocinero: ['cocina', 'avisos'] }[rol] || [];
   const CORTO = { cierre: 'Cierre' };
 %>
 <% const enlace = (k, corto) => { const s = SECCIONES[k]; %>

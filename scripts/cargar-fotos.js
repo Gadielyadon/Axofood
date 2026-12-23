@@ -7,7 +7,7 @@ const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const db = require('../db');
 
-const TIPOS = { '.webp': 'image/webp', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png' };
+const TIPOS = { '.webp': 'webp', '.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png' };   // como lo guarda la pantalla de Productos
 const carpeta = process.argv[2];
 const pisar = process.argv.includes('--pisar');
 if (!carpeta || !fs.existsSync(carpeta)) { console.error('Uso: node scripts/cargar-fotos.js CARPETA [--pisar]'); process.exit(1); }

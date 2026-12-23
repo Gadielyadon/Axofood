@@ -32,9 +32,9 @@
                     <h5 class="mb-1"><i class="bi bi-grid me-2"></i>Salón con mesas y meseros <% if (activo) { %><span class="etiqueta">Modo actual</span><% } %></h5>
                     <div class="text-muted small mb-2">Para restaurantes: el cliente se sienta, lo atiende un mesero y paga al final.</div>
                     <div class="paso"><div class="n">1</div><div><strong>Abrir la mesa.</strong> El mesero entra a <em>Mesas</em>, toca la mesa del cliente y carga los productos.</div></div>
-                    <div class="paso"><div class="n">2</div><div><strong>Enviar a cocina.</strong> Sale el <em>ticket de cocina</em> (si está activado) y el pedido aparece en la pantalla de Cocina.</div></div>
-                    <div class="paso"><div class="n">3</div><div><strong>Preparar y entregar.</strong> La cocina marca <em>Listo</em> y el mesero lleva el pedido a la mesa.</div></div>
-                    <div class="paso"><div class="n">4</div><div><strong>Cobrar.</strong> Se elige efectivo, transferencia, tarjeta, QR o pago mixto, y sale el <em>ticket del cliente</em>.</div></div>
+                    <div class="paso"><div class="n">2</div><div><strong>Pedir.</strong> Toca <em>Pedir</em>: sale la comanda impresa (con la mesa y el “a nombre de”) y, si usan la pantalla de Cocina, aparece ahí.</div></div>
+                    <div class="paso"><div class="n">3</div><div><strong>Cuenta.</strong> Cuando la piden, <em>Cuenta</em> imprime el detalle con el total y el QR para pagar.</div></div>
+                    <div class="paso"><div class="n">4</div><div><strong>Cobrar.</strong> Todo junto o por partes (÷2, ÷3 o el monto que cada uno pague). Cuando se completa el total, la mesa queda libre.</div></div>
                     <div class="small text-muted mt-2"><i class="bi bi-people me-1"></i>Usuarios: <strong>administrador</strong> (todo), <strong>mesero</strong> (mesas y cobro), <strong>cocinero</strong> (pantalla de cocina).</div>
                 </div>
             </div>
@@ -50,6 +50,7 @@
                     <div class="paso"><div class="n">5</div><div><strong>El cliente retira.</strong> Mira su número en la pantalla, muestra el ticket y el cajero marca <em>Entregado</em>.</div></div>
                     <div class="small text-muted mt-2"><i class="bi bi-people me-1"></i>Usuarios: <strong>administrador</strong> (todo), <strong>cajero</strong> (caja y entrega), <strong>cocinero</strong> (pantalla de cocina).</div>
                     <div class="small text-muted"><i class="bi bi-123 me-1"></i>El número de pedido empieza en 1 cada día.</div>
+                    <div class="small text-muted"><i class="bi bi-grid me-1"></i>¿También tienen mesas? En Configuración → Forma de trabajo, activá <strong>Mostrador + mesas</strong>: el cajero sigue cobrando en la Caja y atiende las mesas desde <em>Mesas</em>.</div>
                 </div>
             </div>
             <% } %>

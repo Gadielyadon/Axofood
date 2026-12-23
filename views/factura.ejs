@@ -13,7 +13,7 @@
         <div class="info">Papel <%= Number(config.ancho_papel || 80) %> mm</div>
     </div>
 
-    <%- include('partials/ticket-cliente', { config, entrega, factura, detalles, pagos, numeroTexto, tipoTexto, atendio, mostrador }) %>
+    <%- include('partials/ticket-cliente', { config, entrega, factura, detalles, pagos, numeroTexto, tipoTexto, atendio, mostrador, nombre, esMesa }) %>
 
     <%- include('partials/ticket-impresion', { autoPrint: !!auto_print }) %>
 </body>
