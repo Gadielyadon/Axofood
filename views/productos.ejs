@@ -82,7 +82,7 @@
                                         <% } %>
                                     </td>
                                     <td><%= producto.codigo %></td>
-                                    <td><%= producto.nombre %></td>
+                                    <td><%= producto.nombre %><% if (producto.descripcion) { %><div class="text-muted small"><%= producto.descripcion %></div><% } %></td>
                                     <td><% if (producto.categoria) { %><span class="badge text-bg-light border"><%= producto.categoria %></span><% } else { %><span class="text-muted small">—</span><% } %></td>
                                     <td class="text-end text-muted"><%= _c > 0 ? '$' + _c.toLocaleString('es-AR', { maximumFractionDigits: 2 }) : '—' %></td>
                                     <td class="text-end fw-semibold">$<%= _p.toLocaleString('es-AR', { maximumFractionDigits: 2 }) %></td>

@@ -37,7 +37,7 @@
                         <button type="button" class="prod-card <%= tono(p.categoria) %>" data-id="<%= p.id %>" data-nombre="<%= p.nombre.toLowerCase() %>" data-cat="<%= p.categoria || '' %>">
                             <span class="qty-badge">0</span>
                             <% if (p.tiene_imagen) { %><img class="foto" src="/productos/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt="" loading="lazy"><% } %>
-                            <span class="info"><span class="nombre"><%= p.nombre %></span><span class="precio">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span></span>
+                            <span class="info"><span class="nombre"><%= p.nombre %></span><% if (p.descripcion) { %><span class="desc"><%= p.descripcion %></span><% } %><span class="precio">$<%= Number(p.precio_unidad).toLocaleString('es-AR') %></span></span>
                         </button>
                     <% }) %>
                     <% if (!productos.length) { %><div class="sin-resultados"><i class="bi bi-box-seam"></i>No hay productos con precio cargado todavía.</div><% } %>

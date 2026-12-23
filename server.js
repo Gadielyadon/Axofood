@@ -143,7 +143,7 @@ app.get('/caja', requireAuth, requireRole('administrador', 'cajero'), (req, res)
     res.render('caja', {
         medios: medios.activos(), envioCosto: config.get().envio_costo, bloquearStock: !!config.get().stock_bloquear, disponibles: stock.disponibles(),
         opciones: opcionesPorProducto(),
-        productos: db.all('SELECT id, nombre, precio_unidad, categoria, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = \'producto\' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE'),
+        productos: db.all('SELECT id, nombre, precio_unidad, categoria, descripcion, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = \'producto\' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE'),
     });
 });
 app.get('/caja/disponibles', requireAuth, requireRole('administrador', 'cajero'), (req, res) => res.json(stock.disponibles()));

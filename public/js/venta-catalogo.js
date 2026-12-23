@@ -220,7 +220,7 @@ $(function () {
     const q = $('#buscarProducto').val().trim().toLowerCase();
     let visibles = 0;
     $('.prod-card').each(function () {
-      const coincide = this.dataset.nombre.includes(q) && (q || !categoria || this.dataset.cat === categoria);   // al escribir se busca en todo
+      const coincide = this.dataset.nombre.includes(q) && (!!q || !categoria || this.dataset.cat === categoria);   // al escribir se busca en todo. Siempre true/false: con texto, toggle() lo toma como duración y alterna
       $(this).toggle(coincide);
       if (coincide) visibles++;
     });

@@ -93,7 +93,7 @@ router.get('/cuenta/:pedidoId(\\d+)', (req, res) => {
     const c = config.get();
     res.render('mesa', {
         pedidoId: id, mesa: { id: p.mesa_id, nombre: p.sistema ? 'Para llevar' : tickets.nombreMesa(p.numero), zona: p.zona },
-        productos: db.all(`SELECT id, nombre, precio_unidad, categoria, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = 'producto' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE`),
+        productos: db.all(`SELECT id, nombre, precio_unidad, categoria, descripcion, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = 'producto' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE`),
         opciones: opcionesPorProducto(), medios: medios.activos(),
         ajustes: { directo: !!c.cocina_auto_listo_comanda, comanda: true, ticketCliente: !!c.ticket_cliente },
     });
