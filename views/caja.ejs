@@ -70,13 +70,15 @@
                                                 <div class="servicio-sel">
                             <button type="button" class="servicio-btn activo" data-servicio="llevar"><i class="bi bi-bag-check"></i>Llevar</button>
                             <button type="button" class="servicio-btn" data-servicio="local"><i class="bi bi-shop"></i>Local</button>
-                            <button type="button" class="servicio-btn" data-servicio="pedido"><i class="bi bi-telephone"></i>Pedido</button>
+                            <% if (modPedidos) { %><button type="button" class="servicio-btn" data-servicio="pedido"><i class="bi bi-telephone"></i>Pedido</button><% } %>
                         </div>
                                                 <div class="metodos">
                             <% METODOS.forEach((m, i) => { %>
                                 <button type="button" class="metodo-btn<%= i === 0 ? ' activo' : '' %>" data-metodo="<%= m.id %>"><i class="bi <%= m.icono %>"></i><%= m.nombre %></button>
                             <% }) %>
+                            <% if (METODOS.length > 1) { %><button type="button" class="metodo-btn" data-metodo="mixto"><i class="bi bi-intersect"></i>Mixto</button><% } %>
                         </div>
+                        <div class="mixto-panel" hidden></div>
                         <div class="vuelto" hidden><div class="vuelto-fila"><span class="vuelto-chips d-flex gap-1"></span><input type="number" min="0" step="any" inputmode="decimal" class="paga-con" placeholder="Paga con" aria-label="¿Con cuánto paga?"></div><div class="vuelto-res" hidden><span></span><strong></strong></div></div>
                         <input type="text" class="a-nombre-caja" maxlength="60" placeholder="A nombre de… (opcional)" aria-label="A nombre de" autocomplete="off">
                         <div class="carrito-total"><span class="rotulo">Total</span><span class="monto" id="carritoTotal">$0</span></div>
@@ -105,13 +107,15 @@
                                     <div class="servicio-sel">
                             <button type="button" class="servicio-btn activo" data-servicio="llevar"><i class="bi bi-bag-check"></i>Llevar</button>
                             <button type="button" class="servicio-btn" data-servicio="local"><i class="bi bi-shop"></i>Local</button>
-                            <button type="button" class="servicio-btn" data-servicio="pedido"><i class="bi bi-telephone"></i>Pedido</button>
+                            <% if (modPedidos) { %><button type="button" class="servicio-btn" data-servicio="pedido"><i class="bi bi-telephone"></i>Pedido</button><% } %>
                         </div>
                                     <div class="metodos">
                 <% METODOS.forEach((m, i) => { %>
                     <button type="button" class="metodo-btn<%= i === 0 ? ' activo' : '' %>" data-metodo="<%= m.id %>"><i class="bi <%= m.icono %>"></i><%= m.nombre %></button>
                 <% }) %>
+                <% if (METODOS.length > 1) { %><button type="button" class="metodo-btn" data-metodo="mixto"><i class="bi bi-intersect"></i>Mixto</button><% } %>
             </div>
+            <div class="mixto-panel" hidden></div>
             <div class="vuelto" hidden><div class="vuelto-fila"><span class="vuelto-chips d-flex gap-1"></span><input type="number" min="0" step="any" inputmode="decimal" class="paga-con" placeholder="Paga con" aria-label="¿Con cuánto paga?"></div><div class="vuelto-res" hidden><span></span><strong></strong></div></div>
                         <input type="text" class="a-nombre-caja" maxlength="60" placeholder="A nombre de… (opcional)" aria-label="A nombre de" autocomplete="off">
                         <div class="carrito-total"><span class="rotulo">Total</span><span class="monto" id="carritoTotalMovil">$0</span></div>
@@ -172,6 +176,7 @@
     <script src="<%= v('/js/caja-turno.js') %>"></script>
     <script src="<%= v('/js/ultimas-ventas.js') %>"></script>
     <script src="<%= v('/js/pedido-datos.js') %>"></script>
+    <script src="<%= v('/js/pago-mixto.js') %>"></script>
     <script src="<%= v('/js/venta-catalogo.js') %>"></script>
 </body>
 </html>

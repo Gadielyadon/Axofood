@@ -4,12 +4,14 @@ const db = require('../db');
 const config = require('../lib/config');
 const pedidos = require('../lib/pedidos');
 const porCambios = require('../middleware/porCambios');
-const { requireRole } = require('../middleware/auth');
+const { requirePermiso } = require('../middleware/auth');
+const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, esFecha } = require('../lib/http');
 
 const router = Router();
-const verCocina = requireRole('cocinero', 'mesero', 'cajero', 'administrador');
-const operar = requireRole('cocinero', 'administrador');   // rechazar un ítem
+const verCocina = (req, res, next) => next();   // ya pasó por el inicio de sesión: Mesas y Caja también consultan la cocina
+// Rechazar un ítem: quien cocina (ver puedeCocinar más abajo)
+const operar = (req, res, next) => (puedeCocinar(req.session.user) ? next() : next(new HttpError(403, 'No tenés permiso para esto')));
 
 const SELECT_ITEMS = `
     SELECT i.*, p.mesa_id, p.numero_dia, p.numero_local, p.servicio, p.canal, p.entrega, p.contacto, p.hora_prometida, p.mesero_nombre, m.numero AS mesa_numero, pr.nombre AS producto_nombre
@@ -62,7 +64,7 @@ const opcionesCocina = () => {
     };
 };
 
-router.get('/', verCocina, (req, res) => res.render('cocina', { items: cola(), cfg: opcionesCocina() }));
+router.get('/', requirePermiso('cocina'), (req, res) => res.render('cocina', { items: cola(), cfg: opcionesCocina() }));
 router.get('/cola', verCocina, porCambios, (req, res) => res.json(cola()));
 router.get('/entregados', verCocina, (req, res) => historial(req, res, 'servido', 'servido_at'));
 router.get('/rechazados', verCocina, (req, res) => historial(req, res, 'rechazado', 'rechazado_at'));
@@ -77,9 +79,9 @@ const ACTUALIZA = {
     servido: `estado = 'servido', servido_at = ahora()`,
 };
 // Cocinar (empezar, marcar listo, corregir): cocinero y administrador; el cajero o mesero solo si "la cocina no usa la pantalla".
-const puedeCocinar = (rol) => rol === 'administrador' || rol === 'cocinero' || (!!config.get().cocina_sin_pantalla && (rol === 'mesero' || rol === 'cajero'));
+const puedeCocinar = (u) => u.rol === 'administrador' || (permisos.puede(u, 'cocina') && (u.rol === 'cocinero' || !!config.get().cocina_sin_pantalla));
 // Entregar al cliente o a la mesa
-const puedeEntregar = (rol) => ['administrador', 'mesero', 'cajero'].includes(rol);
+const puedeEntregar = (u) => permisos.puede(u, 'caja', 'mesas');
 
 router.put('/pedido/:pedidoId(\\d+)/mover', verCocina, (req, res) => {
     const id = entero(req.params.pedidoId);
@@ -90,8 +92,8 @@ router.put('/pedido/:pedidoId(\\d+)/mover', verCocina, (req, res) => {
     const permitido = destino === 'servido' ? desde.every((d) => d === 'listo') : desde.every((d) => TRANSICIONES[d]?.includes(destino));
     if (!permitido) throw new HttpError(400, 'Ese movimiento no está permitido');
 
-    const rol = req.session.user.rol;
-    if (!(destino === 'servido' ? puedeEntregar(rol) : puedeCocinar(rol))) throw new HttpError(403, 'No tenés permiso para mover pedidos');
+    const u = req.session.user;
+    if (!(destino === 'servido' ? puedeEntregar(u) : puedeCocinar(u))) throw new HttpError(403, 'No tenés permiso para mover pedidos');
 
     if (destino === 'servido') pedidos.controlarEntregaDesdeCocina(id);
     const r = db.run(`UPDATE pedido_items SET ${ACTUALIZA[destino]} WHERE pedido_id = ? AND estado IN (${db.marcas(desde)})`, id, ...desde);

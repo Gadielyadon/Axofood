@@ -95,10 +95,11 @@
         <img src="<%= config.qr_src %>" alt="QR de pago" class="t-qr">
     <% } %>
 
-    <% if (mostrador && numeroTexto && !_e && !_mesa && !_pre) { %>
+    <% if (mostrador && numeroTexto && !_e && !_mesa && !_pre && config.avisos_activos !== false) { %>
         <div class="t-aviso">Retirá tu pedido cuando aparezca tu número <strong><%= numeroTexto %></strong> en la pantalla.</div>
     <% } %>
 
     <hr class="t-linea">
+    <% if (_pre && typeof claveCarta !== 'undefined' && claveCarta) { %><div class="t-centro t-chico">¿Algo más? Pedilo desde la carta con la<br>clave de mesa <b style="font-size:1.4em;letter-spacing:2px"><%= claveCarta %></b></div><% } %>
     <div class="t-centro t-chico"><%= _pre ? 'Este ticket no es comprobante de pago' : (config.pie_pagina || '¡Gracias por su compra!') %></div>
 </section>

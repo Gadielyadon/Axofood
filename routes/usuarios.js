@@ -4,20 +4,24 @@ const db = require('../db');
 const { revocarSesiones } = require('../lib/sesiones');
 const { registrar } = require('../lib/registro');
 const { Router, HttpError, entero, texto, esUnico } = require('../lib/http');
-const config = require('../lib/config');
-const { MIN_PASSWORD, ROLES, ROLES_POR_MODO } = require('../lib/reglas');
+const { MIN_PASSWORD, ROLES } = require('../lib/reglas');
+const permisos = require('../lib/permisos');
 
 const router = Router();
-const COLUMNAS = 'id, usuario, nombre, rol, activo, last_login, created_at';
+const COLUMNAS = 'id, usuario, nombre, rol, activo, last_login, created_at, permisos';
 
-const listar = () => db.all(`SELECT ${COLUMNAS} FROM usuarios ORDER BY created_at DESC, id DESC`);
+// Cada usuario con la lista de secciones tildadas (o las de su rol, si nunca se tocaron)
+const listar = () => db.all(`SELECT ${COLUMNAS} FROM usuarios ORDER BY created_at DESC, id DESC`)
+    .map((u) => ({ ...u, permisos: u.rol === 'administrador' ? permisos.CLAVES : (permisos.leer(u.permisos) || permisos.POR_ROL[u.rol] || []) }));
 
 function datos(body) {
     const usuario = texto(body.usuario, 'usuario', { max: 50, requerido: true });
     if (usuario.length < 3) throw new HttpError(400, 'El usuario debe tener al menos 3 caracteres');
     const rol = String(body.rol || '').trim().toLowerCase();
     if (!ROLES.includes(rol)) throw new HttpError(400, 'rol inválido');
-    return { usuario, nombre: texto(body.nombre, 'nombre', { max: 100 }), rol, activo: Number(body.activo ?? 1) ? 1 : 0 };
+    // Secciones tildadas. Si no vienen, quedan las del rol. El administrador no lleva lista: puede todo.
+    const lista = rol === 'administrador' || !Array.isArray(body.permisos) ? null : permisos.guardable(body.permisos);
+    return { usuario, nombre: texto(body.nombre, 'nombre', { max: 100 }), rol, activo: Number(body.activo ?? 1) ? 1 : 0, permisos: lista };
 }
 
 function passwordValida(valor) {
@@ -30,9 +34,7 @@ const adminsActivosSalvo = (id) => db.get(`SELECT COUNT(*) AS n FROM usuarios WH
 
 // En el alta se ofrecen los roles del modo de trabajo; si hay usuarios con otro rol, se conserva ese rol en la lista.
 router.get('/', (req, res) => {
-    const usuarios = listar();
-    const roles = [...new Set([...ROLES_POR_MODO[config.get().modo_trabajo], ...usuarios.map((u) => u.rol)])];
-    res.render('usuarios', { usuarios, roles });
+    res.render('usuarios', { usuarios: listar(), roles: ROLES, rotulos: permisos.ROTULO_ROL, secciones: permisos.SECCIONES, porRol: permisos.POR_ROL, apagadas: [...permisos.apagadas()] });
 });
 router.get('/listar', (req, res) => res.json(listar()));
 
@@ -40,7 +42,7 @@ router.post('/', async (req, res) => {
     const d = datos(req.body);
     const hash = await bcrypt.hash(passwordValida(req.body.password), 10);
     try {
-        const r = db.run('INSERT INTO usuarios (usuario, nombre, password_hash, rol, activo) VALUES (?, ?, ?, ?, ?)', d.usuario, d.nombre, hash, d.rol, d.activo);
+        const r = db.run('INSERT INTO usuarios (usuario, nombre, password_hash, rol, activo, permisos) VALUES (?, ?, ?, ?, ?, ?)', d.usuario, d.nombre, hash, d.rol, d.activo, d.permisos);
         registrar(req, 'usuario_creado', `${d.usuario} (${d.rol})`, 'usuario', r.lastInsertRowid);
         res.status(201).json({ id: r.lastInsertRowid });
     } catch (e) {
@@ -52,7 +54,7 @@ router.post('/', async (req, res) => {
 router.put('/:id(\\d+)', (req, res) => {
     const id = entero(req.params.id);
     const d = datos(req.body);
-    const antes = db.get('SELECT usuario, rol, activo FROM usuarios WHERE id = ?', id);
+    const antes = db.get('SELECT usuario, rol, activo, permisos FROM usuarios WHERE id = ?', id);
     try {
         db.tx(() => {
             const actual = db.get('SELECT rol, activo FROM usuarios WHERE id = ?', id);
@@ -61,7 +63,7 @@ router.put('/:id(\\d+)', (req, res) => {
             if (eraAdmin && !(d.rol === 'administrador' && d.activo === 1) && adminsActivosSalvo(id) === 0) {
                 throw new HttpError(400, 'Debe existir al menos un administrador activo');
             }
-            db.run('UPDATE usuarios SET usuario = ?, nombre = ?, rol = ?, activo = ? WHERE id = ?', d.usuario, d.nombre, d.rol, d.activo, id);
+            db.run('UPDATE usuarios SET usuario = ?, nombre = ?, rol = ?, activo = ?, permisos = ? WHERE id = ?', d.usuario, d.nombre, d.rol, d.activo, d.permisos, id);
         });
     } catch (e) {
         if (esUnico(e)) throw new HttpError(409, 'Ese usuario ya existe');
@@ -72,6 +74,7 @@ router.put('/:id(\\d+)', (req, res) => {
     if (antes.rol !== d.rol) cambios.push(`rol ${antes.rol} → ${d.rol}`);
     if (antes.activo !== d.activo) cambios.push(d.activo ? 'activado' : 'desactivado');
     if (antes.usuario !== d.usuario) cambios.push(`nombre de usuario ${antes.usuario} → ${d.usuario}`);
+    if ((antes.permisos || null) !== d.permisos) cambios.push('secciones');
     registrar(req, 'usuario_modificado', `${d.usuario}${cambios.length ? `: ${cambios.join(', ')}` : ''}`, 'usuario', id);
     res.json({ message: 'Usuario actualizado' });
 });

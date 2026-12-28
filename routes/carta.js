@@ -6,7 +6,8 @@ const config = require('../lib/config');
 const { datosCarta } = require('../lib/carta');
 const { enviarImagen, imagenProducto } = require('../lib/imagenes');
 const { urlBase } = require('../lib/red');
-const { Router, HttpError } = require('../lib/http');
+const cartaPedidos = require('../lib/carta-pedidos');
+const { Router, HttpError, entero } = require('../lib/http');
 
 const router = Router();
 
@@ -17,12 +18,29 @@ function renderCarta(req, res, mesaId) {
         mesa: mesaId ? db.get('SELECT id, numero, descripcion FROM mesas WHERE id = ?', mesaId) || null : null,
         imgBase: '/carta/producto',
         vistaPrevia: false,
+        pedidos: !!config.get().carta_pedidos,
     });
 }
 
 router.get('/', (req, res) => renderCarta(req, res, null));
 router.get('/mesa/:mesaId(\\d+)', (req, res) => renderCarta(req, res, Number(req.params.mesaId)));
 router.get('/producto/:id(\\d+)/imagen', (req, res, next) => (config.get().carta_activa ? imagenProducto(db)(req, res) : next(new HttpError(404, 'No encontrado'))));
+
+// ---- Pedir desde la carta. Sin login: se cuida con la clave de mesa, el límite por celular y el OK del cajero.
+const intentos = new Map();   // ip → marcas de tiempo de los últimos envíos
+function limite(req) {
+    const ahora = Date.now(), ip = req.ip || 'x';
+    const lista = (intentos.get(ip) || []).filter((t) => ahora - t < 10 * 60 * 1000);
+    if (lista.length >= 12) throw new HttpError(429, 'Mandaste muchos pedidos seguidos. Esperá un ratito o pedíselo al mozo.');
+    lista.push(ahora);
+    intentos.set(ip, lista);
+    if (intentos.size > 5000) intentos.clear();
+}
+router.post('/pedido', (req, res) => {
+    limite(req);
+    res.status(201).json(cartaPedidos.crear(req.body));
+});
+router.get('/pedido/:id(\\d+)', (req, res) => res.json(cartaPedidos.estado(entero(req.params.id), req.query.clave)));
 
 // Logo de la carta (si no hay uno específico, usa el logo del negocio)
 router.get('/logo', (req, res) => {

@@ -24,12 +24,28 @@ document.addEventListener('DOMContentLoaded', function () {
     return data;
   }
 
+  // Roles y secciones (lib/permisos.js): el rol tilda sus secciones; después se tilda o destilda a mano
+  const U = window.__USUARIOS__;
+  let porId = new Map(U.usuarios.map((u) => [String(u.id), u]));
+  const cajas = () => Array.from(document.querySelectorAll('.permisos-lista input'));
+  const nombresDe = (lista) => cajas().filter((c) => lista.includes(c.value)).map((c) => c.closest('label').querySelector('b').textContent).join(', ');
+  const AYUDA = { administrador: 'Puede todo, incluidos Usuarios y Configuración.', cajero: 'Atiende la caja. Podés sumarle o sacarle secciones.', mesero: 'Atiende las mesas. Podés sumarle o sacarle secciones.', cocinero: 'Usa la pantalla de cocina.' };
+  function rolElegido() { const r = document.querySelector('input[name="usuarioRol"]:checked'); return r ? r.value : 'cajero'; }
+  function marcarRol(rol, tildar) {
+    const r = document.querySelector(`input[name="usuarioRol"][value="${rol}"]`); if (r) r.checked = true;
+    qs('rolAyuda').textContent = AYUDA[rol] || '';
+    qs('wrapPermisos').hidden = rol === 'administrador';
+    if (tildar) cajas().forEach((c) => { c.checked = (U.porRol[rol] || []).includes(c.value); });
+  }
+  document.getElementById('usuarioRoles').addEventListener('change', () => marcarRol(rolElegido(), true));
+
   async function recargarTabla() {
     const tbody = qs('tbodyUsuarios');
     if (!tbody) return;
     tbody.innerHTML = `<tr><td colspan="6" class="text-muted small">Cargando...</td></tr>`;
     try {
       const list = await fetchJson('/api/usuarios/listar');
+      porId = new Map(list.map((u) => [String(u.id), u]));
       tbody.innerHTML = '';
       list.forEach(u => {
         const tr = document.createElement('tr');
@@ -37,7 +53,7 @@ document.addEventListener('DOMContentLoaded', function () {
         tr.innerHTML = `
           <td class="mono">${escapeHtml(u.usuario)}</td>
           <td>${escapeHtml(u.nombre || '')}</td>
-          <td>${escapeHtml(u.rol.charAt(0).toUpperCase() + u.rol.slice(1))}</td>
+          <td><b>${escapeHtml(U.rotulos[u.rol] || u.rol)}</b><div class="small text-muted">${u.rol === 'administrador' ? 'Todo' : escapeHtml(nombresDe(u.permisos)) || 'Nada tildado'}</div></td>
           <td>${Number(u.activo) === 1 ? '<span class="badge text-bg-success">Activo</span>' : '<span class="badge text-bg-secondary">Inactivo</span>'}</td>
           <td class="small text-muted">${u.last_login ? new Date(u.last_login).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : '-'}</td>
           <td class="text-end">
@@ -61,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function () {
     qs('usuarioId').value = '';
     qs('usuarioUsuario').value = '';
     qs('usuarioNombre').value = '';
-    qs('usuarioRol').value = 'mesero';
+    marcarRol('cajero', true);
     qs('usuarioActivo').checked = true;
     qs('usuarioPassword').value = '';
     showError('usuarioError', '');
@@ -70,19 +86,15 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function abrirEditarDesdeFila(tr) {
-    const id = tr.getAttribute('data-id');
-    const tds = tr.querySelectorAll('td');
-    const usuario = tds[0]?.textContent?.trim() || '';
-    const nombre = tds[1]?.textContent?.trim() || '';
-    const rol = tr.querySelector('td:nth-child(3) .badge')?.textContent?.trim() || 'mesero';
-    const activo = (tr.querySelector('td:nth-child(4) .badge')?.textContent || '').toLowerCase().includes('activo');
-
+    const u = porId.get(tr.getAttribute('data-id'));
+    if (!u) return;
     qs('usuarioModalTitle').textContent = 'Editar usuario';
-    qs('usuarioId').value = id;
-    qs('usuarioUsuario').value = usuario;
-    qs('usuarioNombre').value = nombre;
-    qs('usuarioRol').value = rol;
-    qs('usuarioActivo').checked = !!activo;
+    qs('usuarioId').value = u.id;
+    qs('usuarioUsuario').value = u.usuario;
+    qs('usuarioNombre').value = u.nombre || '';
+    marcarRol(u.rol, false);
+    cajas().forEach((c) => { c.checked = (u.permisos || []).includes(c.value); });
+    qs('usuarioActivo').checked = Number(u.activo) === 1;
     qs('usuarioPassword').value = ''; // opcional
     showError('usuarioError', '');
     usuarioModal?.show();
@@ -95,7 +107,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const body = {
       usuario: qs('usuarioUsuario').value.trim(),
       nombre: qs('usuarioNombre').value.trim(),
-      rol: qs('usuarioRol').value,
+      rol: rolElegido(),
+      permisos: cajas().filter((c) => c.checked).map((c) => c.value),
       activo: qs('usuarioActivo').checked ? 1 : 0
     };
     const password = qs('usuarioPassword').value;
@@ -103,6 +116,7 @@ document.addEventListener('DOMContentLoaded', function () {
     try {
       if (!body.usuario) throw new Error('Usuario requerido');
       if (!body.rol) throw new Error('Rol requerido');
+      if (body.rol !== 'administrador' && !body.permisos.length) throw new Error('Tildá al menos una sección');
 
       if (!id) {
         if (!password) throw new Error('Contraseña requerida');

@@ -2,7 +2,8 @@
 const ExcelJS = require('exceljs');
 const multer = require('multer');
 const db = require('../db');
-const { requireRole } = require('../middleware/auth');
+const { requirePermiso } = require('../middleware/auth');
+const permisos = require('../lib/permisos');
 const { registrar } = require('../lib/registro');
 const { subidor, tipoImagen, imagenProducto } = require('../lib/imagenes');
 const { Router, HttpError, entero, texto, esUnico, esReferenciado } = require('../lib/http');
@@ -10,7 +11,7 @@ const { Router, HttpError, entero, texto, esUnico, esReferenciado } = require('.
 // Se monta para meseros y administradores: todos pueden CONSULTAR (buscar, ver opciones),
 // pero crear, modificar, borrar e importar es solo del administrador.
 const router = Router();
-const admin = requireRole('administrador');
+const admin = requirePermiso('productos');   // crear, cambiar precios, importar
 const subirFoto = subidor(5).single('imagen');
 const subirExcel = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }).single('archivo');
 const MAX_FILAS_IMPORTACION = 5000;
@@ -56,7 +57,7 @@ router.get('/buscar', (req, res) => {
 router.get('/:id(\\d+)', (req, res) => {
     const p = db.get('SELECT id, codigo, nombre, costo, precio_unidad, categoria, descripcion, en_carta, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE id = ?', entero(req.params.id));
     if (!p) throw new HttpError(404, 'Producto no encontrado');
-    if (req.session?.user?.rol !== 'administrador') delete p.costo;   // el costo es solo del administrador
+    if (!permisos.puede(req.session?.user, 'productos')) delete p.costo;   // el costo es solo del administrador
     res.json({ ...p, tiene_imagen: !!p.tiene_imagen });
 });
 

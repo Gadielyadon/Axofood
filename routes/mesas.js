@@ -13,6 +13,8 @@ const medios = require('../lib/medios');
 const { urlBase } = require('../lib/red');
 const { subidor, tipoImagen, enviarImagen } = require('../lib/imagenes');
 const cajas = require('../lib/cajas');
+const cartaPedidos = require('../lib/carta-pedidos');
+const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, numeroPositivo, texto, redondear, esUnico } = require('../lib/http');
 
 // Mesas y pedidos. Se monta en /mesas y /api/mesas (meseros y administradores).
@@ -23,7 +25,7 @@ const admin = requireRole('administrador');
 // El cajero trabaja con la venta en caja, sus tickets y la entrega al cliente.
 // Si el local también atiende mesas (Configuración → Forma de trabajo), además carga y cobra las mesas.
 const RUTAS_CAJERO = /^\/(venta-rapida|pedidos\/\d+\/tickets|items\/\d+\/estado)$/;
-router.use((req, res, next) => (req.session.user.rol === 'cajero' && !config.get().usa_mesas && !RUTAS_CAJERO.test(req.path) ? next(new HttpError(403, 'No autorizado')) : next()));
+router.use((req, res, next) => (!permisos.puede(req.session.user, 'mesas') && !RUTAS_CAJERO.test(req.path) ? next(new HttpError(403, 'No tenés permiso para Mesas')) : next()));
 
 const PEDIDO_ACTIVO = `p.estado NOT IN ('cerrado','cancelado','rechazado') AND p.canal IS NULL`;   // los de teléfono / WhatsApp van por Pedidos
 const ITEM_ACTIVO = `i.estado <> 'rechazado'`;
@@ -35,9 +37,12 @@ const SQL_MESAS = `
     SELECT m.id, m.numero, m.descripcion, m.sistema, m.pos_x, m.pos_y, m.forma, m.ancho, m.alto, m.zona_id, z.nombre AS zona,
            COALESCE(a.pedidos, 0) AS pedidos_abiertos,
            COALESCE(a.items, 0)   AS items_activos,
-           a.pedido_id, a.nombre, a.total, a.desde, COALESCE(pg.pagado, 0) AS pagado,
+           COALESCE(a.pedido_id, ab.pid) AS pedido_id, COALESCE(NULLIF(pa.nombre, ''), a.nombre) AS nombre, COALESCE(a.total, 0) AS total,
+           COALESCE(a.desde, pa.created_at) AS desde, COALESCE(pg.pagado, 0) AS pagado, pa.clave_carta AS clave,
+           (SELECT COUNT(*) FROM carta_pedidos c WHERE c.pedido_id = pa.id AND c.estado = 'pendiente') AS carta_esperando,
            CASE WHEN m.estado IN ('reservada','bloqueada') THEN m.estado
-                WHEN COALESCE(a.items, 0) > 0 THEN 'ocupada'
+                WHEN COALESCE(a.items, 0) > 0 OR COALESCE(pa.nombre, '') <> ''
+                     OR EXISTS (SELECT 1 FROM carta_pedidos c WHERE c.pedido_id = pa.id AND c.estado = 'pendiente') THEN 'ocupada'   -- con productos, sentados a nombre de alguien o con un pedido de la carta esperando
                 ELSE 'libre' END AS estado
     FROM mesas m
     LEFT JOIN zonas z ON z.id = m.zona_id
@@ -48,7 +53,9 @@ const SQL_MESAS = `
         WHERE ${PEDIDO_ACTIVO} AND ${ITEM_ACTIVO}
         GROUP BY p.mesa_id
     ) a ON a.mesa_id = m.id
-    LEFT JOIN (SELECT pedido_id, ROUND(SUM(monto), 2) AS pagado FROM pagos_mesa GROUP BY pedido_id) pg ON pg.pedido_id = a.pedido_id
+    LEFT JOIN (SELECT p.mesa_id, MAX(p.id) AS pid FROM pedidos p WHERE ${PEDIDO_ACTIVO} GROUP BY p.mesa_id) ab ON ab.mesa_id = m.id
+    LEFT JOIN pedidos pa ON pa.id = ab.pid
+    LEFT JOIN (SELECT pedido_id, ROUND(SUM(monto), 2) AS pagado FROM pagos_mesa GROUP BY pedido_id) pg ON pg.pedido_id = COALESCE(a.pedido_id, ab.pid)
     WHERE m.archivada = 0
     ORDER BY m.sistema DESC, CASE WHEN m.numero GLOB '[0-9]*' THEN 0 ELSE 1 END, CAST(m.numero AS INTEGER), m.numero`;
 const SQL_ZONAS = 'SELECT id, nombre, orden, foto_rev, (foto IS NOT NULL) AS tiene_foto FROM zonas ORDER BY orden, nombre COLLATE NOCASE';
@@ -69,8 +76,9 @@ const listaIds = (arr) => (Array.isArray(arr) ? arr : String(arr || '').split(',
     .map(Number).filter((n) => Number.isInteger(n) && n > 0);
 
 // ---------------------------------------------------------------- Mesas
-router.get('/', (req, res) => res.render('mesas', { mesas: db.all(SQL_MESAS), zonas: db.all(SQL_ZONAS), conLlevar: config.get().modo_trabajo !== 'mostrador', paraLlevarId: db.paraLlevarId }));
-router.get('/listar', porCambios, (req, res) => res.json(db.all(SQL_MESAS)));
+router.get('/', (req, res) => res.render('mesas', { mesas: listaMesas(), zonas: db.all(SQL_ZONAS), llevar: listaLlevar(), cartaPedidos: config.get().carta_pedidos ? cartaPedidos.pendientes() : [], conCarta: !!config.get().carta_pedidos, envioCosto: Number(config.get().envio_costo) || 0 }));
+const listaMesas = () => { cartaPedidos.asegurarClaves(); return db.all(SQL_MESAS); };   // toda mesa ocupada tiene su clave para pedir desde la carta
+router.get('/listar', (req, res, next) => { cartaPedidos.asegurarClaves(); next(); }, porCambios, (req, res) => res.json(db.all(SQL_MESAS)));   // las claves antes del 304: si no, cada consulta parecería un cambio
 
 // Tocar una mesa: abre su cuenta (o la crea vacía) y va a la pantalla de la mesa
 router.get('/mesa/:mesaId(\\d+)', (req, res) => {
@@ -78,8 +86,11 @@ router.get('/mesa/:mesaId(\\d+)', (req, res) => {
     const pedidoId = db.tx(() => {
         const m = db.get('SELECT id FROM mesas WHERE id = ? AND archivada = 0', id);
         if (!m) throw new HttpError(404, 'Mesa no encontrada');
-        const p = db.get(`SELECT p.id FROM pedidos p WHERE p.mesa_id = ? AND ${PEDIDO_ACTIVO} ORDER BY p.id DESC LIMIT 1`, id);
-        return p ? p.id : db.run('INSERT INTO pedidos (mesa_id, mesero_nombre) VALUES (?, ?)', id, nombreUsuario(req)).lastInsertRowid;
+        const p = db.get(`SELECT p.id, p.nombre FROM pedidos p WHERE p.mesa_id = ? AND ${PEDIDO_ACTIVO} ORDER BY p.id DESC LIMIT 1`, id);
+        // "¿A nombre de quién?" al sentarse (Yadón): sale en la tarjeta de la mesa, la comanda y el ticket. Al cobrar, la mesa vuelve a ser solo el número.
+        const nombre = texto(req.query.nombre, 'El nombre', { max: 60 }) || null;
+        if (p) { if (nombre && !p.nombre) db.run('UPDATE pedidos SET nombre = ? WHERE id = ?', nombre, p.id); return p.id; }
+        return db.run('INSERT INTO pedidos (mesa_id, mesero_nombre, nombre) VALUES (?, ?, ?)', id, nombreUsuario(req), nombre).lastInsertRowid;
     });
     res.redirect(`/mesas/cuenta/${pedidoId}`);
 });
@@ -87,12 +98,16 @@ router.get('/mesa/:mesaId(\\d+)', (req, res) => {
 // Pantalla de una mesa: los productos a la izquierda y la cuenta a la derecha (como la Caja)
 router.get('/cuenta/:pedidoId(\\d+)', (req, res) => {
     const id = entero(req.params.pedidoId);
-    const p = db.get('SELECT p.id, p.estado, p.mesa_id, m.numero, m.sistema, z.nombre AS zona FROM pedidos p JOIN mesas m ON m.id = p.mesa_id LEFT JOIN zonas z ON z.id = m.zona_id WHERE p.id = ?', id);
+    const p = db.get(`SELECT p.id, p.estado, p.mesa_id, p.canal, p.entrega, p.contacto, p.contacto_tel, p.direccion, p.costo_envio, p.numero_dia, p.numero_local,
+                             m.numero, m.sistema, z.nombre AS zona FROM pedidos p JOIN mesas m ON m.id = p.mesa_id LEFT JOIN zonas z ON z.id = m.zona_id WHERE p.id = ?`, id);
     if (!p) throw new HttpError(404, 'Pedido no encontrado');
     if (p.estado !== 'abierto') return res.redirect('/mesas');
     const c = config.get();
     res.render('mesa', {
-        pedidoId: id, mesa: { id: p.mesa_id, nombre: p.sistema ? 'Para llevar' : tickets.nombreMesa(p.numero), zona: p.zona },
+        pedidoId: id,
+        mesa: p.canal ? { id: p.mesa_id, nombre: `Pedido ${tickets.formatoNumero(p)}`, zona: p.entrega === 'envio' ? 'Envío' : 'Retira' }
+            : { id: p.mesa_id, nombre: p.sistema ? 'Para llevar' : tickets.nombreMesa(p.numero), zona: p.zona },
+        llevar: p.canal ? { entrega: p.entrega, contacto: p.contacto, telefono: p.contacto_tel, direccion: p.direccion, costo_envio: p.costo_envio || 0 } : null,
         productos: db.all(`SELECT id, nombre, precio_unidad, categoria, descripcion, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = 'producto' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE`),
         opciones: opcionesPorProducto(), medios: medios.activos(),
         ajustes: { directo: !!c.cocina_auto_listo_comanda, comanda: true, ticketCliente: !!c.ticket_cliente },
@@ -173,6 +188,25 @@ router.post('/crear', admin, (req, res) => {
     }
 });
 
+// Crear varias de una: "desde 1 hasta 10". Las que ya existen se saltean (no se repiten números).
+router.post('/crear-varias', admin, (req, res) => {
+    const desde = entero(req.body.desde, 'Desde'), hasta = entero(req.body.hasta, 'Hasta');
+    if (hasta < desde) throw new HttpError(400, '"Hasta" tiene que ser mayor o igual que "Desde"');
+    if (hasta - desde >= 200) throw new HttpError(400, 'Se pueden crear hasta 200 mesas por vez');
+    const out = db.tx(() => {
+        const zona = zonaDe(req.body);
+        const creadas = [], salteadas = [];
+        for (let n = desde; n <= hasta; n++) {
+            if (db.get('SELECT 1 AS x FROM mesas WHERE numero = ? AND archivada = 0', String(n))) { salteadas.push(n); continue; }
+            db.run('INSERT INTO mesas (numero, zona_id) VALUES (?, ?)', String(n), zona);
+            creadas.push(n);
+        }
+        return { creadas, salteadas };
+    });
+    if (out.creadas.length) registrar(req, 'mesa_creada', `Mesas ${desde} a ${hasta} (${out.creadas.length} nuevas)`, 'mesa', null);
+    res.status(201).json(out);
+});
+
 router.put('/:mesaId(\\d+)', admin, (req, res) => {
     const id = entero(req.params.mesaId);
     const numero = texto(req.body.numero, 'El nombre de la mesa', { max: 30, requerido: true });
@@ -240,6 +274,70 @@ router.put('/:mesaId(\\d+)/liberar', (req, res) => {
         db.run(`UPDATE mesas SET estado = 'libre' WHERE id = ?`, id);
     });
     res.json({ message: 'Mesa liberada' });
+});
+
+// ---------------------------------------------------------------- Pedidos para llevar desde Mesas (motito / bolsita)
+// Son pedidos comunes (los mismos de la pantalla Pedidos): se ven en Mesas mientras falta cobrarlos.
+const SQL_LLEVAR = `
+    SELECT p.id, p.numero_dia, p.numero_local, p.entrega, p.contacto, p.nombre, p.direccion, p.costo_envio, p.created_at, p.canal, p.salio_at,
+           COALESCE((SELECT SUM(i.subtotal) FROM pedido_items i WHERE i.pedido_id = p.id AND i.estado <> 'rechazado'), 0) AS subtotal,
+           (SELECT COUNT(*) FROM pedido_items i WHERE i.pedido_id = p.id AND i.estado IN ('enviado','preparando')) AS en_cocina,
+           (SELECT COUNT(*) FROM pedido_items i WHERE i.pedido_id = p.id AND i.estado = 'listo') AS listos,
+           (SELECT COUNT(*) FROM pedido_items i WHERE i.pedido_id = p.id AND i.estado = 'pendiente') AS sin_pedir,
+           COALESCE((SELECT SUM(monto) FROM pagos_mesa WHERE pedido_id = p.id), 0) AS pagado
+    FROM pedidos p
+    WHERE p.canal IS NOT NULL AND p.estado = 'abierto' AND NOT EXISTS (SELECT 1 FROM ventas_validas f WHERE f.pedido_id = p.id)
+    ORDER BY p.id`;
+const listaLlevar = () => db.all(SQL_LLEVAR).map((p) => ({ ...p, numero: tickets.formatoNumero(p), total: redondear(p.subtotal + (p.costo_envio || 0)) }));
+
+function datosLlevar(b) {
+    const entrega = b.entrega === 'retiro' ? 'retiro' : 'envio';
+    const costo = entrega === 'envio' && b.costo_envio !== '' && b.costo_envio != null ? Number(b.costo_envio) : 0;
+    if (!(costo >= 0 && costo <= 1e7)) throw new HttpError(400, 'El costo de envío es inválido');
+    const contacto = texto(b.nombre, 'El nombre', { max: 60 });
+    return { entrega, contacto, nombre: contacto, contacto_tel: texto(b.telefono, 'El teléfono', { max: 40 }), direccion: entrega === 'envio' ? texto(b.direccion, 'La dirección', { max: 200 }) : null, costo_envio: redondear(costo) };
+}
+router.get('/llevar', (req, res) => res.json(listaLlevar()));
+
+// ---------------------------------------------------------------- Pedidos que llegan desde la carta (QR)
+router.get('/carta', porCambios, (req, res) => res.json(cartaPedidos.pendientes()));   // lo consultan todas las pantallas cada pocos segundos: 304 si no cambió nada
+router.post('/carta/:id(\\d+)/aceptar', (req, res) => {
+    const out = cartaPedidos.aceptar(entero(req.params.id), nombreUsuario(req));
+    registrar(req, 'carta_pedido_aceptado', `Pedido de la carta ${req.params.id} aceptado`, 'pedido', out.pedido_id);
+    res.json(out);
+});
+router.post('/carta/:id(\\d+)/rechazar', (req, res) => {
+    const out = cartaPedidos.rechazar(entero(req.params.id), nombreUsuario(req), req.body.motivo);
+    registrar(req, 'carta_pedido_rechazado', `Pedido de la carta ${req.params.id} rechazado`, 'pedido', null);
+    res.json(out);
+});
+router.post('/llevar', (req, res) => {
+    const d = datosLlevar(req.body);
+    const id = db.tx(() => db.run(
+        `INSERT INTO pedidos (mesa_id, mesero_nombre, estado, numero_dia, servicio, canal, entrega, contacto, nombre, contacto_tel, direccion, costo_envio, medio_previsto)
+         VALUES (?, ?, 'abierto', ?, 'llevar', 'mostrador', ?, ?, ?, ?, ?, ?, 'efectivo')`,
+        db.paraLlevarId, nombreUsuario(req), db.siguienteNumeroDia(), d.entrega, d.contacto || 'Pedido', d.nombre, d.contacto_tel, d.direccion, d.costo_envio).lastInsertRowid);
+    res.status(201).json({ id });
+});
+router.put('/llevar/:pedidoId(\\d+)', (req, res) => {
+    const d = datosLlevar(req.body);
+    const r = db.run(`UPDATE pedidos SET entrega = ?, contacto = ?, nombre = ?, contacto_tel = ?, direccion = ?, costo_envio = ? WHERE id = ? AND canal IS NOT NULL AND estado = 'abierto'`,
+        d.entrega, d.contacto || 'Pedido', d.nombre, d.contacto_tel, d.direccion, d.costo_envio, entero(req.params.pedidoId));
+    if (!r.changes) throw new HttpError(409, 'El pedido ya está cobrado o cancelado');
+    res.json({ ok: true });
+});
+// Cancelar un pedido que no se va a hacer (primero se cancelan sus productos desde la pantalla)
+router.post('/llevar/:pedidoId(\\d+)/cancelar', (req, res) => {
+    const id = entero(req.params.pedidoId);
+    db.tx(() => {
+        const p = db.get(`SELECT id FROM pedidos WHERE id = ? AND canal IS NOT NULL AND estado = 'abierto'`, id);
+        if (!p) throw new HttpError(409, 'El pedido ya está cobrado o cancelado');
+        if (db.get('SELECT 1 AS x FROM pagos_mesa WHERE pedido_id = ?', id)) throw new HttpError(409, 'Ya pagó una parte: quitá los pagos primero');
+        if (db.get(`SELECT 1 AS x FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, id)) throw new HttpError(400, 'Primero cancelá los productos');
+        db.run(`UPDATE pedidos SET estado = 'cancelado' WHERE id = ?`, id);
+    });
+    registrar(req, 'pedido_cancelado', `Pedido ${id} cancelado desde Mesas`, 'pedido', id);
+    res.json({ ok: true });
 });
 
 // ---------------------------------------------------------------- Pedidos
@@ -381,13 +479,16 @@ router.post('/pedidos/:pedidoId(\\d+)/pedir', (req, res) => {
 // "A nombre de" (Familia Ibáñez): se ve en la mesa, la comanda y el ticket
 router.put('/pedidos/:pedidoId(\\d+)/nombre', (req, res) => {
     const id = entero(req.params.pedidoId);
-    if (!db.run(`UPDATE pedidos SET nombre = ? WHERE id = ? AND estado = 'abierto'`, texto(req.body.nombre, 'El nombre', { max: 60 }), id).changes) throw new HttpError(409, 'La cuenta ya está cerrada');
+    const nombre = texto(req.body.nombre, 'El nombre', { max: 60 });
+    if (!db.run(`UPDATE pedidos SET nombre = ? WHERE id = ? AND estado = 'abierto'`, nombre, id).changes) throw new HttpError(409, 'La cuenta ya está cerrada');
+    if (nombre) db.run('UPDATE pedidos SET contacto = ? WHERE id = ? AND canal IS NOT NULL', nombre, id);   // en un pedido, "a nombre de" es el contacto
     res.json({ ok: true });
 });
 
 // Cobro de una mesa, todo junto o por partes. Cada parte queda anotada; cuando se completa el total se hace la venta
 // con todos los pagos, y la mesa queda libre.
-const totalCuenta = (id) => redondear(db.get(`SELECT COALESCE(SUM(subtotal), 0) AS t FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, id).t);
+const totalItems = (id) => redondear(db.get(`SELECT COALESCE(SUM(subtotal), 0) AS t FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, id).t);
+const totalCuenta = (id) => redondear(totalItems(id) + (db.get('SELECT costo_envio FROM pedidos WHERE id = ?', id)?.costo_envio || 0));   // los pedidos con envío suman el envío
 const pagosDe = (id) => db.all('SELECT id, metodo, monto, usuario, created_at FROM pagos_mesa WHERE pedido_id = ? ORDER BY id', id);
 router.post('/pedidos/:pedidoId(\\d+)/pagos', (req, res) => {
     const id = entero(req.params.pedidoId);
@@ -398,7 +499,7 @@ router.post('/pedidos/:pedidoId(\\d+)/pagos', (req, res) => {
         const pedido = pedidoOError(id);
         if (pedido.estado !== 'abierto') throw new HttpError(409, 'Esta cuenta ya fue cobrada');
         const total = totalCuenta(id);
-        if (total <= 0) throw new HttpError(400, 'La cuenta está vacía');
+        if (totalItems(id) <= 0) throw new HttpError(400, 'La cuenta está vacía');
         const antes = pagosDe(id);
         const pagado = redondear(antes.reduce((a, p) => a + p.monto, 0));
         const falta = redondear(total - pagado);
@@ -411,12 +512,18 @@ router.post('/pedidos/:pedidoId(\\d+)/pagos', (req, res) => {
         if (metodo !== 'efectivo' && monto > falta + 0.009) throw new HttpError(400, `Faltan ${falta}: solo el efectivo admite vuelto`);
         const items = db.all(`SELECT producto_id, cantidad, unidad_medida, precio_unitario, subtotal FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, id);
         const venta = crearFactura({
-            pedidoId: id, clienteId: req.body.cliente_id ? entero(req.body.cliente_id, 'cliente_id') : null, items, subtotal: total,
+            pedidoId: id, clienteId: req.body.cliente_id ? entero(req.body.cliente_id, 'cliente_id') : null, items, subtotal: totalItems(id), envio: redondear(total - totalItems(id)),
             pagos: [...antes.map((p) => ({ metodo: p.metodo, monto: p.monto })), { metodo, monto }], rol: req.session.user.rol,
             creadoPor: pedido.mesero_nombre || usuario,
         });
         db.run(`UPDATE pedidos SET estado = 'cerrado', total = ? WHERE id = ?`, venta.total, id);
         db.run('DELETE FROM pagos_mesa WHERE pedido_id = ?', id);
+        // Pedido (envío o retira): si ya no hay nada en la cocina, cobrarlo es darlo por entregado. Si todavía se cocina, sigue en Cocina y en Pedidos.
+        const conCanal = db.get('SELECT canal FROM pedidos WHERE id = ?', id).canal;
+        if (conCanal && !db.get(`SELECT 1 AS x FROM pedido_items WHERE pedido_id = ? AND estado IN ('pendiente','enviado','preparando')`, id)) {
+            db.run(`UPDATE pedido_items SET estado = 'servido', servido_at = ahora() WHERE pedido_id = ? AND estado = 'listo'`, id);
+            db.run('UPDATE pedidos SET entregado_at = ahora() WHERE id = ? AND entregado_at IS NULL', id);
+        }
         return { cerrada: true, factura_id: venta.facturaId, total: venta.total, vuelto: redondear(Math.max(0, monto - falta)) };
     });
     res.status(201).json(out);
@@ -524,7 +631,8 @@ router.get('/pedidos/:pedidoId(\\d+)/tickets', (req, res) => {
     }
     res.render('tickets', {
         config: comun.config, numeroTexto: comun.numeroTexto, auto_print: req.query.auto_print === '1',
-        cliente: conCliente ? { ...comun, esMesa: !base.pedido.mesa_sistema && !base.pedido.canal, precuenta: !base.factura && !base.pedido.canal, pagosParciales: base.factura ? [] : pagosDe(base.pedido.id), factura: base.factura || tickets.sinCobrar(base), entrega: tickets.entregaDe(base.pedido, base.factura), detalles: base.items, pagos: base.pagos, mostrador: c.modo_trabajo === 'mostrador' } : null,
+        cliente: conCliente ? { ...comun, esMesa: !base.pedido.mesa_sistema && !base.pedido.canal, precuenta: !base.factura && !base.pedido.canal,
+            claveCarta: c.carta_pedidos && !base.factura && !base.pedido.canal ? db.get('SELECT clave_carta FROM pedidos WHERE id = ?', base.pedido.id)?.clave_carta : null, pagosParciales: base.factura ? [] : pagosDe(base.pedido.id), factura: base.factura || tickets.sinCobrar(base), entrega: tickets.entregaDe(base.pedido, base.factura), detalles: base.items, pagos: base.pagos, mostrador: c.modo_trabajo === 'mostrador' } : null,
         cocina: conCocina ? { ...comun, entrega: tickets.entregaDe(base.pedido, base.factura), esLlevar: !!base.pedido.mesa_sistema, items: base.items } : null,
     });
 });

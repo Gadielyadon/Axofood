@@ -120,3 +120,41 @@
   const b = document.getElementById('btnTicketPrueba');
   if (b) b.addEventListener('click', () => imprimirOculto('/configuracion/ticket-prueba?auto_print=1'));
 })();
+
+// Forma de trabajo: plantillas y secciones que dependen de otras
+(function () {
+  const form = document.querySelector('#tab-modo form');
+  if (!form) return;
+  const campo = (n) => form.querySelector(`[name="${n}"]`);
+  const radio = (n, v) => { const r = form.querySelector(`[name="${n}"][value="${v}"]`); if (r) r.checked = true; };
+  const PLANTILLAS = {
+    rotiseria: { mod_mesas: false, mod_pedidos: true, mod_avisos: true, cocina_modo: 'manual', modo_trabajo: 'mostrador' },
+    mesas: { mod_mesas: true, mod_pedidos: false, mod_avisos: false, cocina_modo: 'comanda', modo_trabajo: 'mostrador' },
+    bar: { mod_mesas: true, mod_pedidos: true, mod_avisos: false, cocina_modo: 'pantalla', modo_trabajo: 'salon' },
+  };
+  function ajustar() {
+    const mesas = campo('mod_mesas').checked;
+    const cocina = (form.querySelector('[name="cocina_modo"]:checked') || {}).value;
+    document.getElementById('subPrincipal').hidden = !mesas;
+    const avisos = campo('mod_avisos');
+    avisos.disabled = cocina === 'comanda';
+    if (cocina === 'comanda') avisos.checked = false;
+    document.getElementById('subAvisos').classList.toggle('apagado', cocina === 'comanda');
+    document.getElementById('cardCocina').hidden = cocina === 'comanda';
+    form.querySelectorAll('.plantilla').forEach((b) => {
+      const p = PLANTILLAS[b.dataset.plantilla];
+      b.classList.toggle('on', p.mod_mesas === mesas && p.mod_pedidos === campo('mod_pedidos').checked && p.cocina_modo === cocina && p.mod_avisos === avisos.checked);
+    });
+  }
+  form.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-plantilla]');
+    if (!b) return;
+    const p = PLANTILLAS[b.dataset.plantilla];
+    ['mod_mesas', 'mod_pedidos', 'mod_avisos'].forEach((k) => { campo(k).checked = p[k]; });
+    radio('cocina_modo', p.cocina_modo);
+    radio('modo_trabajo', p.modo_trabajo);
+    ajustar();
+  });
+  form.addEventListener('change', ajustar);
+  ajustar();
+})();

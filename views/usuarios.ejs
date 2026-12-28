@@ -6,6 +6,19 @@
   <title>Usuarios · AxoFood</title>
   <style>
     .mono { font-weight: 600; }
+    .roles-sel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .roles-sel label { margin: 0; }
+    .roles-sel input { position: absolute; opacity: 0; }
+    .roles-sel span { display: block; text-align: center; padding: 9px 4px; border-radius: 12px; background: #EEF0F3; font-weight: 700; font-size: .85rem; cursor: pointer; }
+    .roles-sel input:checked + span { background: var(--mostaza); box-shadow: 0 2px 0 var(--mostaza-canto); }
+    .roles-sel input:focus-visible + span { outline: 2px solid var(--tinta); }
+    .permisos-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .permiso { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: #F6F7F9; cursor: pointer; margin: 0; }
+    .permiso input { margin-top: 3px; flex: none; }
+    .permiso span { display: grid; line-height: 1.2; }
+    .permiso b { font-size: .88rem; } .permiso small { color: #5C6570; font-size: .74rem; }
+    .permiso.apagada { opacity: .55; }
+    @media (max-width: 575px) { .permisos-lista { grid-template-columns: 1fr; } .roles-sel { grid-template-columns: 1fr 1fr; } }
   </style>
     <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
 </head>
@@ -35,7 +48,7 @@
                   <tr data-id="<%= u.id %>">
                     <td class="mono"><%= u.usuario %></td>
                     <td><%= u.nombre || '' %></td>
-                    <td><%= u.rol.charAt(0).toUpperCase() + u.rol.slice(1) %></td>
+                    <td><b><%= rotulos[u.rol] || u.rol %></b><div class="small text-muted"><%= u.rol === 'administrador' ? 'Todo' : secciones.filter((x) => u.permisos.includes(x.clave)).map((x) => x.nombre).join(', ') || 'Nada tildado' %></div></td>
                     <td>
                       <% if (Number(u.activo) === 1) { %>
                         <span class="badge text-bg-success">Activo</span>
@@ -72,7 +85,7 @@
   <!-- Modal Crear/Editar Usuario -->
   <!-- Relacionado con: routes/usuarios.js (POST/PUT /api/usuarios) -->
   <div class="modal fade" id="usuarioModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
       <div class="modal-content">
         <div class="modal-header">
           <h5 class="modal-title"><span id="usuarioModalTitle">Nuevo usuario</span></h5>
@@ -90,11 +103,19 @@
           </div>
           <div class="mb-2">
             <label class="form-label">Rol</label>
-            <select id="usuarioRol" class="form-select">
-              <% (roles || []).forEach(r => { %>
-                <option value="<%= r %>"><%= r.charAt(0).toUpperCase() + r.slice(1) %></option>
+            <div class="roles-sel" id="usuarioRoles" role="radiogroup" aria-label="Rol">
+              <% roles.forEach((r) => { %><label><input type="radio" name="usuarioRol" value="<%= r %>"><span><%= rotulos[r] || r %></span></label><% }) %>
+            </div>
+            <div class="form-text" id="rolAyuda"></div>
+          </div>
+          <div class="mb-3" id="wrapPermisos">
+            <label class="form-label mb-1">Qué puede usar</label>
+            <div class="permisos-lista">
+              <% secciones.forEach((x) => { const off = apagadas.includes(x.clave); %>
+              <label class="permiso<%= off ? ' apagada' : '' %>"><input type="checkbox" class="form-check-input" value="<%= x.clave %>"><span><b><%= x.nombre %></b><small><%= x.para %><%= off ? ' · Apagada en Forma de trabajo' : '' %></small></span></label>
               <% }) %>
-            </select>
+            </div>
+            <div class="form-text">Al cambiar el rol se tildan sus secciones de siempre; después podés tildar o destildar lo que quieras.</div>
           </div>
           <div class="form-check form-switch mb-2">
             <input class="form-check-input" type="checkbox" role="switch" id="usuarioActivo" checked>
@@ -154,6 +175,7 @@
   <script src="<%= v('/vendor/bootstrap.js') %>"></script>
   <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
   <script src="<%= v('/js/util.js') %>"></script>
+  <script>window.__USUARIOS__ = <%- json({ usuarios, porRol, rotulos }) %>;</script>
   <script src="<%= v('/js/usuarios.js') %>"></script>
 </body>
 </html>

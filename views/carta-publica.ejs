@@ -63,9 +63,61 @@
         .pie .adorno { color: var(--acento); margin-bottom: 14px; }
         .pie .nota { font-style: italic; margin-bottom: 8px; }
         .pie .marca { margin-top: 18px; font-size: 11px; opacity: .6; }
+
+        /* ---- Pedir desde la carta ---- */
+        .pedir-on .wrap { padding-bottom: 96px; }
+        .sumar { flex: none; align-self: center; display: flex; align-items: center; gap: 4px; margin-left: 4px; }
+        .sumar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--acento); color: #fff; font-size: 22px; font-weight: 700; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 10px color-mix(in srgb, var(--acento) 45%, transparent); }
+        .sumar button.menos { background: var(--papel); color: var(--texto); box-shadow: inset 0 0 0 1px var(--linea); }
+        .sumar .n { min-width: 22px; text-align: center; font-weight: 800; font-size: 16px; }
+        .sumar:not(.con) .menos, .sumar:not(.con) .n { display: none; }
+        .item.en-pedido { background: color-mix(in srgb, var(--acento) 7%, transparent); border-radius: 14px; }
+        .barra-pedido { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; width: min(612px, calc(100% - 28px)); z-index: 30; border: 0; border-radius: 18px;
+            background: var(--acento); color: #fff; padding: 14px 18px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 10px 30px rgba(0,0,0,.28); }
+        .barra-pedido .cant { background: rgba(255,255,255,.25); border-radius: 999px; padding: 2px 10px; font-size: 14px; }
+        .barra-pedido .tot { margin-left: auto; font-size: 17px; }
+        .barra-pedido[hidden], .hoja[hidden], .fondo-hoja[hidden] { display: none; }
+        .fondo-hoja { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; }
+        .hoja { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(640px, 100%); max-height: 92vh; overflow-y: auto; z-index: 41;
+            background: var(--fondo); color: var(--texto); border-radius: 24px 24px 0 0; padding: 10px 20px 26px; box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+        .hoja .agarre { width: 44px; height: 5px; border-radius: 99px; background: var(--linea); margin: 0 auto 12px; }
+        .hoja h2 { margin: 0 0 4px; font-size: 24px; }
+        .hoja .cerrar { position: absolute; right: 14px; top: 12px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--papel); color: var(--texto); font-size: 20px; cursor: pointer; }
+        .linea-ped { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px dashed var(--linea); }
+        .linea-ped .nom { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; }
+        .linea-ped .nom small { display: block; font-weight: 500; color: var(--suave); font-size: 12.5px; }
+        .linea-ped .nota-btn { border: 0; background: none; color: var(--acento); font-size: 12.5px; font-weight: 700; padding: 2px 0 0; cursor: pointer; }
+        .linea-ped input.nota { width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 14px; }
+        .linea-ped .precio { font-weight: 800; white-space: nowrap; }
+        .total-ped { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; padding: 14px 0 6px; }
+        .campo { display: block; margin-top: 14px; }
+        .campo span { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 6px; }
+        .campo span em { font-weight: 500; color: var(--suave); font-style: normal; }
+        .campo input { width: 100%; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 18px; font-weight: 700; outline: none; }
+        .campo input:focus { border-color: var(--acento); }
+        .campo.mesa input { font-size: 26px; text-align: center; letter-spacing: 2px; }
+        .dos { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
+        .aviso-ped { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.45; background: #FDECEC; color: #8A1C1C; font-weight: 600; }
+        .aviso-ped[hidden], .campo[hidden] { display: none; }
+        .enviar { width: 100%; margin-top: 18px; border: 0; border-radius: 16px; padding: 17px; font-size: 18px; font-weight: 800; background: var(--acento); color: #fff; cursor: pointer; box-shadow: 0 8px 20px color-mix(in srgb, var(--acento) 40%, transparent); }
+        .enviar:disabled { opacity: .55; }
+        .nota-ped { text-align: center; color: var(--suave); font-size: 12.5px; margin-top: 10px; }
+        .estado-ped { text-align: center; padding: 18px 0 6px; }
+        .estado-ped .icono { width: 84px; height: 84px; border-radius: 50%; margin: 6px auto 14px; display: grid; place-items: center; font-size: 40px; background: color-mix(in srgb, var(--acento) 15%, transparent); color: var(--acento); }
+        .estado-ped .icono.ok { background: #E3F6E8; color: #1E8A3C; } .estado-ped .icono.no { background: #FDECEC; color: #B0282D; }
+        .estado-ped h2 { font-size: 23px; }
+        .estado-ped p { color: var(--suave); font-size: 15px; line-height: 1.5; margin: 8px 0 0; }
+        .clave-box { margin: 18px auto 6px; padding: 14px; border-radius: 18px; border: 2px dashed var(--acento); max-width: 320px; }
+        .clave-box b { display: block; font-size: 44px; letter-spacing: 10px; color: var(--acento); line-height: 1.1; }
+        .clave-box small { color: var(--suave); font-size: 13px; }
+        .girando { animation: girar 1.2s linear infinite; display: inline-block; }
+        @keyframes girar { to { transform: rotate(360deg); } }
+        @media (prefers-reduced-motion: reduce) { .girando { animation: none; } }
     </style>
 </head>
-<body class="estilo-<%= estilo %>">
+<% const conPedidos = typeof pedidos !== 'undefined' && pedidos && !vistaPrevia; %>
+<body class="estilo-<%= estilo %><%= conPedidos ? ' pedir-on' : '' %>">
 <div class="wrap">
     <header class="hero">
         <% if (tieneLogo) { %><img class="logo" src="/carta/logo" alt="Logo"><% } %>
@@ -91,7 +143,7 @@
             <section class="seccion" id="cat-<%= i %>">
                 <h2 class="serif"><%= c.nombre %></h2>
                 <% c.items.forEach(function (p) { %>
-                    <article class="item" data-q="<%= (p.nombre + ' ' + (p.descripcion || '')).toLowerCase() %>">
+                    <article class="item" data-q="<%= (p.nombre + ' ' + (p.descripcion || '')).toLowerCase() %>" data-id="<%= p.id %>" data-nombre="<%= p.nombre %>" data-precio="<%= p.precio_unidad %>">
                         <% if (mostrarFotos && p.tiene_imagen) { %><img class="foto" loading="lazy" src="<%= imgBase %>/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt="<%= p.nombre %>"><% } %>
                         <div class="cuerpo">
                             <div class="fila">
@@ -101,6 +153,7 @@
                             <% if (p.descripcion) { %><p class="desc"><%= p.descripcion %></p><% } %>
                             <% if (p.opciones.length) { %><p class="incluye"><b>Opciones:</b> <%= p.opciones.join(' · ') %></p><% } %>
                         </div>
+                        <% if (conPedidos) { %><div class="sumar"><button type="button" class="menos" aria-label="Sacar uno de <%= p.nombre %>">−</button><span class="n">0</span><button type="button" class="mas" aria-label="Agregar <%= p.nombre %> a mi pedido">+</button></div><% } %>
                     </article>
                 <% }) %>
             </section>
@@ -120,6 +173,131 @@
     </footer>
 </div>
 
+<% if (conPedidos) { %>
+<button type="button" class="barra-pedido" id="barraPedido" hidden><span>Ver mi pedido</span><span class="cant" id="barraCant">0</span><span class="tot" id="barraTot">$0</span></button>
+<div class="fondo-hoja" id="fondoHoja" hidden></div>
+<section class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hojaTit" hidden>
+    <div class="agarre"></div>
+    <button type="button" class="cerrar" id="cerrarHoja" aria-label="Cerrar">×</button>
+    <div id="hojaPedido">
+        <h2 class="serif" id="hojaTit">Mi pedido</h2>
+        <div id="lineas"></div>
+        <div class="total-ped"><span>Total</span><span id="totalPed">$0</span></div>
+        <div class="dos">
+            <label class="campo mesa"><span>Mesa N°</span><input id="fMesa" inputmode="numeric" maxlength="6" autocomplete="off" value="<%= typeof mesa !== 'undefined' && mesa ? mesa.numero : '' %>" placeholder="—"></label>
+            <label class="campo"><span>Tu nombre</span><input id="fNombre" maxlength="40" autocomplete="given-name" placeholder="Ej: Yadón"></label>
+        </div>
+        <label class="campo" id="campoClave" hidden><span>Clave de la mesa <em>(3 números)</em></span><input id="fClave" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="• • •"></label>
+        <div class="aviso-ped" id="avisoPed" role="alert" hidden></div>
+        <button type="button" class="enviar" id="enviarPed">Enviar pedido</button>
+        <div class="nota-ped">El mozo lo confirma y pasa a la cocina. Se paga en la mesa.</div>
+    </div>
+    <div id="hojaEstado" hidden></div>
+</section>
+<script>
+    (function () {
+        var $ = function (id) { return document.getElementById(id); };
+        var plata = function (n) { return '$' + Math.round(n).toLocaleString('es-AR'); };
+        var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+        var pedido = {};   // id → { id, nombre, precio, cantidad, nota }
+        var GUARDA = 'axo.carta.mesa', VIGENCIA = 6 * 3600 * 1000;
+        var recordado = (function () { try { var r = JSON.parse(localStorage.getItem(GUARDA) || 'null'); return r && Date.now() - r.al < VIGENCIA ? r : null; } catch (e) { return null; } })();
+        function recordar(d) { try { localStorage.setItem(GUARDA, JSON.stringify(Object.assign({}, recordado || {}, d, { al: Date.now() }))); recordado = JSON.parse(localStorage.getItem(GUARDA)); } catch (e) {} }
+        if (recordado) { if (!$('fMesa').value) $('fMesa').value = recordado.mesa || ''; $('fNombre').value = recordado.nombre || ''; }
+
+        function pintar() {
+            var lista = Object.values(pedido), cant = 0, tot = 0;
+            lista.forEach(function (l) { cant += l.cantidad; tot += l.cantidad * l.precio; });
+            document.querySelectorAll('.item[data-id]').forEach(function (it) {
+                var l = pedido[it.dataset.id], s = it.querySelector('.sumar');
+                if (!s) return;
+                s.classList.toggle('con', !!l); it.classList.toggle('en-pedido', !!l);
+                s.querySelector('.n').textContent = l ? l.cantidad : 0;
+            });
+            $('barraPedido').hidden = !cant || !$('hoja').hidden;
+            $('barraCant').textContent = cant; $('barraTot').textContent = plata(tot);
+            $('totalPed').textContent = plata(tot);
+            $('lineas').innerHTML = lista.map(function (l) {
+                return '<div class="linea-ped" data-linea="' + l.id + '"><div class="nom">' + esc(l.nombre) + '<small>' + plata(l.precio) + ' c/u</small>' +
+                    (l.conNota ? '<input class="nota" maxlength="120" placeholder="Ej: sin mayonesa" value="' + esc(l.nota) + '" data-nota="' + l.id + '">' : '<button type="button" class="nota-btn" data-abrir-nota="' + l.id + '">+ Aclaración</button>') +
+                    '</div><div class="sumar con"><button type="button" class="menos" data-menos="' + l.id + '" aria-label="Sacar uno">−</button><span class="n">' + l.cantidad + '</span><button type="button" class="mas" data-mas="' + l.id + '" aria-label="Agregar uno">+</button></div>' +
+                    '<span class="precio">' + plata(l.cantidad * l.precio) + '</span></div>';
+            }).join('') || '<p class="nota-ped">Tu pedido está vacío. Tocá + en los platos que quieras.</p>';
+        }
+        function sumar(id, d) {
+            var it = document.querySelector('.item[data-id="' + id + '"]');
+            var l = pedido[id] || (it && { id: id, nombre: it.dataset.nombre, precio: Number(it.dataset.precio), cantidad: 0, nota: '' });
+            if (!l) return;
+            l.cantidad = Math.max(0, Math.min(20, l.cantidad + d));
+            if (l.cantidad) pedido[id] = l; else delete pedido[id];
+            pintar();
+        }
+        document.getElementById('carta').addEventListener('click', function (e) {
+            var it = e.target.closest('.item'); if (!it) return;
+            if (e.target.closest('.mas')) sumar(it.dataset.id, 1);
+            if (e.target.closest('.menos')) sumar(it.dataset.id, -1);
+        });
+        $('lineas').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-mas],[data-menos],[data-abrir-nota]'); if (!b) return;
+            if (b.dataset.mas) sumar(b.dataset.mas, 1);
+            if (b.dataset.menos) sumar(b.dataset.menos, -1);
+            if (b.dataset.abrirNota) { pedido[b.dataset.abrirNota].conNota = true; pintar(); var i = document.querySelector('[data-nota="' + b.dataset.abrirNota + '"]'); if (i) i.focus(); }
+        });
+        $('lineas').addEventListener('input', function (e) { var id = e.target.dataset.nota; if (id && pedido[id]) pedido[id].nota = e.target.value; });
+
+        function abrir() { $('hoja').hidden = false; $('fondoHoja').hidden = false; $('barraPedido').hidden = true; document.body.style.overflow = 'hidden'; pintar(); }
+        function cerrar() { $('hoja').hidden = true; $('fondoHoja').hidden = true; document.body.style.overflow = ''; pintar(); }
+        $('barraPedido').addEventListener('click', abrir);
+        $('cerrarHoja').addEventListener('click', cerrar);
+        $('fondoHoja').addEventListener('click', cerrar);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('hoja').hidden) cerrar(); });
+
+        function avisar(t) { $('avisoPed').hidden = !t; $('avisoPed').textContent = t || ''; }
+        $('enviarPed').addEventListener('click', function () {
+            var lista = Object.values(pedido);
+            var mesa = $('fMesa').value.trim(), nombre = $('fNombre').value.trim(), clave = $('fClave').value.trim();
+            if (!lista.length) return avisar('Tu pedido está vacío.');
+            if (!mesa) { $('fMesa').focus(); return avisar('Poné el número de tu mesa. Está escrito en la mesa.'); }
+            if (!nombre) { $('fNombre').focus(); return avisar('Poné tu nombre, así el mozo sabe de quién es.'); }
+            if (!clave && recordado && String(recordado.mesa) === mesa) clave = recordado.clave || '';
+            avisar(''); $('enviarPed').disabled = true; $('enviarPed').textContent = 'Enviando…';
+            fetch('/carta/pedido', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                body: JSON.stringify({ mesa: mesa, nombre: nombre, clave: clave, items: lista.map(function (l) { return { producto_id: Number(l.id), cantidad: l.cantidad, nota: l.nota || '' }; }) }) })
+                .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+                .then(function (x) {
+                    if (!x.ok) {
+                        if (x.d.necesita_clave) { $('campoClave').hidden = false; $('fClave').value = ''; $('fClave').focus(); }
+                        return avisar(x.d.error || 'No se pudo enviar. Probá de nuevo.');
+                    }
+                    recordar({ mesa: x.d.mesa, nombre: nombre, clave: x.d.clave });
+                    pedido = {}; mostrarEstado(x.d.id, x.d.clave, x.d.mesa, 'pendiente');
+                })
+                .catch(function () { avisar('No hay conexión. Probá de nuevo en un ratito.'); })
+                .then(function () { $('enviarPed').disabled = false; $('enviarPed').textContent = 'Enviar pedido'; });
+        });
+
+        var sondeo = null;
+        function mostrarEstado(id, clave, mesa, est, motivo) {
+            $('hojaPedido').hidden = true; $('hojaEstado').hidden = false; $('campoClave').hidden = true;
+            var cab = est === 'aceptado' ? '<div class="icono ok">✓</div><h2 class="serif">¡Confirmado!</h2><p>Tu pedido ya está en la cocina. Te lo llevan a la mesa ' + esc(mesa) + '.</p>'
+                : est === 'rechazado' ? '<div class="icono no">!</div><h2 class="serif">No se pudo tomar</h2><p>' + esc(motivo || 'Consultá al mozo, por favor.') + '</p>'
+                : '<div class="icono"><span class="girando">◌</span></div><h2 class="serif">¡Pedido enviado!</h2><p>Mesa ' + esc(mesa) + '. Esperá un momento: el mozo lo confirma y va a la cocina.</p>';
+            $('hojaEstado').innerHTML = '<div class="estado-ped">' + cab +
+                (est !== 'rechazado' ? '<div class="clave-box"><small>Tu clave de mesa</small><b>' + esc(clave) + '</b><small>Si alguien de tu mesa quiere pedir desde su celular, pasale esta clave. Para pedir otra ronda desde acá, no hace falta.</small></div>' : '') +
+                '<button type="button" class="enviar" id="otroPedido">' + (est === 'rechazado' ? 'Volver a la carta' : 'Pedir algo más') + '</button></div>';
+            $('otroPedido').addEventListener('click', function () { clearInterval(sondeo); $('hojaEstado').hidden = true; $('hojaPedido').hidden = false; cerrar(); });
+            clearInterval(sondeo);
+            if (est === 'pendiente') sondeo = setInterval(function () {
+                if (document.hidden) return;
+                fetch('/carta/pedido/' + id + '?clave=' + encodeURIComponent(clave), { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) { if (d && d.estado !== 'pendiente') mostrarEstado(id, clave, mesa, d.estado, d.motivo); }).catch(function () {});
+            }, 5000);
+            pintar();
+        }
+        pintar();
+    })();
+</script>
+<% } %>
 <script>
     (function () {
         var q = document.getElementById('buscar');

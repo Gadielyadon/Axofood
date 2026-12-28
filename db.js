@@ -363,6 +363,45 @@ sqlite.exec(`CREATE TABLE IF NOT EXISTS pagos_mesa (
 )`);
 sqlite.exec('CREATE INDEX IF NOT EXISTS idx_pagos_mesa_pedido ON pagos_mesa(pedido_id)');
 agregarColumna('configuracion', 'mesas_en_mostrador', 'INTEGER NOT NULL DEFAULT 0');   // local de mostrador que también atiende mesas
+
+// Pedidos desde la carta digital (QR): el cliente pone el número de mesa y su nombre; el cajero lo acepta o lo rechaza.
+// Cada cuenta de mesa abierta tiene una "clave de mesa" de 3 números: con ella, otros de la misma mesa pueden pedir otra ronda.
+agregarColumna('configuracion', 'carta_pedidos', 'INTEGER NOT NULL DEFAULT 0');
+agregarColumna('configuracion', 'carta_voz', 'INTEGER NOT NULL DEFAULT 1');       // al llegar un pedido de la carta: "Mesa 5, a nombre de Tan" en voz alta
+agregarColumna('configuracion', 'carta_repetir', 'INTEGER NOT NULL DEFAULT 1');   // si nadie lo acepta, vuelve a avisar cada minuto
+
+// Forma de trabajo por secciones (Configuración → Forma de trabajo). Reemplaza a los interruptores sueltos de antes:
+// mesas_en_mostrador → mod_mesas; cocina_sin_pantalla / cocina_auto_listo_comanda → cocina_modo.
+if (!columnasDe('configuracion').includes('cocina_modo')) {
+    const cols = columnasDe('configuracion');
+    const col = (c) => (cols.includes(c) ? c : `0 AS ${c}`);   // bases muy viejas no tienen todas estas columnas
+    const v = sqlite.prepare(`SELECT ${col('modo_trabajo').replace('0 AS', "'salon' AS")}, ${col('mesas_en_mostrador')}, ${col('cocina_sin_pantalla')}, ${col('cocina_auto_listo_comanda')} FROM configuracion WHERE id = 1`).get();
+    agregarColumna('configuracion', 'mod_mesas', 'INTEGER NOT NULL DEFAULT 1');
+    agregarColumna('configuracion', 'mod_pedidos', 'INTEGER NOT NULL DEFAULT 1');
+    agregarColumna('configuracion', 'mod_avisos', 'INTEGER NOT NULL DEFAULT 1');
+    agregarColumna('configuracion', 'cocina_modo', `TEXT NOT NULL DEFAULT 'pantalla'`);   // pantalla | manual (el cajero marca listo) | comanda (solo comanda impresa)
+    if (v) {
+        const cocina = v.cocina_auto_listo_comanda ? 'comanda' : v.cocina_sin_pantalla ? 'manual' : 'pantalla';
+        sqlite.prepare('UPDATE configuracion SET mod_mesas = ?, mod_avisos = ?, cocina_modo = ? WHERE id = 1')
+            .run(v.modo_trabajo !== 'mostrador' || v.mesas_en_mostrador ? 1 : 0, cocina === 'comanda' ? 0 : 1, cocina);
+    }
+}
+agregarColumna('pedidos', 'clave_carta', 'TEXT');
+sqlite.exec(`CREATE TABLE IF NOT EXISTS carta_pedidos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pedido_id INTEGER NOT NULL REFERENCES pedidos(id),
+    mesa_id INTEGER NOT NULL REFERENCES mesas(id),
+    nombre TEXT,
+    items TEXT NOT NULL,               -- JSON: [{ producto_id, nombre, cantidad, nota, precio }]
+    total REAL NOT NULL DEFAULT 0,
+    estado TEXT NOT NULL DEFAULT 'pendiente',   -- pendiente | aceptado | rechazado
+    abrio_cuenta INTEGER NOT NULL DEFAULT 0,    -- 1 si la cuenta la abrió este pedido (si se rechaza, la mesa queda libre)
+    motivo TEXT,
+    created_at TEXT NOT NULL DEFAULT (ahora()),
+    resuelto_at TEXT,
+    resuelto_por TEXT
+)`);
+sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_carta_pedidos_estado ON carta_pedidos(estado, mesa_id)`);
 // Qué se muestra en el ticket del cliente
 agregarColumna('configuracion', 'ticket_ver_logo', 'INTEGER NOT NULL DEFAULT 1');
 agregarColumna('configuracion', 'ticket_ver_datos', 'INTEGER NOT NULL DEFAULT 1');
@@ -419,6 +458,10 @@ function stmt(sql) {
     }
     return s;
 }
+
+// Permisos por usuario: lista de secciones que puede usar (vacío = las de su rol). El administrador puede todo.
+// Va después de la reconstrucción de "usuarios" de más arriba, para que no se pierda.
+agregarColumna('usuarios', 'permisos', 'TEXT');
 
 let version = 0;   // sube con cada escritura: permite responder "sin cambios" (304) a las pantallas que consultan seguido
 

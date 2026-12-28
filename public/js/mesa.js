@@ -63,7 +63,8 @@
   // ---------------------------------------------------------------- Dibujar la cuenta
   const nuevos = () => items.filter((i) => i.estado === 'pendiente');
   const pedidos = () => items.filter((i) => i.estado !== 'pendiente');
-  const total = () => Math.round(items.reduce((a, i) => a + Number(i.subtotal || 0), 0) * 100) / 100;
+  const envio = () => (M.llevar && M.llevar.entrega === 'envio' ? Number(M.llevar.costo_envio) || 0 : 0);   // pedidos con envío: se suma al total
+  const total = () => Math.round((items.reduce((a, i) => a + Number(i.subtotal || 0), 0) + (items.length ? envio() : 0)) * 100) / 100;
   const pagado = () => Math.round(pagos.reduce((a, p) => a + Number(p.monto || 0), 0) * 100) / 100;
   const falta = () => Math.max(0, Math.round((total() - pagado()) * 100) / 100);
   const ESTADO = { enviado: ['En cocina', 'cocina'], preparando: ['Preparando', 'cocina'], listo: ['Listo', 'listo'], servido: ['', ''] };
@@ -300,8 +301,26 @@
   let medio = ($('#cobroMedios .metodo-btn.activo') || {}).dataset?.metodo;
   let cliente = null;
   const monto = () => Number($('#cobroMonto').value || 0);
+  // Mixto: una parte con un medio y el resto (de lo que falta) con otro
+  const pm = PagoMixto({
+    medios: $$('#cobroMedios .metodo-btn').filter((b) => b.dataset.metodo !== 'mixto')
+      .map((b) => ({ clave: b.dataset.metodo, nombre: b.textContent.trim(), icono: (b.querySelector('i').className || '').replace('bi ', '') })),
+    total: () => falta(), alCambiar: () => pintarCobro(),
+  });
+  pm.montar($('#cobroMixto'));
   function pintarCobro() {
     const f = falta(), m = monto();
+    const mixto = medio === 'mixto';
+    $('#cobroMixto').hidden = !mixto;
+    $('#cobroSimple').hidden = mixto;
+    $$('#cobroMedios .metodo-btn').forEach((b) => b.classList.toggle('activo', b.dataset.metodo === medio));
+    if (mixto) {
+      $('#cobroRotulo').textContent = pagado() > 0 ? `Falta (de ${plata(total())})` : 'Total';
+      $('#cobroFalta').textContent = plata(f);
+      $('#cobroConfirmar').disabled = !pm.listo();
+      $('#cobroConfirmar').textContent = pm.listo() ? `Cobrar ${plata(f)}${M.llevar ? '' : ' y cerrar la mesa'}` : 'Completá el pago mixto';
+      return;
+    }
     const efectivo = medio === 'efectivo';
     $('#cobroRotulo').textContent = pagado() > 0 ? `Falta (de ${plata(total())})` : 'Total';
     $('#cobroFalta').textContent = plata(f);
@@ -316,20 +335,21 @@
     $('#cobroChips').innerHTML = chips.map((v) => `<button type="button" data-paga="${v}">${plata(v)}</button>`).join('');
     const ok = m > 0 && (efectivo || m <= f + 0.009);
     $('#cobroConfirmar').disabled = !ok;
-    $('#cobroConfirmar').textContent = !m ? 'Poné cuánto paga' : (!efectivo && m > f + 0.009) ? `No puede ser más de ${plata(f)}` : parte ? `Cobrar parte: ${plata(m)}` : `Cobrar ${plata(f)} y cerrar la mesa`;
+    $('#cobroConfirmar').textContent = !m ? 'Poné cuánto paga' : (!efectivo && m > f + 0.009) ? `No puede ser más de ${plata(f)}` : parte ? `Cobrar parte: ${plata(m)}` : `Cobrar ${plata(f)}${M.llevar ? '' : ' y cerrar la mesa'}`;
     $('#cobroAyuda').textContent = parte ? `Quedan ${plata(f - m)}. La mesa sigue abierta.` : 'Si paga una parte, la mesa sigue abierta con lo que falta.';
   }
   $('#btnCobrar').addEventListener('click', async () => {
     guardarNombre();
     await cola;
-    if (['administrador', 'cajero'].includes(M.rol) && window.CajaTurno && !await CajaTurno.antesDeCobrar()) return;
+    if (M.cobraCaja && window.CajaTurno && !await CajaTurno.antesDeCobrar()) return;
     $('#cobroMonto').value = falta();
     $('#cobroPagaCon').value = '';
+    pm.reiniciar();
     pintarCobro();
     modalCobro.show();
   });
   $('#modalCobro').addEventListener('shown.bs.modal', () => { $('#cobroMonto').focus(); $('#cobroMonto').select(); });
-  $('#cobroMedios').addEventListener('click', (e) => { const b = e.target.closest('[data-metodo]'); if (b) { medio = b.dataset.metodo; pintarCobro(); } });
+  $('#cobroMedios').addEventListener('click', (e) => { const b = e.target.closest('[data-metodo]'); if (b) { medio = b.dataset.metodo; pintarCobro(); if (medio === 'mixto') pm.enfocar(); } });
   $('#cobroMonto').addEventListener('input', pintarCobro);
   $('#cobroPagaCon').addEventListener('input', pintarCobro);
   $('#cobroChips').addEventListener('click', (e) => { const b = e.target.closest('[data-paga]'); if (b) { $('#cobroPagaCon').value = b.dataset.paga; pintarCobro(); } });
@@ -362,16 +382,23 @@
     b.disabled = true;
     try {
       const f = falta(), m = monto();
-      const r = await api(`/pedidos/${ID}/pagos`, 'POST', { metodo: medio, monto: m, cliente_id: cliente ? cliente.id : null, todo: m >= f - 0.009 && medio !== 'efectivo' });
+      let r;
+      if (medio === 'mixto') {
+        // Primero la parte, después el resto con el otro medio (cierra la mesa). Si el segundo falla, la parte queda anotada y se ve en la cuenta.
+        const [p1, p2] = pm.pagos();
+        await api(`/pedidos/${ID}/pagos`, 'POST', { metodo: p1.metodo, monto: p1.monto });
+        r = await api(`/pedidos/${ID}/pagos`, 'POST', { metodo: p2.metodo, monto: p2.monto, cliente_id: cliente ? cliente.id : null, todo: true });
+      } else r = await api(`/pedidos/${ID}/pagos`, 'POST', { metodo: medio, monto: m, cliente_id: cliente ? cliente.id : null, todo: m >= f - 0.009 && medio !== 'efectivo' });
       modalCobro.hide();
       const pagaCon = Number($('#cobroPagaCon').value || 0);
       const vuelto = medio === 'efectivo' ? Math.max(0, (pagaCon || m) - Math.min(m, f)) : 0;
+      if (medio === 'mixto') pm.reiniciar();
       if (!r.cerrada) {
         await cargar();
         aviso(`Cobrado ${plata(m)}${vuelto ? ` (vuelto ${plata(vuelto)})` : ''}. Falta ${plata(r.falta)}`);
         return;
       }
-      await Swal.fire({ icon: 'success', title: 'Mesa cobrada', html: vuelto > 0 ? `Vuelto: <b style="font-size:1.6em">${plata(vuelto)}</b>` : 'La mesa quedó libre.', timer: vuelto > 0 ? undefined : 1400, showConfirmButton: vuelto > 0, confirmButtonText: 'Listo' });
+      await Swal.fire({ icon: 'success', title: M.llevar ? 'Pedido cobrado' : 'Mesa cobrada', html: vuelto > 0 ? `Vuelto: <b style="font-size:1.6em">${plata(vuelto)}</b>` : M.llevar ? 'Quedó guardado en las ventas.' : 'La mesa quedó libre.', timer: vuelto > 0 ? undefined : 1400, showConfirmButton: vuelto > 0, confirmButtonText: 'Listo' });
       if (M.ajustes.ticketCliente) await imprimirOculto(`/mesas/pedidos/${ID}/tickets?cliente=1&cocina=0&marcar_impresos=0&auto_print=1`);
       location.href = '/mesas';
     } catch (e) {
@@ -381,7 +408,30 @@
   });
 
   // ---------------------------------------------------------------- Mover y liberar
-  $('#btnMover').addEventListener('click', async () => {
+  // Pedido (envío / retira): corregir los datos
+  if (M.llevar) $('#btnDatosPedido').addEventListener('click', async () => {
+    let entrega = M.llevar.entrega;
+    const L = M.llevar;
+    const r = await Swal.fire({
+      title: 'Datos del pedido',
+      html: `<div class="seg-entrega" role="group" aria-label="Tipo de pedido"><button type="button" class="${entrega === 'envio' ? 'on' : ''}" data-entrega="envio"><i class="bi bi-scooter"></i>Envío</button><button type="button" class="${entrega === 'retiro' ? 'on' : ''}" data-entrega="retiro"><i class="bi bi-bag"></i>Retira</button></div>
+        <input id="pNombre" class="form-control mt-3" maxlength="60" placeholder="A nombre de… (opcional)" value="${escapeHtml(L.contacto === 'Pedido' ? '' : L.contacto || '')}">
+        <div id="pSoloEnvio"${entrega === 'envio' ? '' : ' hidden'}><input id="pDir" class="form-control mt-2" maxlength="200" placeholder="¿Adónde va? (opcional)" value="${escapeHtml(L.direccion || '')}">
+        <div class="input-group mt-2"><span class="input-group-text">Envío $</span><input id="pCosto" type="number" min="0" step="any" class="form-control" value="${Number(L.costo_envio) || 0}"></div></div>`,
+      showCancelButton: true, confirmButtonText: 'Guardar', cancelButtonText: 'Cancelar', focusConfirm: false,
+      didOpen: (el) => el.querySelector('.seg-entrega').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-entrega]'); if (!b) return;
+        entrega = b.dataset.entrega;
+        el.querySelectorAll('[data-entrega]').forEach((x) => x.classList.toggle('on', x === b));
+        $('#pSoloEnvio').hidden = entrega !== 'envio';
+      }),
+      preConfirm: async () => {
+        try { await api(`/llevar/${ID}`, 'PUT', { entrega, nombre: $('#pNombre').value.trim(), direccion: $('#pDir').value.trim(), costo_envio: $('#pCosto').value }); return true; } catch (e) { Swal.showValidationMessage(e.message); return false; }
+      },
+    });
+    if (r.isConfirmed) location.reload();
+  });
+  if (!M.llevar) $('#btnMover').addEventListener('click', async () => {
     const mesas = (await api('/listar')).filter((m) => !m.sistema && m.estado === 'libre' && m.id !== M.mesa.id);
     if (!mesas.length) return Swal.fire({ icon: 'info', title: 'No hay mesas libres' });
     const r = await Swal.fire({ title: 'Pasar a otra mesa', input: 'select', inputOptions: Object.fromEntries(mesas.map((m) => [m.id, `${/^\d+[a-zA-Z]?$/.test(m.numero) ? 'Mesa ' : ''}${m.numero}${m.zona ? ` · ${m.zona}` : ''}`])), inputPlaceholder: 'Elegí la mesa', showCancelButton: true, confirmButtonText: 'Pasar', cancelButtonText: 'Cancelar', inputValidator: (v) => (!v ? 'Elegí una mesa' : undefined) });
@@ -389,14 +439,17 @@
     try { await api(`/pedidos/${ID}/mover`, 'PUT', { mesa_destino_id: Number(r.value) }); location.reload(); } catch (e) { Swal.fire({ icon: 'error', title: e.message }); }
   });
   $('#btnLiberar').addEventListener('click', async () => {
-    if (pagos.length) return Swal.fire({ icon: 'info', title: 'La mesa ya pagó una parte', text: 'Cobrá lo que falta, o quitá los pagos si fueron por error.' });
+    if (pagos.length) return Swal.fire({ icon: 'info', title: M.llevar ? 'Ya pagó una parte' : 'La mesa ya pagó una parte', text: 'Cobrá lo que falta, o quitá los pagos si fueron por error.' });
     const conAlgo = items.length > 0;
-    const r = await Swal.fire({ icon: 'warning', title: conAlgo ? '¿Liberar la mesa sin cobrar?' : '¿Liberar la mesa?', text: conAlgo ? 'Se cancela todo lo cargado y no queda ninguna venta. Usalo solo si se fueron sin consumir.' : '', showCancelButton: true, confirmButtonText: 'Liberar', cancelButtonText: 'No', confirmButtonColor: conAlgo ? '#CF2F2B' : undefined });
+    const r = M.llevar
+      ? await Swal.fire({ icon: 'warning', title: '¿Cancelar el pedido?', text: conAlgo ? 'Se cancela todo lo cargado (avisale a la cocina) y no queda ninguna venta.' : '', showCancelButton: true, confirmButtonText: 'Sí, cancelar', cancelButtonText: 'No', confirmButtonColor: '#CF2F2B' })
+      : await Swal.fire({ icon: 'warning', title: conAlgo ? '¿Liberar la mesa sin cobrar?' : '¿Liberar la mesa?', text: conAlgo ? 'Se cancela todo lo cargado y no queda ninguna venta. Usalo solo si se fueron sin consumir.' : '', showCancelButton: true, confirmButtonText: 'Liberar', cancelButtonText: 'No', confirmButtonColor: conAlgo ? '#CF2F2B' : undefined });
     if (!r.isConfirmed) return;
     try {
       await cola;
       for (const it of items) await api(it.estado === 'pendiente' ? `/items/${it.id}` : `/items/${it.id}/cancelar`, it.estado === 'pendiente' ? 'DELETE' : 'PUT');
-      await api(`/${M.mesa.id}/liberar`, 'PUT');
+      if (M.llevar) await api(`/llevar/${ID}/cancelar`, 'POST');
+      else await api(`/${M.mesa.id}/liberar`, 'PUT');
       location.href = '/mesas';
     } catch (e) { Swal.fire({ icon: 'error', title: e.message }); }
   });

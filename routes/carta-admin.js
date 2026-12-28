@@ -61,6 +61,7 @@ router.post('/guardar', subirLogo, (req, res) => {
         carta_subtitulo: corto(b.carta_subtitulo, 120) || null,
         carta_estilo: estilo,
         carta_activa: flag(b.carta_activa, 0),
+        carta_pedidos: flag(b.carta_pedidos, 0),
         carta_mostrar_fotos: flag(b.carta_mostrar_fotos, 0),
         carta_mostrar_contacto: flag(b.carta_mostrar_contacto, 0),
         carta_pie: corto(b.carta_pie, 200) || null,

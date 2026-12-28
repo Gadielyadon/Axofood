@@ -96,19 +96,32 @@
     return d;
   }
 
+  // Pago mixto: una parte con un medio y el resto con otro
+  async function cobroMixto(p) {
+    const pm = PagoMixto({ medios, total: () => p.total });
+    const r = await Swal.fire({
+      title: `Cobrar ${plata(p.total)} en dos partes`, html: '<div id="cobroMixto" class="text-start"></div>',
+      showCancelButton: true, confirmButtonText: 'Cobrar', cancelButtonText: 'Volver',
+      didOpen: (el) => { pm.montar(el.querySelector('#cobroMixto')); pm.enfocar(); },
+      preConfirm: () => { try { return pm.pagos(); } catch (e) { Swal.showValidationMessage(e.message); return false; } },
+    });
+    return r.isConfirmed ? r.value : null;
+  }
+
   async function entregar(p) {
-    let formaPago = null;
+    let formaPago = null, pagos;
     if (!p.pagado) {
       const r = await Swal.fire({
         title: `Cobrar ${plata(p.total)}`,
-        html: `<p class="text-muted">Pedido ${p.numero} de ${escapeHtml(p.contacto)}. ¿Con qué pagó?</p><div class="d-grid gap-2" id="cobroMedios">${medios.map((m) => `<button type="button" class="btn btn-lg ${m.clave === p.medio_previsto ? 'btn-primary' : ''}" data-m="${escapeHtml(m.clave)}"><i class="bi ${escapeHtml(m.icono)} me-2"></i>${escapeHtml(m.nombre)}</button>`).join('')}</div>`,
+        html: `<p class="text-muted">Pedido ${p.numero} de ${escapeHtml(p.contacto)}. ¿Con qué pagó?</p><div class="d-grid gap-2" id="cobroMedios">${medios.map((m) => `<button type="button" class="btn btn-lg ${m.clave === p.medio_previsto ? 'btn-primary' : ''}" data-m="${escapeHtml(m.clave)}"><i class="bi ${escapeHtml(m.icono)} me-2"></i>${escapeHtml(m.nombre)}</button>`).join('')}${medios.length > 1 ? '<button type="button" class="btn btn-lg" data-m="mixto"><i class="bi bi-intersect me-2"></i>Mixto (dos medios)</button>' : ''}</div>`,
         showConfirmButton: false, showCancelButton: true,
         didOpen: (el) => el.querySelector('#cobroMedios').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (b) { formaPago = b.dataset.m; Swal.close(); } }),
       });
       if (!formaPago) return r;
+      if (formaPago === 'mixto' && !(pagos = await cobroMixto(p))) return null;
       if (!await CajaTurno.antesDeCobrar()) return null;
     }
-    await accion(p.id, 'entregar', { forma_pago: formaPago });
+    await accion(p.id, 'entregar', { forma_pago: formaPago, pagos });
     Swal.fire({ toast: true, position: 'top', icon: 'success', title: `${p.numero} ${formaPago ? 'cobrado y entregado' : 'entregado'}`, showConfirmButton: false, timer: 1900 });
     return null;
   }

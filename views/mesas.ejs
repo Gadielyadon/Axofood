@@ -20,13 +20,14 @@
                 <button id="verPlano" type="button"><i class="bi bi-map"></i>Plano</button>
             </div>
             <div class="acciones">
-                <% if (conLlevar) { %><a href="/mesas/mesa/<%= paraLlevarId %>" class="btn"><i class="bi bi-bag me-2"></i>Para llevar</a><% } %>
-                <% if (user && ['administrador', 'cajero'].includes(user.rol)) { %><button type="button" class="btn" data-ultimas><i class="bi bi-clock-history me-2"></i>Últimas ventas</button><% } %>
+                <button type="button" class="btn btn-pedido" id="btnNuevoPedido"><i class="bi bi-scooter me-2"></i>Pedido</button>
+                <% if (puede('caja')) { %><button type="button" class="btn" data-ultimas><i class="bi bi-clock-history me-2"></i>Últimas ventas</button><% } %>
                 <% if (esAdmin) { %>
                 <button id="btnNuevaMesa" class="btn btn-primary"><i class="bi bi-plus-lg me-2"></i>Mesa</button>
                 <div class="dropdown">
                     <button class="btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más opciones"><i class="bi bi-three-dots"></i></button>
                     <ul class="dropdown-menu dropdown-menu-end">
+                        <li><button class="dropdown-item" type="button" id="btnVariasMesas"><i class="bi bi-grid-3x3-gap me-2"></i>Crear varias mesas (del 1 al…)</button></li>
                         <li><button class="dropdown-item" type="button" id="btnNuevaZona"><i class="bi bi-plus-square me-2"></i>Nueva zona</button></li>
                         <li><a class="dropdown-item" href="/mesas/qr"><i class="bi bi-qr-code me-2"></i>QR de la carta por mesa</a></li>
                     </ul>
@@ -34,6 +35,16 @@
                 <% } %>
             </div>
         </div>
+
+        <section class="carta-ped" id="cartaPed" aria-label="Pedidos que llegaron desde la carta" aria-live="polite" hidden>
+            <div class="llevar-tit"><i class="bi bi-qr-code-scan"></i>Pedidos de la carta <span class="cuenta" id="cartaCuenta"></span></div>
+            <div class="carta-lista" id="cartaLista"></div>
+        </section>
+
+        <section class="llevar" id="llevar" aria-label="Pedidos para llevar sin cobrar" hidden>
+            <div class="llevar-tit"><i class="bi bi-scooter"></i>Pedidos <span class="cuenta" id="llevarCuenta"></span></div>
+            <div class="llevar-lista" id="llevarLista"></div>
+        </section>
 
         <div class="zonas-bar" id="zonasBar" role="tablist" aria-label="Zonas"></div>
 
@@ -62,9 +73,9 @@
     <script src="<%= v('/vendor/jquery.js') %>"></script>
     <script src="<%= v('/vendor/bootstrap.js') %>"></script>
     <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
-    <script>window.__MESAS__ = <%- json({ mesas, zonas, admin: esAdmin }) %>;</script>
+    <script>window.__MESAS__ = <%- json({ mesas, zonas, llevar, envioCosto, cartaPedidos, conCarta, admin: esAdmin }) %>;</script>
     <script src="<%= v('/js/util.js') %>"></script>
-    <% if (user && ['administrador', 'cajero'].includes(user.rol)) { %><script src="<%= v('/js/ultimas-ventas.js') %>"></script><% } %>
+    <% if (puede('caja')) { %><script src="<%= v('/js/ultimas-ventas.js') %>"></script><% } %>
     <script src="<%= v('/js/mesas.js') %>"></script>
 </body>
 </html>

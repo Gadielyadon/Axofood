@@ -1,6 +1,6 @@
 'use strict';
 const db = require('../db');
-const { requireRole } = require('../middleware/auth');
+const { requireRole, requirePermiso } = require('../middleware/auth');
 const { registrar } = require('../lib/registro');
 const { Router, HttpError, entero, texto, esReferenciado } = require('../lib/http');
 
@@ -15,7 +15,7 @@ function datos(body) {
     };
 }
 
-router.get('/', admin, (req, res) => {
+router.get('/', requirePermiso('clientes'), (req, res) => {
     res.render('clientes', { clientes: db.all('SELECT * FROM clientes ORDER BY nombre') });
 });
 
@@ -31,13 +31,13 @@ router.get('/:id(\\d+)', (req, res) => {
 });
 
 // Alta (solo administrador; los meseros usan "Consumidor Final" o un cliente existente)
-router.post('/', admin, (req, res) => {
+router.post('/', requirePermiso('clientes'), (req, res) => {
     const d = datos(req.body);
     const r = db.run('INSERT INTO clientes (nombre, direccion, telefono) VALUES (?, ?, ?)', d.nombre, d.direccion, d.telefono);
     res.status(201).json({ id: r.lastInsertRowid, message: 'Cliente creado exitosamente' });
 });
 
-router.put('/:id(\\d+)', admin, (req, res) => {
+router.put('/:id(\\d+)', requirePermiso('clientes'), (req, res) => {
     const id = entero(req.params.id);
     const d = datos(req.body);
     const actual = db.get('SELECT sistema FROM clientes WHERE id = ?', id);

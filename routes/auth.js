@@ -14,13 +14,14 @@ let hashRelleno;
 const relleno = () => (hashRelleno ||= bcrypt.hashSync('relleno-axofood', 10));
 
 const hayUsuarios = () => db.get('SELECT 1 AS x FROM usuarios LIMIT 1') !== undefined;
-const destinoPorRol = (rol) => (rol === 'cocinero' ? '/cocina' : rol === 'mesero' ? '/mesas' : '/');   // administrador y cajero → inicio (caja)
+const permisos = require('../lib/permisos');
+const destinoDe = (user) => permisos.inicio(user);   // lo primero que puede usar (el administrador, el Resumen)
 
 const guardarSesion = (req) => new Promise((ok, fail) => req.session.save((e) => (e ? fail(e) : ok())));
 const regenerar = (req) => new Promise((ok, fail) => req.session.regenerate((e) => (e ? fail(e) : ok())));
 
 router.get('/login', (req, res) => {
-    if (req.session.user) return res.redirect(destinoPorRol(req.session.user.rol));
+    if (req.session.user) return res.redirect(destinoDe(req.session.user));
     if (!hayUsuarios()) return res.redirect('/setup');
     res.render('login', { error: null });
 });
@@ -35,7 +36,7 @@ router.post('/login', async (req, res) => {
         return res.status(429).render('login', { usuario, error: 'Demasiados intentos fallidos. Esperá unos minutos e intentá de nuevo.' });
     }
 
-    const u = db.get('SELECT id, usuario, nombre, password_hash, rol, activo FROM usuarios WHERE usuario = ?', usuario);
+    const u = db.get('SELECT id, usuario, nombre, password_hash, rol, activo, permisos FROM usuarios WHERE usuario = ?', usuario);
     const ok = await bcrypt.compare(password, u ? u.password_hash : relleno());
     if (!u || !u.activo || !ok) {
         limitador.fallo(req.ip, usuario);
@@ -44,10 +45,10 @@ router.post('/login', async (req, res) => {
 
     limitador.exito(req.ip, usuario);
     await regenerar(req);   // sesión nueva en cada login (evita fijación de sesión)
-    req.session.user = { id: u.id, usuario: u.usuario, nombre: u.nombre || '', rol: u.rol };
+    req.session.user = { id: u.id, usuario: u.usuario, nombre: u.nombre || '', rol: u.rol, permisos: permisos.leer(u.permisos) };
     db.run('UPDATE usuarios SET last_login = ahora() WHERE id = ?', u.id);
     await guardarSesion(req);
-    res.redirect(destinoPorRol(u.rol));
+    res.redirect(destinoDe(req.session.user));
 });
 
 router.post('/logout', (req, res) => {
@@ -78,7 +79,7 @@ router.post('/setup', async (req, res) => {
         db.run(`INSERT INTO usuarios (usuario, nombre, password_hash, rol) VALUES (?, ?, ?, 'administrador')`, usuario, nombre || null, hash);
     });
     const negocio = String(req.body.nombre_negocio || '').trim().slice(0, 100);
-    config.guardar({ modo_trabajo: modo, ...(negocio ? { nombre_negocio: negocio } : {}) });
+    config.guardar({ modo_trabajo: modo, mod_mesas: modo === 'mostrador' ? 0 : 1, ...(negocio ? { nombre_negocio: negocio } : {}) });
     res.redirect('/login');
 });
 

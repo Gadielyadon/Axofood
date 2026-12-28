@@ -10,6 +10,13 @@ $(function () {
 
   const CFG = window.__CAJA__ || { opciones: {} };
   let pagaCon = null;   // efectivo que entrega el cliente (null = justo)
+  // Pago mixto: una parte con un medio y el resto con otro. Se dibuja en el panel de la PC y en el del celular.
+  const pm = PagoMixto({
+    medios: $('.metodos').first().find('.metodo-btn').toArray().filter((b) => b.dataset.metodo !== 'mixto')
+      .map((b) => ({ clave: b.dataset.metodo, nombre: b.textContent.trim(), icono: ($(b).find('i').attr('class') || '').replace('bi ', '') })),
+    total: () => totalCarrito(),
+  });
+  $('.mixto-panel').each(function () { pm.montar(this); });
 
   const normalizarNota = (t) => String(t || '').replace(/\s+/g, ' ').trim().slice(0, 300);
   const claveLinea = (id, nota) => `${id}|${nota.toLowerCase()}`;
@@ -117,6 +124,8 @@ $(function () {
   // ---- ¿Con cuánto paga? Sugiere los billetes más probables y muestra el vuelto ----
   function renderVuelto() {
     const total = totalCarrito();
+    $('.mixto-panel').prop('hidden', metodo !== 'mixto' || servicio === 'pedido' || !(totalCarrito() > 0));
+    pm.actualizar();
     const visible = total > 0 && metodo === 'efectivo' && servicio !== 'pedido';
     if (!visible) pagaCon = null;
     const sugeridos = [...new Set([1000, 5000, 10000, 20000, 50000].map((b) => Math.ceil(total / b) * b))].filter((n) => n > total).slice(0, 3);
@@ -138,6 +147,8 @@ $(function () {
 
   function vaciarCarrito() {
     pagaCon = null;
+    pm.reiniciar();
+    if (metodo === 'mixto') { metodo = $('.metodo-btn').first().data('metodo'); $('.metodo-btn').each(function () { $(this).toggleClass('activo', this.dataset.metodo === metodo); }); }   // la próxima venta arranca con un solo medio
     $('.a-nombre-caja').val('');
     carrito = {};
     renderCarrito();
@@ -330,6 +341,10 @@ $(function () {
     if (servicio === 'pedido') return abrirPedido();
     const formaPago = metodo || 'efectivo';
     const total = totalCarrito();
+    let pagos;
+    if (formaPago === 'mixto') {
+      try { pagos = pm.pagos(); } catch (e) { pm.enfocar(); return Swal.fire({ icon: 'warning', title: 'Pago mixto', text: e.message }); }
+    }
     if (pagaCon !== null && pagaCon < total) return Swal.fire({ icon: 'warning', title: `Faltan ${formatMoney(total - pagaCon)}`, text: 'Revisá con cuánto paga, o borralo para cobrar justo.' });
     const vuelto = pagaCon === null ? 0 : pagaCon - total;
     if (!await CajaTurno.antesDeCobrar()) return;
@@ -337,7 +352,7 @@ $(function () {
     $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span>');
 
     try {
-      const data = await Conexion.vender('venta', { items, forma_pago: formaPago, servicio, nombre: aNombre() || undefined }, { items: items.map((it) => ({ ...it })), total });
+      const data = await Conexion.vender('venta', { items, forma_pago: formaPago, pagos, servicio, nombre: aNombre() || undefined }, { items: items.map((it) => ({ ...it })), total });
       data.vuelto = vuelto;
 
       // Cerrar el modal de mobile si estaba abierto

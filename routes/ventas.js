@@ -5,13 +5,14 @@ const config = require('../lib/config');
 const medios = require('../lib/medios');
 const stock = require('../lib/stock');
 const { registrar } = require('../lib/registro');
-const { requireRole } = require('../middleware/auth');
+const { requirePermiso } = require('../middleware/auth');
+const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, texto, esFecha } = require('../lib/http');
 
 // Historial de ventas: lo ven el administrador (todo el historial) y el cajero (lo de hoy).
 // Anular una venta y exportar a Excel son solo del administrador.
 const router = Router();
-const admin = requireRole('administrador');
+const admin = requirePermiso('ventas_todas');   // otros días, exportar y anular
 const POR_PAGINA = 40;
 const hoy = () => db.ahoraLocal().slice(0, 10);
 const nombreDe = (req) => req.session.user.nombre || req.session.user.usuario;
@@ -60,7 +61,7 @@ const DESDE_HISTORIAL = `FROM facturas f JOIN clientes c ON c.id = f.cliente_id
     LEFT JOIN pedidos p ON p.id = f.pedido_id LEFT JOIN mesas m ON m.id = p.mesa_id`;
 
 function condicionesHistorial(req) {
-    const esAdmin = req.session.user.rol === 'administrador';
+    const esAdmin = permisos.puede(req.session.user, 'ventas_todas');
     let { desde, hasta } = req.query;
     // El cajero solo ve lo de hoy; si no se indica bien el rango, también se muestra hoy
     if (!esAdmin || !esFecha(desde) || !esFecha(hasta)) { desde = hoy(); hasta = hoy(); }
@@ -80,7 +81,7 @@ function condicionesHistorial(req) {
 
 router.get('/', (req, res) => {
     res.render('ventas', {
-        esAdmin: req.session.user.rol === 'administrador', hoy: hoy(),
+        esAdmin: permisos.puede(req.session.user, 'ventas_todas'), hoy: hoy(),
         medios: medios.todos().map((m) => ({ clave: m.clave, nombre: m.nombre })),
     });
 });
@@ -105,7 +106,7 @@ router.get('/datos', (req, res) => {
         .map((f) => ({ ...f, referencia: f.pedido_id ? (f.mesa_sistema ? (f.numero_local || `#${pad(f.numero_dia ?? f.pedido_id)}`) : `Mesa ${f.mesa_numero}`) : '' }));
     res.json({
         desde: w.desde, hasta: w.hasta, filas, resumen: r, pagina, paginas: Math.max(1, Math.ceil(r.cantidad / POR_PAGINA)),
-        cajeros: req.session.user.rol === 'administrador' ? db.all('SELECT DISTINCT creado_por AS nombre FROM facturas WHERE creado_por IS NOT NULL ORDER BY 1').map((x) => x.nombre) : [],
+        cajeros: permisos.puede(req.session.user, 'ventas_todas') ? db.all('SELECT DISTINCT creado_por AS nombre FROM facturas WHERE creado_por IS NOT NULL ORDER BY 1').map((x) => x.nombre) : [],
     });
 });
 
@@ -117,7 +118,7 @@ router.get('/:id(\\d+)', (req, res) => {
          LEFT JOIN pedidos p ON p.id = f.pedido_id LEFT JOIN mesas m ON m.id = p.mesa_id LEFT JOIN cajas ca ON ca.id = f.caja_id
          WHERE f.id = ?`, id);
     if (!f) throw new HttpError(404, 'Venta no encontrada');
-    if (req.session.user.rol !== 'administrador' && String(f.fecha).slice(0, 10) !== hoy()) throw new HttpError(403, 'Solo podés ver las ventas de hoy');
+    if (!permisos.puede(req.session.user, 'ventas_todas') && String(f.fecha).slice(0, 10) !== hoy()) throw new HttpError(403, 'Solo podés ver las ventas de hoy');
     res.json({
         factura: { ...f, referencia: f.pedido_id ? (f.mesa_sistema ? (f.numero_local || `#${pad(f.numero_dia ?? f.pedido_id)}`) : `Mesa ${f.mesa_numero}`) : '' },
         detalles: db.all(`SELECT d.cantidad, d.precio_unitario, d.subtotal, pr.nombre FROM detalle_factura d JOIN productos pr ON pr.id = d.producto_id WHERE d.factura_id = ? ORDER BY d.id`, id),

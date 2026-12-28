@@ -20,10 +20,10 @@ const estaticos = require('./lib/estaticos');
 const comprimir = require('./middleware/comprimir');
 const { enviarImagen } = require('./lib/imagenes');
 const { ipsLocales } = require('./lib/red');
-const abono = require('./abono/axofood');
 const { programarBackups } = require('./lib/backup');
 const { SqliteStore } = require('./lib/sesiones');
-const { usuarioEnVistas, requireAuth, requireRole, esApi } = require('./middleware/auth');
+const { usuarioEnVistas, requireAuth, requireRole, requirePermiso, esApi } = require('./middleware/auth');
+const permisos = require('./lib/permisos');
 
 // Clave de sesión: la del .env o una generada una sola vez y guardada junto a la base
 function claveDeSesion() {
@@ -53,7 +53,6 @@ app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' });
     next();
 });
-app.use('/api/mi-plan/informar', express.json({ limit: '6mb' }));   // comprobante de pago (foto o PDF)
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
@@ -80,14 +79,13 @@ app.use((req, res, next) => {   // el menú se adapta al modo y todas las pantal
     const c = config.get();
     res.locals.modo = c.modo_trabajo;
     res.locals.usaMesas = c.usa_mesas;
+    res.locals.avisosActivos = c.avisos_activos;
+    res.locals.modPedidos = !!c.mod_pedidos;   // sin "Pedidos por teléfono", la Caja no muestra el botón "Pedido"
+    // Aviso de pedidos de la carta en todas las pantallas del personal que atiende mesas (ver public/js/aviso-carta.js)
+    res.locals.avisoCarta = c.carta_activa && c.carta_pedidos && c.usa_mesas ? { voz: !!c.carta_voz, repetir: !!c.carta_repetir } : null;
     res.locals.local = { nombre: c.nombre_negocio === 'Mi Negocio' ? '' : c.nombre_negocio, foto: c.foto_rev ? `/foto-local?v=${c.foto_rev}` : estaticos.v('/img/local.webp'), fotoPropia: !!c.foto_rev };
     next();
 });
-
-// Abono del sistema (Central de cobros): "Mi plan", avisos al celular y suspensión. Solo lo ve el administrador.
-const deAbono = { ambitoDe: () => 'local', esDueno: (req) => req.session?.user?.rol === 'administrador' };
-app.use(abono.bloqueo({ ...deAbono, conSesion: (req) => !!req.session?.user, libres: /^\/(mi-plan|login|logout|carta|avisos|foto-local|sin-internet|salud|sw\.js|app\.webmanifest|api\/mi-plan|api\/push)(\/|$)/ }));
-app.use(abono.rutas(deAbono));
 
 // Para saber si el sistema está vivo (monitoreo, reinicio automático). No devuelve datos.
 // Programa que guarda en el equipo las pantallas de venta, para cuando se corta internet
@@ -120,25 +118,20 @@ app.use('/carta', require('./routes/carta'));      // carta digital (QR)
 app.use('/avisos', require('./routes/avisos'));    // pantalla de pedidos listos
 
 // ---- Inicio según rol: el administrador entra al Dashboard, el cajero a la Caja ----
-app.get('/', requireAuth, (req, res) => {
-    const { rol } = req.session.user;
-    if (rol === 'mesero') return res.redirect('/mesas');
-    if (rol === 'cocinero') return res.redirect('/cocina');
-    if (rol === 'cajero') return res.redirect('/caja');
-    res.redirect('/dashboard');
-});
+app.get('/', requireAuth, (req, res) => res.redirect(permisos.inicio(req.session.user)));   // lo primero que puede usar cada uno
 
 // ---- Rutas privadas (cada router además protege sus acciones de escritura) ----
+// Cada sección se abre según lo tildado en Usuarios y lo prendido en Configuración → Forma de trabajo (ver lib/permisos.js)
 const admin = requireRole('administrador');
-const atencion = requireRole('mesero', 'cajero', 'administrador');             // salón: mesas y clientes (el cajero también, si el local atiende mesas)
-const caja = requireRole('mesero', 'cajero', 'administrador');                 // venta, tickets y consulta de productos
-const todos = requireRole('cocinero', 'mesero', 'cajero', 'administrador');
+const atencion = requirePermiso('clientes', 'caja', 'mesas');                  // buscar o cargar un cliente al cobrar
+const venta = requirePermiso('caja', 'mesas', 'productos', 'ventas', 'pedidos');   // consultar productos y tickets
+const todos = requireAuth;
 
 app.use(['/usuarios', '/api/usuarios'], admin, require('./routes/usuarios'));
 app.use(['/clientes', '/api/clientes'], atencion, require('./routes/clientes'));
-app.use(['/productos', '/api/productos'], caja, require('./routes/productos'));
-app.use('/api/facturas', caja, require('./routes/facturas'));
-app.use(['/mesas', '/api/mesas'], caja, require('./routes/mesas'));   // el cajero solo accede a la venta en caja (ver routes/mesas.js)
+app.use(['/productos', '/api/productos'], venta, require('./routes/productos'));
+app.use('/api/facturas', venta, require('./routes/facturas'));
+app.use(['/mesas', '/api/mesas'], requirePermiso('caja', 'mesas'), require('./routes/mesas'));   // sin "Mesas", la Caja solo usa la venta rápida (ver routes/mesas.js)
 app.use(['/cocina', '/api/cocina'], todos, require('./routes/cocina'));
 // Agregados de un toque (salsas, "sin cebolla"…): { productoId: ['Mostaza', ...] }
 const opcionesPorProducto = () => {
@@ -146,25 +139,25 @@ const opcionesPorProducto = () => {
     db.all('SELECT producto_padre_id AS id, nombre FROM producto_hijos_items ORDER BY orden, nombre, id').forEach((o) => { (out[o.id] ||= []).push(o.nombre); });
     return out;
 };
-app.get('/caja', requireAuth, requireRole('administrador', 'cajero'), (req, res) => {   // venta rápida (antes era la pantalla de inicio)
+const caja = requirePermiso('caja');
+app.get('/caja', requireAuth, caja, (req, res) => {   // venta rápida (antes era la pantalla de inicio)
     res.render('caja', {
         medios: medios.activos(), envioCosto: config.get().envio_costo, bloquearStock: !!config.get().stock_bloquear, disponibles: stock.disponibles(),
         opciones: opcionesPorProducto(),
         productos: db.all('SELECT id, nombre, precio_unidad, categoria, descripcion, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = \'producto\' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE'),
     });
 });
-app.get('/caja/disponibles', requireAuth, requireRole('administrador', 'cajero'), (req, res) => res.json(stock.disponibles()));
+app.get('/caja/disponibles', requireAuth, caja, (req, res) => res.json(stock.disponibles()));
 // Ventas sin internet: datos para armar los tickets en el equipo y letra que identifica a cada equipo
-app.get('/caja/ticket-base', requireAuth, requireRole('administrador', 'cajero'), (req, res) => res.set('Cache-Control', 'no-cache').json(sinInternet.baseTickets()));
-app.post('/caja/equipo', requireAuth, requireRole('administrador', 'cajero'), (req, res) => res.json({ letra: sinInternet.nuevaLetra() }));
-app.use('/pedidos', requireRole('administrador', 'cajero'), require('./routes/pedidos'));
-app.use('/stock', admin, require('./routes/stock'));
-app.use('/dashboard', admin, require('./routes/dashboard'));
-app.use('/carta-digital', admin, require('./routes/carta-admin'));
+app.get('/caja/ticket-base', requireAuth, caja, (req, res) => res.set('Cache-Control', 'no-cache').json(sinInternet.baseTickets()));
+app.post('/caja/equipo', requireAuth, caja, (req, res) => res.json({ letra: sinInternet.nuevaLetra() }));
+app.use('/pedidos', requirePermiso('pedidos', 'caja'), require('./routes/pedidos'));   // la Caja también toma pedidos ("Pedido"); el tablero es de "Pedidos" (ver routes/pedidos.js)
+app.use('/stock', requirePermiso('stock'), require('./routes/stock'));
+app.use('/dashboard', requirePermiso('resumen'), require('./routes/dashboard'));
+app.use('/carta-digital', requirePermiso('carta'), require('./routes/carta-admin'));
 app.use('/registro', admin, require('./routes/registro'));
-app.use('/cierre', requireRole('administrador', 'cajero'), require('./routes/cierre'));
-app.use('/ventas', requireRole('administrador', 'cajero'), require('./routes/ventas'));   // anular y exportar: solo administrador (ver routes/ventas.js)
-app.get('/mi-plan', admin, (req, res) => res.render('mi-plan'));
+app.use('/cierre', requirePermiso('cierre', 'caja'), require('./routes/cierre'));      // la Caja abre el turno y ve su estado; cerrar el turno es de "Cierre de caja"
+app.use('/ventas', requirePermiso('ventas', 'ventas_todas', 'caja'), require('./routes/ventas'));   // otros días, exportar y anular: "Todas las ventas" (ver routes/ventas.js)
 app.use('/configuracion', admin, require('./routes/configuracion'));
 
 app.get('/ayuda', requireAuth, (req, res) => res.render('ayuda'));
@@ -188,7 +181,7 @@ app.use((err, req, res, next) => {   // eslint-disable-line no-unused-vars
     if (status >= 500) console.error(`[error] ${req.method} ${req.originalUrl}:`, err);
     if (res.headersSent) return next(err);
 
-    if (esApi(req)) return res.status(status).json({ error: mensaje });
+    if (esApi(req)) return res.status(status).json({ ...(status < 500 && err.extra ? err.extra : {}), error: mensaje });
     res.status(status).render('error', { error: { message: mensaje, stack: '' } });
 });
 
@@ -223,7 +216,6 @@ if (require.main === module) {
         if (server.address().address !== '127.0.0.1') ipsLocales().forEach((ip) => console.log(`  Desde otro equipo o celular en la misma red: http://${ip}:${port}`));
         if (!db.get('SELECT 1 AS x FROM usuarios LIMIT 1')) console.log('Primer uso: abrí el sistema en el navegador para crear el administrador.');
         programarBackups();
-        abono.iniciar();
         process.on('SIGINT', () => apagar(server));
         process.on('SIGTERM', () => apagar(server));
     }).catch((e) => { console.error(e.message); process.exit(1); });

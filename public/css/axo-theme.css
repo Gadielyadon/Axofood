@@ -215,3 +215,66 @@ body.con-menu { padding-left: var(--menu); }
 
 /* Lo oculto, oculto: aunque la clase diga otra cosa */
 [hidden] { display: none !important; }
+
+/* ---- Pago mixto (Caja, Pedidos, Mesa) ---- */
+.pm { display: grid; gap: 10px; margin-bottom: 12px; }
+.pm-paso { display: grid; gap: 6px; padding: 10px; border-radius: 14px; background: var(--hundido, #EEF0F3); }
+.pm-rot { font-size: .8rem; font-weight: 700; color: #4C545E; }
+.pm-rot strong { color: var(--tinta, #23272E); font-size: .95rem; }
+.pm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.pm-chip { border: 0; border-radius: 10px; padding: 6px 10px; background: #fff; font-size: .8rem; font-weight: 600; color: #3C434D; display: inline-flex; align-items: center; gap: 5px;
+    box-shadow: inset 0 0 0 1px var(--linea, #DADDE2), 0 2px 0 var(--canto, #C9CDD3); }
+.pm-chip.on { background: var(--mostaza, #FFC107); color: var(--tinta, #23272E); box-shadow: 0 1px 0 var(--mostaza-canto, #C99500); }
+.pm-chip:focus-visible { outline: 2px solid var(--tinta, #23272E); }
+.pm-monto { font-weight: 700; }
+.pm-error { font-size: .8rem; color: #B0282D; font-weight: 600; }
+.mixto-panel[hidden], #cobroMixto[hidden], #cobroSimple[hidden] { display: none !important; }
+.modo-pedido .mixto-panel { display: none !important; }
+
+/* Envío / Retira (Mesas → Pedido) */
+.seg-entrega { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg-entrega button { border: 0; border-radius: 14px; padding: 12px 8px; background: #EEF0F3; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; color: #3C434D; }
+.seg-entrega button .bi { font-size: 1.5rem; }
+.seg-entrega button.on { background: #FF9F1C; color: #23272E; box-shadow: 0 3px 0 #C9740A; }
+#pSoloEnvio[hidden] { display: none; }
+
+/* ---- Aviso de pedidos de la carta (public/js/aviso-carta.js) ---- */
+.aviso-carta { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1090; display: flex; align-items: center; gap: 12px; max-width: calc(100% - 28px);
+    padding: 10px 12px 10px 14px; border-radius: 16px; background: #2F80ED; color: #fff; text-decoration: none; box-shadow: 0 10px 28px rgba(28,93,181,.45); animation: aviso-baja .35s ease-out; }
+.aviso-carta:hover, .aviso-carta:focus { color: #fff; }
+.aviso-carta:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.aviso-carta > .bi { font-size: 1.5rem; }
+.aviso-carta span { display: grid; font-size: .85rem; font-weight: 600; line-height: 1.25; min-width: 0; }
+.aviso-carta span b { font-size: .95rem; font-weight: 800; }
+.aviso-carta .ver { display: block; background: #fff; color: #1C5DB5; font-weight: 800; border-radius: 10px; padding: 6px 12px; font-size: .85rem; }
+@keyframes aviso-baja { from { transform: translate(-50%, -14px); opacity: 0; } }
+.activar-sonido { position: fixed; right: 16px; bottom: 16px; z-index: 1090; border: 0; border-radius: 999px; padding: 10px 16px; background: var(--tinta); color: #fff; font-weight: 700; font-size: .85rem;
+    display: flex; align-items: center; gap: 8px; box-shadow: 0 8px 20px rgba(0,0,0,.3); }
+.activar-sonido .bi { font-size: 1.1rem; }
+@media (prefers-reduced-motion: reduce) { .aviso-carta { animation: none; } }
+@media (max-width: 991px) { .activar-sonido { bottom: 84px; } }
+
+/* ---- Configuración → Forma de trabajo ---- */
+.plantillas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.plantilla { border: 0; border-radius: 16px; padding: 14px; background: #F6F7F9; text-align: left; display: grid; gap: 4px; color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linea); }
+.plantilla .bi { font-size: 1.5rem; }
+.plantilla b { font-size: .95rem; }
+.plantilla span { font-size: .78rem; color: #5C6570; line-height: 1.3; }
+.plantilla.on { background: var(--mostaza-luz); box-shadow: inset 0 0 0 2px var(--mostaza); }
+.plantilla:focus-visible { outline: 2px solid var(--tinta); }
+.sub-opcion { margin: -4px 0 12px 14px; padding: 10px 12px; border-left: 3px solid var(--mostaza); background: #FAFAFB; border-radius: 0 12px 12px 0; display: grid; gap: 8px; }
+.sub-opcion[hidden] { display: none; }
+.seg-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 360px; }
+.seg-2 input, .cocina-modos input { position: absolute; opacity: 0; }
+.seg-2 span { display: block; text-align: center; padding: 8px; border-radius: 10px; background: #EEF0F3; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.seg-2 input:checked + span { background: var(--mostaza); }
+.seg-2 input:focus-visible + span, .cocina-modos input:focus-visible + span { outline: 2px solid var(--tinta); }
+.ajuste-bloque { padding: 12px 0; border-top: 1px solid var(--linea); display: grid; gap: 8px; }
+.cocina-modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cocina-modos label { margin: 0; }
+.cocina-modos span { display: grid; gap: 3px; height: 100%; padding: 10px 12px; border-radius: 12px; background: #F6F7F9; box-shadow: inset 0 0 0 1px var(--linea); cursor: pointer; }
+.cocina-modos small { color: #5C6570; font-size: .76rem; line-height: 1.3; }
+.cocina-modos input:checked + span { background: var(--mostaza-luz); box-shadow: inset 0 0 0 2px var(--mostaza); }
+#subAvisos.apagado { opacity: .5; }
+#cardCocina[hidden] { display: none; }
+@media (max-width: 767px) { .plantillas, .cocina-modos { grid-template-columns: 1fr; } }

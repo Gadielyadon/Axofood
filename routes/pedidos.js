@@ -13,12 +13,15 @@ const { prepararItems, enviarACocina } = require('../lib/venta');
 const { registrar } = require('../lib/registro');
 const { Router, HttpError, entero, texto, redondear } = require('../lib/http');
 
+const { requirePermiso } = require('../middleware/auth');
+
 const router = Router();
+const tablero = requirePermiso('pedidos');   // el tablero; la Caja solo toma el pedido ("Pedido") y lo imprime
 const nombreDe = (req) => req.session.user.nombre || req.session.user.usuario;
 const digitos = (t) => String(t || '').replace(/\D/g, '');
 
-router.get('/', (req, res) => res.render('pedidos', { medios: medios.activos(), negocio: config.get().nombre_negocio }));
-router.get('/datos', porCambios, (req, res) => res.json(pedidos.tablero()));
+router.get('/', tablero, (req, res) => res.render('pedidos', { medios: medios.activos(), negocio: config.get().nombre_negocio }));
+router.get('/datos', tablero, porCambios, (req, res) => res.json(pedidos.tablero()));
 
 // Clientes ya conocidos, para no volver a escribir la dirección
 router.get('/clientes', (req, res) => {
@@ -91,7 +94,7 @@ router.post('/', (req, res) => {
 });
 
 // Corregir los datos de contacto y entrega (los productos no cambian)
-router.put('/:id(\\d+)', (req, res) => {
+router.put('/:id(\\d+)', tablero, (req, res) => {
     const p = pedidos.uno(entero(req.params.id));
     if (['entregado', 'cancelado'].includes(p.etapa)) throw new HttpError(409, 'El pedido ya está terminado');
     const d = datosEntrega(req.body);
@@ -105,27 +108,27 @@ router.put('/:id(\\d+)', (req, res) => {
 
 const entregarItems = (id) => db.run(`UPDATE pedido_items SET estado = 'servido', servido_at = ahora() WHERE pedido_id = ? AND estado = 'listo'`, id);
 
-router.post('/:id(\\d+)/salio', (req, res) => {
+router.post('/:id(\\d+)/salio', tablero, (req, res) => {
     const p = pedidos.uno(entero(req.params.id));
     if (p.entrega !== 'envio' || p.etapa !== 'listo') throw new HttpError(409, 'El pedido todavía no está listo para salir');
     db.tx(() => { entregarItems(p.id); db.run('UPDATE pedidos SET salio_at = ahora() WHERE id = ?', p.id); });
     res.json({ ok: true });
 });
 
-router.post('/:id(\\d+)/cobrar', (req, res) => {
-    const venta = db.tx(() => pedidos.cobrar(pedidos.uno(entero(req.params.id)), { formaPago: req.body.forma_pago, rol: req.session.user.rol, usuario: nombreDe(req) }));
+router.post('/:id(\\d+)/cobrar', tablero, (req, res) => {
+    const venta = db.tx(() => pedidos.cobrar(pedidos.uno(entero(req.params.id)), { formaPago: req.body.forma_pago, pagos: req.body.pagos, rol: req.session.user.rol, usuario: nombreDe(req) }));
     res.json({ factura_id: venta.facturaId, total: venta.total });
 });
 
 // Entregar. Si falta cobrar, hay que decir con qué pagó.
-router.post('/:id(\\d+)/entregar', (req, res) => {
+router.post('/:id(\\d+)/entregar', tablero, (req, res) => {
     const out = db.tx(() => {
         const p = pedidos.uno(entero(req.params.id));
         if (p.etapa !== (p.entrega === 'envio' ? 'camino' : 'listo')) throw new HttpError(409, 'El pedido ya cambió de etapa. Se actualizó la pantalla.');
         let facturaId = p.factura_id;
         if (!p.pagado) {
-            if (!req.body.forma_pago) throw new HttpError(400, 'Falta cobrar el pedido');
-            facturaId = pedidos.cobrar(p, { formaPago: req.body.forma_pago, rol: req.session.user.rol, usuario: nombreDe(req) }).facturaId;
+            if (!req.body.forma_pago && !Array.isArray(req.body.pagos)) throw new HttpError(400, 'Falta cobrar el pedido');
+            facturaId = pedidos.cobrar(p, { formaPago: req.body.forma_pago, pagos: req.body.pagos, rol: req.session.user.rol, usuario: nombreDe(req) }).facturaId;
         }
         entregarItems(p.id);
         db.run('UPDATE pedidos SET entregado_at = ahora() WHERE id = ?', p.id);
@@ -134,7 +137,7 @@ router.post('/:id(\\d+)/entregar', (req, res) => {
     res.json(out);
 });
 
-router.post('/:id(\\d+)/cancelar', (req, res) => {
+router.post('/:id(\\d+)/cancelar', tablero, (req, res) => {
     const motivo = texto(req.body.motivo, 'El motivo', { max: 200, requerido: true });
     const p = pedidos.uno(entero(req.params.id));
     if (p.pagado) throw new HttpError(409, 'Ya está cobrado: el administrador tiene que anular la venta desde Ventas');

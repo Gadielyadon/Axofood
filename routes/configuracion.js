@@ -25,16 +25,26 @@ const GRUPOS = {
         telefono: texto(b.telefono, 'El teléfono', { max: 50 }),
         nit: texto(b.nit, 'El CUIT', { max: 50 }),
     }),
-    modo_trabajo: (b) => ({ modo_trabajo: MODOS.includes(b.modo_trabajo) ? b.modo_trabajo : 'salon', mesas_en_mostrador: flag(b.mesas_en_mostrador) }),
+    // Pantalla principal (Caja o Mesas). Desde formularios viejos también decide si hay Mesas; el nuevo lo pisa con "secciones_enviado".
+    modo_trabajo: (b) => {
+        const modo = MODOS.includes(b.modo_trabajo) ? b.modo_trabajo : 'salon';
+        return { modo_trabajo: modo, mod_mesas: modo !== 'mostrador' || flag(b.mesas_en_mostrador) ? 1 : 0 };
+    },
     cocina_enviado: (b) => {
         const alerta = entre(b.cocina_alerta_min, 1, 120, 5);
         return {
-            cocina_sin_pantalla: flag(b.cocina_sin_pantalla),
+            cocina_modo: flag(b.cocina_auto_listo_comanda) ? 'comanda' : flag(b.cocina_sin_pantalla) ? 'manual' : 'pantalla',   // formularios viejos
             cocina_saltear_preparando: flag(b.cocina_saltear_preparando),
-            cocina_auto_listo_comanda: flag(b.cocina_auto_listo_comanda),
             cocina_alerta_min: alerta,
             cocina_critico_min: Math.max(alerta + 1, entre(b.cocina_critico_min, 2, 240, 10)),   // el rojo siempre llega después del ámbar
         };
+    },
+    // Forma de trabajo por secciones (va después de los grupos de arriba: si viene, manda)
+    secciones_enviado: (b) => {
+        const mesas = flag(b.mod_mesas) ? 1 : 0;
+        const cocina = ['pantalla', 'manual', 'comanda'].includes(b.cocina_modo) ? b.cocina_modo : 'pantalla';
+        return { mod_mesas: mesas, mod_pedidos: flag(b.mod_pedidos) ? 1 : 0, mod_avisos: cocina !== 'comanda' && flag(b.mod_avisos) ? 1 : 0, cocina_modo: cocina,
+            modo_trabajo: mesas && b.modo_trabajo === 'salon' ? 'salon' : 'mostrador' };   // sin Mesas, la pantalla principal es la Caja
     },
     caja_enviado: (b) => ({ caja_exigir_apertura: flag(b.caja_exigir_apertura), stock_bloquear: flag(b.stock_bloquear), envio_costo: entre(b.envio_costo, 0, 1e6, 0) }),
     tickets_enviado: (b) => ({

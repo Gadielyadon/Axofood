@@ -515,7 +515,7 @@ test('pantalla de tickets: cliente y cocina juntos, o solo uno', async () => {
     assert.ok(!cocinaSola.includes('id="ticket-cliente"') && cocinaSola.includes('id="ticket-cocina"'));
     const ninguno = (await cajero.get(`${base}?cliente=0&cocina=0`)).data;
     assert.ok(!ninguno.includes('id="ticket-cliente"') && !ninguno.includes('id="ticket-cocina"'));
-    assert.equal((await mesero.get(`${base}`)).status, 200, 'el mesero también puede reimprimir');
+    assert.equal((await mesero.get(`${base}`)).status, 403, 'con Mesas apagada, el mozo no tiene nada que hacer acá');
 });
 
 test('tickets opcionales: se pueden apagar uno por uno', async () => {
@@ -523,10 +523,9 @@ test('tickets opcionales: se pueden apagar uno por uno', async () => {
     const ajustar = (campos) => admin.post('/configuracion', { _tab: 'tickets', tickets_enviado: '1', ...campos }, { form: true });
     await ajustar({ ticket_cliente: '1' });
     assert.deepEqual((await vender()).data.tickets, { cliente: true, cocina: false });
-    assert.equal((await mesero.post('/api/mesas/abrir', { mesa_id: mesaId })).data.ticket_cocina, false, 'la pantalla de mesas se entera por /abrir');
     await ajustar({ ticket_cocina: '1' });
     assert.deepEqual((await vender()).data.tickets, { cliente: false, cocina: true });
-    assert.equal((await mesero.get('/api/facturas/config/impresion')).data.ticket_cliente, false);
+    assert.equal((await cajero.get('/api/facturas/config/impresion')).data.ticket_cliente, false);
     await ajustar({});
     const r = await vender();
     assert.deepEqual(r.data.tickets, { cliente: false, cocina: false });
@@ -627,8 +626,8 @@ test('cocina: solo se mueve si hay permiso, y "la cocina no usa la pantalla" se 
     assert.equal((await moverPedido(mesero, id, ['enviado'], 'preparando')).status, 403);
 
     await configurarCocina({ cocina_sin_pantalla: '1', cocina_alerta_min: '3', cocina_critico_min: '2' });
-    const cfg = db.get('SELECT cocina_sin_pantalla AS s, cocina_alerta_min AS a, cocina_critico_min AS c FROM configuracion');
-    assert.deepEqual({ ...cfg }, { s: 1, a: 3, c: 4 }, 'el rojo siempre llega después del ámbar');
+    const cfg = db.get('SELECT cocina_modo AS s, cocina_alerta_min AS a, cocina_critico_min AS c FROM configuracion');
+    assert.deepEqual({ ...cfg }, { s: 'manual', a: 3, c: 4 }, 'el rojo siempre llega después del ámbar');
     assert.equal((await moverPedido(cajero, id, ['enviado'], 'preparando')).status, 200);
     assert.equal((await moverPedido(mesero, id, ['preparando'], 'listo')).status, 200);
     assert.equal((await moverPedido(cajero, id, ['listo'], 'servido')).status, 200);
@@ -636,7 +635,7 @@ test('cocina: solo se mueve si hay permiso, y "la cocina no usa la pantalla" se 
     // Las otras pestañas de Configuración no pisan estas opciones
     await admin.post('/configuracion', { _tab: 'modo', tickets_enviado: '1', modo_trabajo: 'salon', ticket_cliente: '1', ticket_cocina: '1' }, { form: true });
     await admin.post('/configuracion', { nombre_negocio: 'Mi Resto' }, { form: true });
-    assert.equal(db.get('SELECT cocina_sin_pantalla AS s FROM configuracion').s, 1);
+    assert.equal(db.get('SELECT cocina_modo AS s FROM configuracion').s, 'manual');
 
     // La pantalla recibe las opciones
     const html = (await cocinero.get('/cocina')).data;
@@ -791,7 +790,7 @@ test('mesas: Pedir manda todo junto, la comanda lleva el nombre y la mesa', asyn
     const p = await cajero.post(`/api/mesas/pedidos/${cuentaBarra}/pedir`);
     assert.equal(p.data.item_ids.length, 2);
     assert.equal((await cajero.post(`/api/mesas/pedidos/${cuentaBarra}/pedir`)).data.item_ids.length, 0, 'lo ya pedido no se repite');
-    const comanda = (await cajero.get(`/api/mesas/pedidos/${cuentaBarra}/comanda?items=${p.data.item_ids.join(',')}`)).data;
+    const comanda = (await cajero.get(`/api/mesas/pedidos/${cuentaBarra}/comanda?item_ids=${p.data.item_ids.join(',')}`)).data;
     assert.match(comanda, /Familia Ibáñez/);
     assert.match(comanda, /Barra/);
     assert.match(comanda, /sin hielo/);

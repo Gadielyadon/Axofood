@@ -107,3 +107,4 @@ main:has(> .conexion) .carrito-col { top: 64px; } main:has(> .conexion) .carrito
 .prod-card .desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; font-size: .8rem; font-weight: 500; line-height: 1.25; color: #4C545E; }
 .prod-card .info:has(.desc) { justify-content: flex-start; }
 .prod-card .info:has(.desc) .precio { margin-top: auto; }
+.metodos:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; } .metodos:has(> :nth-child(5)) .metodo-btn { font-size: .64rem; letter-spacing: -.02em; padding: 8px 2px 7px; }

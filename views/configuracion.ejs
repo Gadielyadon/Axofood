@@ -77,19 +77,45 @@
             <div class="tab-pane <%= pestana === 'modo' ? 'show active' : '' %>" id="tab-modo" role="tabpanel">
                 <form action="/configuracion" method="POST">
                     <input type="hidden" name="_tab" value="modo"><input type="hidden" name="cocina_enviado" value="1"><input type="hidden" name="caja_enviado" value="1">
-                    <div class="row g-3 mb-4">
-                        <div class="col-md-6"><label class="opcion"><input type="radio" name="modo_trabajo" value="mostrador" <%= config.modo_trabajo === 'mostrador' ? 'checked' : '' %>><span><b>Mostrador</b>Panchería, hamburguesería, carrito. Se pide y se paga en caja, para llevar o comer en el local. El cliente retira con su número.</span></label></div>
-                        <div class="col-md-6"><label class="opcion"><input type="radio" name="modo_trabajo" value="salon" <%= config.modo_trabajo !== 'mostrador' ? 'checked' : '' %>><span><b>Salón con mesas</b>Bar o restaurante, con mesas adentro o afuera. El mesero carga el pedido en la mesa y se cobra al final. También vende para llevar.</span></label></div>
-                    </div>
-                    <div class="card"><div class="card-body">
-                        <% ajuste('mesas_en_mostrador', config.mesas_en_mostrador, 'En mostrador, también atiendo mesas', 'El cajero ve Caja y Mesas. La Caja para lo que se lleva; las mesas quedan abiertas toda la noche y se cobran al final. Todo entra en la misma caja.'); %>
+                    <input type="hidden" name="secciones_enviado" value="1">
+                    <div class="card"><div class="card-header">Empezá con una plantilla</div><div class="card-body">
+                        <div class="plantillas">
+                            <button type="button" class="plantilla" data-plantilla="rotiseria"><i class="bi bi-shop-window"></i><b>Rotisería / mostrador</b><span>Se pide y se paga en la Caja. Retiran con su número.</span></button>
+                            <button type="button" class="plantilla" data-plantilla="mesas"><i class="bi bi-grid-3x3-gap"></i><b>Mostrador con mesas</b><span>Caja para lo que se lleva y Mesas para los que se sientan. Sin pantalla de cocina.</span></button>
+                            <button type="button" class="plantilla" data-plantilla="bar"><i class="bi bi-cup-straw"></i><b>Bar / restaurante</b><span>Mozos en las mesas, pantalla de cocina y Caja.</span></button>
+                        </div>
+                        <p class="nota mt-2 mb-0">La plantilla tilda las secciones de abajo. Después podés cambiar lo que quieras y tocar <b>Guardar</b>.</p>
                     </div></div>
-                    <p class="nota">Cambiar de modo no borra nada: solo cambia qué pantallas se ven.</p>
 
-                    <div class="card"><div class="card-header">Cocina</div><div class="card-body">
-                        <% ajuste('cocina_sin_pantalla', config.cocina_sin_pantalla, 'La cocina no usa la pantalla', `El ${quien} pasa los pedidos de una etapa a otra a medida que la cocina avisa.`); %>
+                    <div class="card"><div class="card-header">Secciones que usa el local</div><div class="card-body">
+                        <label class="ajuste"><span><b>Caja</b><span class="nota">Venta rápida, abrir y cerrar la caja. Siempre prendida.</span></span><span class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" checked disabled aria-label="Caja, siempre prendida"></span></label>
+                        <% ajuste('mod_mesas', config.mod_mesas, 'Mesas', 'Mesas, zonas y plano. También los pedidos con motito (envío o retira) y pedir desde la carta con QR.'); %>
+                        <div class="sub-opcion" id="subPrincipal">
+                            <span class="nota">¿Dónde se toman la mayoría de los pedidos? Es la primera pantalla del menú.</span>
+                            <div class="seg-2">
+                                <label><input type="radio" name="modo_trabajo" value="mostrador" <%= config.modo_trabajo === 'mostrador' ? 'checked' : '' %>><span>En la Caja</span></label>
+                                <label><input type="radio" name="modo_trabajo" value="salon" <%= config.modo_trabajo !== 'mostrador' ? 'checked' : '' %>><span>En las Mesas</span></label>
+                            </div>
+                        </div>
+                        <% ajuste('mod_pedidos', config.mod_pedidos, 'Pedidos por teléfono y WhatsApp', 'El tablero de envíos y retiros y el botón “Pedido” de la Caja. Los pedidos con motito de Mesas no lo necesitan.'); %>
+                        <div class="ajuste-bloque">
+                            <b>Cocina</b>
+                            <div class="cocina-modos">
+                                <label><input type="radio" name="cocina_modo" value="comanda" <%= config.cocina_modo === 'comanda' ? 'checked' : '' %>><span><b>Solo la comanda impresa</b><small>Sale la comanda y listo: el pedido queda terminado solo. Sin pantalla de Cocina.</small></span></label>
+                                <label><input type="radio" name="cocina_modo" value="pantalla" <%= config.cocina_modo === 'pantalla' ? 'checked' : '' %>><span><b>Pantalla de cocina</b><small>La cocina ve los pedidos y marca “preparando” y “listo”.</small></span></label>
+                                <label><input type="radio" name="cocina_modo" value="manual" <%= config.cocina_modo === 'manual' ? 'checked' : '' %>><span><b>Sin pantalla, pero aviso cuando está listo</b><small>El <%= quien %> marca “listo” cuando la cocina avisa (sirve para el llamador de números).</small></span></label>
+                            </div>
+                        </div>
+                        <div id="subAvisos"><% ajuste('mod_avisos', config.mod_avisos, 'Pantalla de avisos (llamador)', 'Una tele o tablet que muestra “#012 listo” para que retiren. Necesita que alguien marque “listo”.'); %></div>
+                        <div class="ajuste-bloque carta-estado">
+                            <b>Pedir desde la carta (QR)</b>
+                            <span class="nota"><%= !config.mod_mesas ? 'Necesita Mesas prendida.' : config.carta_pedidos ? 'Prendido.' : 'Apagado.' %> Se prende y se configura en <a href="/carta-digital">Carta digital</a>.</span>
+                        </div>
+                    </div></div>
+                    <p class="nota">Apagar una sección no borra nada: solo deja de verse en el menú y en las pantallas.</p>
+
+                    <div class="card" id="cardCocina"><div class="card-header">Pantalla de cocina</div><div class="card-body">
                         <% ajuste('cocina_saltear_preparando', config.cocina_saltear_preparando, 'Sin la etapa “Preparando”', 'Los pedidos pasan directo de “Por preparar” a “Listos”.'); %>
-                        <% ajuste('cocina_auto_listo_comanda', config.cocina_auto_listo_comanda, 'Mesas: la cocina trabaja solo con la comanda impresa', 'Al tocar “Pedir” en una mesa sale la comanda y queda como entregado. No pasa por la pantalla de Cocina ni hay que marcar nada.'); %>
                         <div class="row g-3 mt-1">
                             <div class="col-6"><label class="form-label" for="cocinaAlerta">Amarillo a los</label><div class="input-group"><input type="number" class="form-control" id="cocinaAlerta" name="cocina_alerta_min" min="1" max="120" value="<%= Number(config.cocina_alerta_min) || 5 %>"><span class="input-group-text">min</span></div></div>
                             <div class="col-6"><label class="form-label" for="cocinaCritico">Rojo a los</label><div class="input-group"><input type="number" class="form-control" id="cocinaCritico" name="cocina_critico_min" min="2" max="240" value="<%= Number(config.cocina_critico_min) || 10 %>"><span class="input-group-text">min</span></div></div>

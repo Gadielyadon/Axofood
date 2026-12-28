@@ -3,9 +3,8 @@
   const u = (typeof user !== 'undefined' && user) ? user : null;
   const rol = u ? String(u.rol || '').toLowerCase() : '';
   const mostrador = (typeof modo !== 'undefined' && modo === 'mostrador');
-  const conMesas = !mostrador || (typeof usaMesas !== 'undefined' && usaMesas);   // mostrador que también atiende mesas
   const iniciales = u ? String(u.nombre || u.usuario || '?').trim().split(/\s+/).slice(0, 2).map((x) => x.charAt(0)).join('').toUpperCase() : '';
-  const etiquetaRol = { administrador: 'Administrador', mesero: 'Mesero', cajero: 'Cajero', cocinero: 'Cocinero' }[rol] || rol;
+  const etiquetaRol = { administrador: 'Administrador', mesero: 'Mozo', cajero: 'Cajero', cocinero: 'Cocina' }[rol] || rol;
   const nombreLocal = (typeof local !== 'undefined' && local.nombre) || 'AxoFood';
 
   // clave: [dirección, icono, texto, se abre aparte]
@@ -14,17 +13,16 @@
     pedidos: ['/pedidos', 'bi-telephone', 'Pedidos'], cocina: ['/cocina', 'bi-fire', 'Cocina'], avisos: ['/avisos', 'bi-tv', 'Avisos', true],
     ventas: ['/ventas', 'bi-receipt', 'Ventas'], cierre: ['/cierre', 'bi-safe2', 'Cierre de caja'], dashboard: ['/dashboard', 'bi-bar-chart', 'Resumen'],
     productos: ['/productos', 'bi-box-seam', 'Productos'], stock: ['/stock', 'bi-boxes', 'Stock'], carta: ['/carta-digital', 'bi-qr-code', 'Carta digital'], clientes: ['/clientes', 'bi-person-vcard', 'Clientes'],
-    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], miplan: ['/mi-plan', 'bi-wallet2', 'Mi plan'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
+    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
   };
-  const salon = conMesas ? ['mesas'] : [];
-  const mesasCaja = mostrador && conMesas ? ['mesas'] : [];
-  const MENU = {
-    administrador: [['Atención', mostrador ? ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos'] : [...salon, 'caja', 'pedidos', 'cocina', 'avisos']], ['Negocio', ['dashboard', 'ventas', 'cierre', 'productos', 'stock', 'carta', 'clientes']], ['Sistema', ['usuarios', 'registro', 'configuracion', 'miplan', 'ayuda']]],
-    cajero: [['Atención', ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos']], ['Mi turno', ['ventas', 'cierre']], ['Sistema', ['ayuda']]],
-    mesero: [['Atención', ['mesas', 'cocina', 'clientes']], ['Sistema', ['ayuda']]],
-    cocinero: [['Atención', ['cocina', 'avisos']], ['Sistema', ['ayuda']]],
-  }[rol] || [];
-  const ABAJO = { administrador: mostrador ? ['caja', ...mesasCaja, 'pedidos', mesasCaja.length ? 'ventas' : 'cocina', ...(mesasCaja.length ? [] : ['ventas'])] : ['mesas', 'caja', 'pedidos', 'cocina'], cajero: ['caja', ...mesasCaja, 'pedidos', 'ventas'], mesero: ['mesas', 'cocina', 'clientes'], cocinero: ['cocina', 'avisos'] }[rol] || [];
+  // Lo que ve cada uno sale de lo tildado en Usuarios y lo prendido en Forma de trabajo (lib/permisos.js)
+  const p = typeof puede === 'function' ? puede : () => false;
+  const conAvisos = typeof avisosActivos !== 'undefined' && avisosActivos && p('caja', 'cocina');
+  const atencion = [...(mostrador ? ['caja', 'mesas'] : ['mesas', 'caja']), 'pedidos', 'cocina'].filter((k) => p(k)).concat(conAvisos ? ['avisos'] : []);
+  const negocio = [p('resumen') && 'dashboard', p('ventas', 'ventas_todas') && 'ventas', p('cierre') && 'cierre', p('productos') && 'productos', p('stock') && 'stock', p('carta') && 'carta', p('clientes') && 'clientes'].filter(Boolean);
+  const sistema = [...(rol === 'administrador' ? ['usuarios', 'registro', 'configuracion'] : []), 'ayuda'];
+  const MENU = [['Atención', atencion], [rol === 'administrador' ? 'Negocio' : 'Mi turno', negocio], ['Sistema', sistema]].filter(([, l]) => l.length);
+  const ABAJO = [...atencion.filter((k) => k !== 'avisos'), ...negocio.filter((k) => k === 'ventas')].slice(0, 4);
   const CORTO = { cierre: 'Cierre' };
 %>
 <% const enlace = (k, corto) => { const s = SECCIONES[k]; %>
@@ -63,9 +61,9 @@
     <form method="POST" action="/logout"><button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-box-arrow-right me-2"></i>Cerrar sesión</button></form>
   </div>
 </nav>
-<% if (rol === 'administrador' || rol === 'cajero') { %>
+<% if (p('caja')) { %>
 <%# Al salir con la caja abierta, pregunta si hay que cerrarla (public/js/menu.js) %>
-<dialog class="axo-dialogo" id="dialogoSalir" data-rol="<%= rol %>" data-usuario="<%= u.nombre || u.usuario %>">
+<dialog class="axo-dialogo" id="dialogoSalir" data-rol="<%= rol === 'administrador' ? rol : 'cajero' %>" data-usuario="<%= u.nombre || u.usuario %>">
   <h5>La caja sigue abierta</h5>
   <p>¿La cerrás antes de salir?</p>
   <button type="button" class="btn btn-primary btn-lg" data-salir="cerrar">Cerrar la caja</button>
@@ -73,7 +71,7 @@
   <button type="button" class="btn btn-lg" data-salir="no">Quedarme</button>
 </dialog>
 <% } %>
-<script>window.__AXO__ = <%- json({ vende: rol === 'administrador' || rol === 'cajero', quien: u ? (u.nombre || u.usuario) : '' }) %>;</script>
+<script>window.__AXO__ = <%- json({ vende: p('caja'), copia: ['/caja', '/caja/ticket-base', '/ventas', '/ventas/datos', ...(p('pedidos') ? ['/pedidos', '/pedidos/datos'] : [])], quien: u ? (u.nombre || u.usuario) : '' }) %>;</script>
 <script src="<%= v('/js/conexion.js') %>"></script>
 <script src="<%= v('/js/menu.js') %>"></script>
-<% if (rol === 'administrador') { %><script src="<%= v('/js/avisos-abono.js') %>" data-silencio="/caja,/mesas,/cocina,/pedidos" data-donde="main > div, main, body > div:not(.axo-nav)" defer></script><% } %>
+<% if (typeof avisoCarta !== 'undefined' && avisoCarta && p('mesas')) { %><script>window.__AVISO_CARTA__ = <%- json(avisoCarta) %>;</script><script src="<%= v('/js/aviso-carta.js') %>" defer></script><% } %>

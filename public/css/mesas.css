@@ -75,3 +75,47 @@
 .mesa-editar:hover { background: rgba(255,255,255,.85); }
 .mesa-editar:focus-visible { outline: 2px solid var(--tinta); }
 .mesa-card .nombre { padding-right: 40px; }
+.mesa-box small.quien { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+
+/* ---- Pedidos para llevar (motito = envío, bolsita = retira): se ven hasta que se cobran ---- */
+.btn-pedido { font-weight: 700; }
+.llevar { margin: 2px 0 16px; }
+.llevar-tit { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1rem; margin-bottom: 8px; color: var(--tinta); }
+.llevar-tit .bi { font-size: 1.2rem; }
+.llevar-tit .cuenta { background: #FF9F1C; color: #23272E; border-radius: 999px; padding: 0 9px; font-size: .8rem; line-height: 1.6; }
+.llevar-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.llevar-card { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 10px; padding: 12px; border-radius: 18px; background: #fff; color: var(--tinta);
+    text-decoration: none; box-shadow: inset 0 0 0 2px #FF9F1C, 0 4px 0 #C9740A; min-height: 78px; }
+.llevar-card:hover { color: var(--tinta); background: #FFF7EB; }
+.llevar-card:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.llevar-card .ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: #FF9F1C; font-size: 1.45rem; color: #23272E; }
+.llevar-card.retira .ico { background: #FFD9A0; }
+.llevar-card .txt { display: grid; min-width: 0; }
+.llevar-card .txt b { font-size: 1rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llevar-card .txt small { font-size: .78rem; color: #4C545E; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.llevar-card .txt small.dir { font-weight: 500; }
+.llevar-card .pie { display: grid; justify-items: end; gap: 3px; }
+.llevar-card .pie b { font-size: 1.05rem; font-weight: 800; }
+.sin-pagar { font-size: .7rem; font-weight: 800; background: #FF9F1C; color: #23272E; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+
+
+/* ---- Pedidos que llegan desde la carta (QR): esperan que el cajero los acepte ---- */
+.carta-ped { margin: 2px 0 16px; }
+.carta-ped .llevar-tit .cuenta { background: #2F80ED; color: #fff; }
+.carta-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+.carta-card { background: #fff; border-radius: 18px; padding: 12px 14px; box-shadow: inset 0 0 0 2px #2F80ED, 0 4px 0 #1C5DB5; animation: llega .5s ease-out; }
+@keyframes llega { from { transform: translateY(-6px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .carta-card { animation: none; } }
+.carta-card .cab { display: flex; align-items: baseline; gap: 8px; }
+.carta-card .cab .mesa { background: #2F80ED; color: #fff; font-weight: 800; border-radius: 10px; padding: 2px 9px; font-size: .9rem; }
+.carta-card .cab b { font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
+.carta-card .cab small { color: #5C6570; font-weight: 600; font-size: .75rem; }
+.carta-card ul { list-style: none; margin: 10px 0; padding: 0; display: grid; gap: 4px; font-size: .9rem; font-weight: 600; }
+.carta-card li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.carta-card li .q { min-width: 22px; text-align: center; background: #EEF0F3; border-radius: 7px; font-weight: 800; }
+.carta-card li em { flex-basis: 100%; padding-left: 30px; font-style: normal; color: #B0282D; font-size: .82rem; font-weight: 700; }
+.carta-card .pie { display: flex; align-items: center; gap: 8px; border-top: 1px dashed var(--linea); padding-top: 10px; }
+.carta-card .pie b { margin-right: auto; font-size: 1.05rem; }
+.carta-card .btn-rechazar { background: #fff; color: #B0282D; box-shadow: inset 0 0 0 1px #E3B4B4; }
+.mesa-card .quien .clave { display: block; font-size: .72rem; font-weight: 700; opacity: .85; letter-spacing: .02em; }
+.mesa-card .qr-espera { position: absolute; top: 10px; right: 56px; width: 30px; height: 30px; border-radius: 9px; background: #2F80ED; color: #fff; display: grid; place-items: center; font-size: .95rem; }

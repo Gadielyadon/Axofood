@@ -114,9 +114,11 @@ test('cancelar un pedido sin cobrar lo saca de cocina y queda registrado', async
 });
 
 test('un pedido sin cobrar no se mezcla con "Pedido para llevar" de Mesas', async () => {
+    await config({ mesas_en_mostrador: '1' });   // Mesas prendida
     const id = (await t.cajero.post('/pedidos', datosPedido())).data.pedido_id;
     const abierto = (await t.mesero.post('/api/mesas/abrir', { mesa_id: t.db.paraLlevarId })).data.pedido;
     assert.notEqual(abierto.id, id);
+    await config({});
 });
 
 test('caja: avisa si está cerrada, los pedidos por cobrar y sugiere el último fondo', async () => {
@@ -134,6 +136,6 @@ test('opciones: se copian a toda la categoría y llegan a la Caja', async () => 
     const b = (await t.admin.post('/api/productos', { codigo: 'C2', nombre: 'Dos', precio_unidad: 1, categoria: 'Panchos' })).data.id;
     await t.admin.post(`/api/productos/${a}/hijos-items`, { nombre: 'Mayonesa' });
     assert.equal((await t.admin.post(`/api/productos/${a}/hijos-items/copiar`)).data.productos, 1);
-    assert.equal((await t.mesero.get(`/api/productos/${b}/hijos-items`)).data[0].nombre, 'Mayonesa');
+    assert.equal((await t.cajero.get(`/api/productos/${b}/hijos-items`)).data[0].nombre, 'Mayonesa');
     assert.match((await t.cajero.get('/caja')).data, /"Mayonesa"/);
 });

@@ -6,6 +6,9 @@
   const D = window.__MESAS__;
   let mesas = D.mesas.filter((m) => !m.sistema);
   let zonas = D.zonas;
+  let llevar = D.llevar || [];
+  let carta = D.cartaPedidos || [];
+  let vistos = new Set(carta.map((c) => c.id));
   const $ = (s, r = document) => r.querySelector(s);
   const plata = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
   const nombreMesa = (n) => (/^\d+[a-zA-Z]?$/.test(String(n).trim()) ? `Mesa ${n}` : String(n));
@@ -22,8 +25,9 @@
     return d;
   }
   async function recargar() {
-    mesas = (await api('/listar')).filter((m) => !m.sistema);
-    zonas = await api('/zonas');
+    [mesas, zonas, llevar, carta] = await Promise.all([api('/listar').then((l) => l.filter((m) => !m.sistema)), api('/zonas'), api('/llevar'), D.conCarta ? api('/carta') : []]);
+    if (carta.some((c) => !vistos.has(c.id))) sonar();
+    vistos = new Set(carta.map((c) => c.id));
     pintar();
   }
 
@@ -69,8 +73,9 @@
     return `<a class="mesa-card ${m.estado}${pago ? ' pago' : ''}" href="/mesas/mesa/${m.id}" data-mesa="${m.id}">
       ${D.admin ? `<button type="button" class="mesa-editar" data-editar="${m.id}" aria-label="Editar o borrar ${escapeHtml(nombreMesa(m.numero))}" title="Editar o borrar"><i class="bi bi-pencil"></i></button>` : ''}
       <span class="nombre">${escapeHtml(nombreMesa(m.numero))}</span>${zona}
-      ${ocupada ? `<span class="quien">${m.nombre ? escapeHtml(m.nombre) : '&nbsp;'}</span>
-        <span class="pie"><b>${plata(pago ? m.total - m.pagado : m.total)}</b><small>${pago ? 'falta' : minutos(m.desde)}</small></span>`
+      ${m.carta_esperando ? '<span class="qr-espera" title="Pedido de la carta esperando"><i class="bi bi-qr-code-scan"></i></span>' : ''}
+      ${ocupada ? `<span class="quien">${m.nombre ? escapeHtml(m.nombre) : '&nbsp;'}${D.conCarta && m.clave ? `<small class="clave">clave ${escapeHtml(m.clave)}</small>` : ''}</span>
+        <span class="pie">${m.total > 0 ? `<b>${plata(pago ? m.total - m.pagado : m.total)}</b><small>${pago ? 'falta' : minutos(m.desde)}</small>` : `<small>${m.carta_esperando ? 'Pedido de la carta esperando' : 'Sentados, sin pedir'}</small>`}</span>`
         : `<span class="pie"><small>${m.estado === 'libre' ? 'Libre' : m.estado === 'reservada' ? 'Reservada' : 'No disponible'}</small></span>`}
     </a>`;
   }
@@ -106,7 +111,7 @@
       const t = m.ancho >= 120 ? 'grande' : m.ancho <= 75 ? 'chica' : 'mediana';
       const pago = m.estado === 'ocupada' && m.pagado > 0;
       return `<button type="button" class="mesa-box ${m.estado} ${t} ${m.forma === 'redonda' ? 'redonda' : ''}${pago ? ' pago' : ''}" data-mesa="${m.id}" style="left:${x / 10}%;top:${y / 10}%">
-        <b>${escapeHtml(String(m.numero))}</b>${m.estado === 'ocupada' ? `<small>${plata(pago ? m.total - m.pagado : m.total)}</small>` : ''}</button>`;
+        <b>${escapeHtml(String(m.numero))}</b>${m.estado === 'ocupada' && m.nombre ? `<small class="quien">${escapeHtml(m.nombre)}</small>` : ''}${m.estado === 'ocupada' && m.total > 0 ? `<small>${plata(pago ? m.total - m.pagado : m.total)}</small>` : ''}</button>`;
     }).join('') || `<div class="plano-vacio">${D.admin ? 'Tocá <b>+ Mesa</b> para poner la primera mesa de esta zona.' : 'No hay mesas en esta zona.'}</div>`;
     $('#ayudaPlano').innerHTML = editando ? 'Arrastrá cada mesa a su lugar. Tocala para cambiarle el nombre, la forma o el tamaño. Se guarda sola.'
       : D.admin ? 'Tocá una mesa para abrir su cuenta. Con <b>Acomodar mesas</b> las movés y ponés una foto de tu local de fondo.' : 'Tocá una mesa para abrir su cuenta.';
@@ -150,7 +155,28 @@
   });
   $('#plano').addEventListener('click', (e) => {
     const b = e.target.closest('.mesa-box');
-    if (b && !editando) location.href = `/mesas/mesa/${b.dataset.mesa}`;
+    if (b && !editando) abrirMesa(Number(b.dataset.mesa));
+  });
+
+  // Mesa libre: antes de cargar, "¿A nombre de quién?" (Yadón). Se puede saltear. Ocupada: entra directo.
+  async function abrirMesa(id) {
+    const m = mesas.find((x) => x.id === id);
+    if (!m || m.estado !== 'libre') { location.href = `/mesas/mesa/${id}`; return; }
+    const r = await Swal.fire({
+      title: nombreMesa(m.numero), input: 'text', inputLabel: '¿A nombre de quién? (opcional)', inputPlaceholder: 'Ej: Yadón',
+      inputAttributes: { maxlength: 60, autocomplete: 'off', autocapitalize: 'words' },
+      showCancelButton: true, showDenyButton: true, confirmButtonText: 'Abrir mesa', denyButtonText: 'Sin nombre', cancelButtonText: 'Cancelar',
+      denyButtonColor: '#6c757d',
+    });
+    if (r.isDismissed) return;
+    const nombre = r.isConfirmed ? String(r.value || '').trim() : '';
+    location.href = `/mesas/mesa/${id}${nombre ? `?nombre=${encodeURIComponent(nombre)}` : ''}`;
+  }
+  $('#gridMesas').addEventListener('click', (e) => {
+    const a = e.target.closest('a.mesa-card');
+    if (!a || e.target.closest('[data-editar]') || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    abrirMesa(Number(a.dataset.mesa));
   });
 
   // ---------------------------------------------------------------- Crear y editar
@@ -214,6 +240,27 @@
     }
     if (r.isConfirmed || r.isDenied) await recargar();
   }
+  // Varias de una: del 1 al 10 (o del 20 al 30). Las que ya existen se saltean.
+  async function variasMesas() {
+    const zonaActual = zonaSel && zonaSel !== 'sin' ? zonaSel : '';
+    const desdeSug = (Math.max(0, ...mesas.map((m) => (/^\d+$/.test(m.numero) ? Number(m.numero) : 0))) + 1);
+    const { value } = await Swal.fire({
+      title: 'Crear varias mesas',
+      html: `<div class="row g-2 text-start"><div class="col"><label class="small fw-semibold mb-1" for="vDesde">Desde la</label><input id="vDesde" type="number" min="0" class="form-control form-control-lg" value="${desdeSug}"></div>
+        <div class="col"><label class="small fw-semibold mb-1" for="vHasta">Hasta la</label><input id="vHasta" type="number" min="0" class="form-control form-control-lg" value="${desdeSug + 9}"></div></div>
+        <label class="d-block text-start small mt-3 mb-1 fw-semibold">Zona <span class="fw-normal text-muted">(opcional)</span></label><select id="mZona" class="form-select">${opcionesZona(zonaActual)}</select><input id="mZonaNueva" class="form-control mt-2" placeholder="Nombre de la zona (Salón, Vereda…)" maxlength="40" hidden>
+        <div class="form-text text-start mt-2">Si un número ya existe, se saltea. Para usar menos mesas un día, alcanza con dejarlas libres.</div>`,
+      showCancelButton: true, confirmButtonText: 'Crear', cancelButtonText: 'Cancelar', focusConfirm: false,
+      didOpen: () => { $('#vHasta').focus(); $('#vHasta').select(); $('#mZona').addEventListener('change', (e) => { $('#mZonaNueva').hidden = e.target.value !== 'nueva'; }); },
+      preConfirm: async () => {
+        try { return await api('/crear-varias', 'POST', { desde: $('#vDesde').value, hasta: $('#vHasta').value, ...await zonaElegida($('#mZona').value, $('#mZonaNueva').value) }); } catch (e) { Swal.showValidationMessage(e.message); return false; }
+      },
+    });
+    if (!value) return;
+    await recargar();
+    const n = value.creadas.length, s = value.salteadas.length;
+    aviso(n ? `${n === 1 ? 'Se creó 1 mesa' : `Se crearon ${n} mesas`}${s ? ` (${s} ya existían)` : ''}` : 'Esas mesas ya existían');
+  }
   async function nuevaZona() {
     const { value } = await Swal.fire({ title: 'Nueva zona', input: 'text', inputPlaceholder: 'Ej: Salón, Vereda, Terraza', inputAttributes: { maxlength: 40 }, showCancelButton: true, confirmButtonText: 'Crear', cancelButtonText: 'Cancelar',
       preConfirm: async (v) => { try { return await api('/zonas', 'POST', { nombre: v }); } catch (e) { Swal.showValidationMessage(e.message); return false; } } });
@@ -235,6 +282,7 @@
   if (D.admin) {
     $('#btnNuevaMesa').addEventListener('click', nuevaMesa);
     $('#btnNuevaZona').addEventListener('click', nuevaZona);
+    $('#btnVariasMesas').addEventListener('click', variasMesas);
     $('#btnEditarPlano').addEventListener('click', () => { editando = true; pintar(); });
     $('#btnListoPlano').addEventListener('click', () => { editando = false; pintar(); });
     $('#fotoZona').addEventListener('change', async (e) => {
@@ -249,7 +297,101 @@
   }
 
   // ---------------------------------------------------------------- Vista
+  // ---------------------------------------------------------------- Pedidos (motito = envío, bolsita = retira)
+  // Se ven acá mientras falta cobrarlos. Al cobrarlos se guardan como venta y desaparecen.
+  function pintarLlevar() {
+    $('#llevar').hidden = !llevar.length;
+    $('#llevarCuenta').textContent = llevar.length;
+    $('#llevarLista').innerHTML = llevar.map((p) => {
+      const envio = p.entrega === 'envio';
+      const estado = p.sin_pedir && !p.en_cocina && !p.listos ? 'Sin pedir a cocina' : p.en_cocina ? 'En cocina' : p.listos ? (envio ? (p.salio_at ? 'En camino' : 'Listo para salir') : 'Listo para retirar') : (p.subtotal ? '' : 'Vacío');
+      const falta = p.total - p.pagado;
+      return `<a class="llevar-card ${envio ? 'envio' : 'retira'}" href="/mesas/cuenta/${p.id}">
+        <span class="ico"><i class="bi ${envio ? 'bi-scooter' : 'bi-bag'}"></i></span>
+        <span class="txt"><b>${escapeHtml(p.contacto && p.contacto !== 'Pedido' ? p.contacto : p.numero)}</b>
+          <small>${escapeHtml(p.contacto && p.contacto !== 'Pedido' ? `${p.numero} · ` : '')}${envio ? 'Envío' : 'Retira'}${estado ? ` · ${estado}` : ''}</small>
+          ${envio && p.direccion ? `<small class="dir">${escapeHtml(p.direccion)}</small>` : ''}</span>
+        <span class="pie"><b>${plata(falta)}</b><span class="sin-pagar">${p.pagado > 0 ? 'Falta pagar' : 'Sin pagar'}</span></span>
+      </a>`;
+    }).join('');
+  }
+  async function nuevoPedido() {
+    let entrega = 'envio';
+    const { value } = await Swal.fire({
+      title: 'Nuevo pedido',
+      html: `<div class="seg-entrega" role="group" aria-label="Tipo de pedido">
+          <button type="button" class="on" data-entrega="envio"><i class="bi bi-scooter"></i>Envío</button>
+          <button type="button" data-entrega="retiro"><i class="bi bi-bag"></i>Retira</button></div>
+        <input id="pNombre" class="form-control mt-3" maxlength="60" placeholder="A nombre de… (opcional)" autocomplete="off">
+        <div id="pSoloEnvio"><input id="pDir" class="form-control mt-2" maxlength="200" placeholder="¿Adónde va? (opcional)" autocomplete="off">
+        <div class="input-group mt-2"><span class="input-group-text">Envío $</span><input id="pCosto" type="number" min="0" step="any" class="form-control" value="${Number(D.envioCosto) || 0}"></div></div>`,
+      showCancelButton: true, confirmButtonText: 'Crear y cargar', cancelButtonText: 'Cancelar', focusConfirm: false,
+      didOpen: (el) => {
+        $('#pNombre').focus();
+        el.querySelector('.seg-entrega').addEventListener('click', (e) => {
+          const b = e.target.closest('[data-entrega]'); if (!b) return;
+          entrega = b.dataset.entrega;
+          el.querySelectorAll('[data-entrega]').forEach((x) => x.classList.toggle('on', x === b));
+          $('#pSoloEnvio').hidden = entrega !== 'envio';
+        });
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter') Swal.clickConfirm(); });
+      },
+      preConfirm: async () => {
+        try { return await api('/llevar', 'POST', { entrega, nombre: $('#pNombre').value.trim(), direccion: $('#pDir').value.trim(), costo_envio: $('#pCosto').value }); } catch (e) { Swal.showValidationMessage(e.message); return false; }
+      },
+    });
+    if (value) location.href = `/mesas/cuenta/${value.id}`;
+  }
+  $('#btnNuevoPedido').addEventListener('click', nuevoPedido);
+
+  // ---------------------------------------------------------------- Pedidos que llegan desde la carta (QR)
+  // Suena un "ding" cuando entra uno nuevo. Aceptar: se carga en la mesa, va a la cocina y sale la comanda.
+  function sonar() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [[880, 0], [1320, 0.16]].forEach(([f, t]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.35);
+        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.4);
+      });
+    } catch (_) { /* sin sonido */ }
+  }
+  function pintarCarta() {
+    $('#cartaPed').hidden = !carta.length;
+    $('#cartaCuenta').textContent = carta.length;
+    $('#cartaLista').innerHTML = carta.map((c) => `<article class="carta-card">
+      <div class="cab"><span class="mesa">${escapeHtml(nombreMesa(c.mesa))}</span><b>${escapeHtml(c.nombre || '')}</b><small>${minutos(c.created_at) || 'recién'}</small></div>
+      <ul>${c.items.map((i) => `<li><span class="q">${Number(i.cantidad)}</span>${escapeHtml(i.nombre)}${i.nota ? `<em>${escapeHtml(i.nota)}</em>` : ''}</li>`).join('')}</ul>
+      <div class="pie"><b>${plata(c.total)}</b>
+        <button type="button" class="btn btn-sm btn-rechazar" data-rechazar="${c.id}">Rechazar</button>
+        <button type="button" class="btn btn-sm btn-success" data-aceptar="${c.id}"><i class="bi bi-check-lg me-1"></i>Aceptar</button></div>
+    </article>`).join('');
+  }
+  $('#cartaLista').addEventListener('click', async (e) => {
+    const ok = e.target.closest('[data-aceptar]'), no = e.target.closest('[data-rechazar]');
+    if (!ok && !no) return;
+    const id = Number((ok || no).dataset.aceptar || (ok || no).dataset.rechazar);
+    const c = carta.find((x) => x.id === id);
+    try {
+      if (ok) {
+        ok.disabled = true;
+        const r = await api(`/carta/${id}/aceptar`, 'POST');
+        aviso(`${nombreMesa(c.mesa)}: pedido aceptado, imprimiendo la comanda`);
+        if (r.item_ids.length) imprimirOculto(`/mesas/pedidos/${r.pedido_id}/comanda?auto_print=1&item_ids=${r.item_ids.join(',')}`);
+      } else {
+        const m = await Swal.fire({ title: `¿Rechazar el pedido de ${escapeHtml(c.nombre || nombreMesa(c.mesa))}?`, input: 'text', inputLabel: 'Motivo (lo ve el cliente, opcional)', inputPlaceholder: 'Ej: esa mesa no es la tuya, se terminó…', inputAttributes: { maxlength: 120 }, showCancelButton: true, confirmButtonText: 'Rechazar', cancelButtonText: 'Volver', confirmButtonColor: '#CF2F2B' });
+        if (!m.isConfirmed) return;
+        await api(`/carta/${id}/rechazar`, 'POST', { motivo: m.value || '' });
+        aviso('Pedido rechazado');
+      }
+      await recargar();
+    } catch (err) { if (ok) ok.disabled = false; Swal.fire({ icon: 'error', title: err.message }); }
+  });
+
   function pintar() {
+    pintarCarta();
+    pintarLlevar();
     zonaValida();
     $('#verGrilla').classList.toggle('on', vista === 'grilla');
     $('#verPlano').classList.toggle('on', vista === 'plano');

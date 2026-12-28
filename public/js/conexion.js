@@ -218,7 +218,7 @@ window.Conexion = (function () {
     const items = x.items.map((i) => ({ cantidad: i.cantidad, nota: i.nota, producto_nombre: i.nombre, precio_unitario: i.precio, subtotal: i.precio * i.cantidad }));
     const T = window.TicketsLocales;
     const cuerpo = tipo === 'cocina' ? T.cocina({ ...comun, esLlevar: true, items })
-      : T.cliente({ ...comun, mostrador: b.mostrador, detalles: items, pagos: [], factura: { id: null, fecha: fechaTexto(x.al), total: x.total, envio: entrega && entrega.envio ? Number(c.costo_envio) || 0 : 0, descuento: 0, forma_pago: c.forma_pago || c.medio_previsto, cliente_nombre: null } });
+      : T.cliente({ ...comun, mostrador: b.mostrador, detalles: items, pagos: Array.isArray(c.pagos) ? c.pagos : [], factura: { id: null, fecha: fechaTexto(x.al), total: x.total, envio: entrega && entrega.envio ? Number(c.costo_envio) || 0 : 0, descuento: 0, forma_pago: c.forma_pago || c.medio_previsto, cliente_nombre: null } });
     return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Ticket ${x.numero}</title>${T.estilos({ config: b.config })}</head><body>${cuerpo}</body></html>`;
   }
   function imprimir(clave, tipo) {
@@ -256,7 +256,9 @@ window.Conexion = (function () {
       // Al ingresar se guardan Caja, Ventas y Pedidos aunque todavía no se hayan abierto
       if (!window.caches) return;
       if (!navigator.serviceWorker.controller) await new Promise((ok) => { navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true }); setTimeout(ok, 5000); });
-      for (const url of ['/caja', '/caja/ticket-base', '/ventas', '/ventas/datos', '/pedidos', '/pedidos/datos']) if (!await caches.match(url, { cacheName: 'axo-paginas' })) await fetchReal(url);
+      // Solo las pantallas que este usuario puede usar (Pedidos puede estar apagado)
+      const copia = (window.__AXO__ && window.__AXO__.copia) || ['/caja', '/caja/ticket-base', '/ventas', '/ventas/datos'];
+      for (const url of copia) if (!await caches.match(url, { cacheName: 'axo-paginas' })) await fetchReal(url);
       if (location.pathname !== '/caja') await pedirLetra();
     }).catch(() => { /* sin HTTPS no se puede: la Caja sigue cobrando mientras la pantalla quede abierta */ });
   }

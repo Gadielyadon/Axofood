@@ -67,3 +67,8 @@
     .aviso-mesa { bottom: calc(var(--barra-inf) + 90px + env(safe-area-inset-bottom)); }
     .cuenta-abierta .aviso-mesa { bottom: 24px; }
 }
+
+/* Pedido con envío: el costo se suma al total */
+.envio-linea { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; font-weight: 600; color: #4C545E; padding: 6px 2px; border-bottom: 1px dashed var(--linea); margin-bottom: 6px; }
+.envio-linea span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.envio-linea[hidden] { display: none; }
