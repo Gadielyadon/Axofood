@@ -3,18 +3,20 @@
 const db = require('../db');
 const config = require('../lib/config');
 const { registrar } = require('../lib/registro');
-const { datosCarta, ESTILOS, corto, COLOR_OK } = require('../lib/carta');
+const { datosCarta, ESTILOS, LOGO_MODOS, corto, COLOR_OK } = require('../lib/carta');
 const { subidor, tipoImagen } = require('../lib/imagenes');
 const { Router, HttpError, entero, flag } = require('../lib/http');
 
 const router = Router();
-const subirLogo = subidor(3).single('carta_logo');
+const subirLogo = subidor(8).fields([{ name: 'carta_logo', maxCount: 1 }, { name: 'carta_portada', maxCount: 1 }]);
 
 // Lo que viene en la URL de la vista previa (valores sin guardar)
 function overridesDe(q) {
     const o = {};
     if (COLOR_OK.test(q.color || '')) o.color = q.color;
     if (ESTILOS.includes(q.estilo)) o.estilo = q.estilo;
+    if (LOGO_MODOS.includes(q.logo)) o.logo = q.logo;
+    if (['foto', 'color'].includes(q.portada)) o.portada = q.portada;
     for (const k of ['fotos', 'contacto']) if (q[k] !== undefined) o[k] = q[k];
     for (const [k, max] of [['nombre', 100], ['subtitulo', 120], ['pie', 200]]) if (q[k] !== undefined) o[k] = corto(q[k], max);
     return o;
@@ -30,6 +32,7 @@ router.get('/', (req, res) => {
         totalOcultos: todos.categorias.reduce((a, k) => a + k.items.filter((p) => !p.en_carta).length, 0),
         sinPrecio: db.get('SELECT COUNT(*) AS n FROM productos WHERE precio_unidad <= 0').n,
         logoPropio: !!c.tiene_carta_logo,
+        portadaPropia: !!c.tiene_carta_portada,
     });
 });
 
@@ -54,7 +57,11 @@ router.post('/guardar', subirLogo, (req, res) => {
     const b = req.body;
     const color = COLOR_OK.test(b.carta_color_principal || '') ? b.carta_color_principal : '#26C9B4';
     const estilo = ESTILOS.includes(b.carta_estilo) ? b.carta_estilo : 'clasico';
-    if (b.quitar_logo === '1' && !req.file) config.quitarImagen('carta_logo');
+    const archivo = (n) => req.files && req.files[n] && req.files[n][0];
+    if (b.quitar_logo === '1' && !archivo('carta_logo')) config.quitarImagen('carta_logo');
+    if (b.quitar_portada === '1' && !archivo('carta_portada')) config.quitarImagen('carta_portada');
+    const imagenes = {};
+    for (const n of ['carta_logo', 'carta_portada']) if (archivo(n)) imagenes[n] = { tipo: tipoImagen(archivo(n)), datos: archivo(n).buffer };
     config.guardarCarta({
         carta_color_principal: color,
         carta_nombre_publico: corto(b.carta_nombre_publico, 100) || null,
@@ -64,10 +71,12 @@ router.post('/guardar', subirLogo, (req, res) => {
         carta_pedidos: flag(b.carta_pedidos, 0),
         carta_voz: flag(b.carta_voz, 0),
         carta_repetir: flag(b.carta_repetir, 0),
+        ...(LOGO_MODOS.includes(b.carta_logo_modo) ? { carta_logo_modo: b.carta_logo_modo } : {}),
+        ...(['foto', 'color'].includes(b.carta_portada) ? { carta_portada: b.carta_portada } : {}),
         carta_mostrar_fotos: flag(b.carta_mostrar_fotos, 0),
         carta_mostrar_contacto: flag(b.carta_mostrar_contacto, 0),
         carta_pie: corto(b.carta_pie, 200) || null,
-    }, req.file ? { carta_logo: { tipo: tipoImagen(req.file), datos: req.file.buffer } } : {});
+    }, imagenes);
     registrar(req, 'carta_guardada', 'Se guardó el diseño o el contenido de la carta');
     res.json({ message: 'Carta guardada' });
 });

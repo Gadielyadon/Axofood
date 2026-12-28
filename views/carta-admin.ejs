@@ -89,6 +89,27 @@
                             </div>
                         </div>
                         <input type="hidden" name="quitar_logo" id="quitarLogoInput" value="0">
+                        <label class="form-label fw-semibold mt-3" for="logoModo">Cómo sale el logo arriba</label>
+                        <select class="form-select" id="logoModo" name="carta_logo_modo">
+                            <option value="entero" <%= (cfg.carta_logo_modo || 'entero') === 'entero' ? 'selected' : '' %>>Logo entero, en lugar del nombre</option>
+                            <option value="entero_nombre" <%= cfg.carta_logo_modo === 'entero_nombre' ? 'selected' : '' %>>Logo entero y el nombre abajo</option>
+                            <option value="redondo" <%= cfg.carta_logo_modo === 'redondo' ? 'selected' : '' %>>Logo chico redondo y el nombre</option>
+                            <option value="nada" <%= cfg.carta_logo_modo === 'nada' ? 'selected' : '' %>>Nada encima (mi portada ya trae el logo)</option>
+                        </select>
+                        <div class="form-text">Si no hay logo cargado, sale el nombre.</div>
+
+                        <label class="form-label fw-semibold mt-3" for="portadaModo">Fondo de arriba</label>
+                        <select class="form-select" id="portadaModo" name="carta_portada">
+                            <option value="foto" <%= (cfg.carta_portada || 'foto') === 'foto' ? 'selected' : '' %>>Foto de portada</option>
+                            <option value="color" <%= cfg.carta_portada === 'color' ? 'selected' : '' %>>Color liso</option>
+                        </select>
+                        <div id="bloquePortada" class="mt-2">
+                            <img id="portadaPrev" src="<%= portadaPropia ? '/carta/portada?t=' + Date.now() : (cfg.foto_rev ? '/foto-local?v=' + cfg.foto_rev : v('/img/local.webp')) %>" alt="" class="w-100 rounded border mb-2" style="aspect-ratio:2/1;object-fit:cover">
+                            <input type="file" class="form-control form-control-sm" id="portada" name="carta_portada" accept="image/*">
+                            <div class="form-text">Una foto horizontal del local o de sus platos. <%= portadaPropia ? 'Usando una portada propia.' : 'Si no subís una, usa la foto del local de la pantalla de ingreso.' %>
+                                <% if (portadaPropia) { %><a href="#" id="quitarPortada">Quitar portada</a><% } %></div>
+                            <input type="hidden" name="quitar_portada" id="quitarPortadaInput" value="0">
+                        </div>
                     </div>
                 </div>
 
@@ -190,6 +211,8 @@
         q.set('nombre', f.get('carta_nombre_publico') || '');
         q.set('subtitulo', f.get('carta_subtitulo') || '');
         q.set('pie', f.get('carta_pie') || '');
+        q.set('logo', f.get('carta_logo_modo') || 'entero');
+        q.set('portada', f.get('carta_portada') || 'foto');
         return q;
     }
     function ajustarHoja() {
@@ -214,6 +237,29 @@
         var f = this.files[0]; if (!f) return;
         $('logoPrev').src = URL.createObjectURL(f); $('logoPrev').style.display = 'block'; $('quitarLogoInput').value = '0';
     });
+    function verBloquePortada() { $('bloquePortada').style.display = $('portadaModo').value === 'foto' ? '' : 'none'; }
+    $('portadaModo').addEventListener('change', verBloquePortada); verBloquePortada();
+    $('portada').addEventListener('change', function () {
+        var f = this.files[0]; if (!f) return;
+        $('portadaPrev').src = URL.createObjectURL(f); $('quitarPortadaInput').value = '0';
+    });
+    if ($('quitarPortada')) $('quitarPortada').addEventListener('click', function (e) {
+        e.preventDefault(); $('quitarPortadaInput').value = '1'; this.textContent = 'Se quitará al guardar';
+    });
+    // La portada se achica antes de subir: carga rápido en el celular del cliente
+    function achicar(file, ancho) {
+        return new Promise(function (ok) {
+            var url = URL.createObjectURL(file), im = new Image();
+            im.onload = function () {
+                var k = Math.min(1, ancho / im.naturalWidth), c = document.createElement('canvas');
+                c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+                c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+                c.toBlob(function (b) { ok(b || file); }, 'image/jpeg', 0.85);
+            };
+            im.onerror = function () { URL.revokeObjectURL(url); ok(file); };
+            im.src = url;
+        });
+    }
     if ($('quitarLogo')) $('quitarLogo').addEventListener('click', function (e) {
         e.preventDefault(); $('quitarLogoInput').value = '1'; $('logoPrev').style.display = 'none'; this.textContent = 'Se quitará al guardar';
     });
@@ -234,6 +280,8 @@
         var btn = $('btnGuardar'), html = btn.innerHTML; btn.disabled = true;
         try {
             var fd = new FormData(form);
+            var pf = $('portada').files[0];
+            if (pf && pf.type !== 'image/gif') fd.set('carta_portada', await achicar(pf, 1600), 'portada.jpg');
             ['carta_activa', 'carta_mostrar_fotos', 'carta_mostrar_contacto'].forEach(function (n) { fd.set(n, form.elements[n].checked ? '1' : '0'); });
             var r = await fetch('/carta-digital/guardar', { method: 'POST', body: fd });
             var d = await r.json().catch(function () { return {}; });

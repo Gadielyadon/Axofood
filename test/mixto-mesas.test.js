@@ -194,6 +194,28 @@ test('carta: la mesa que abrió el mozo también tiene clave, y al cobrarla la c
     assert.equal(libre.status, 201, 'mesa cobrada = libre otra vez, sin clave vieja');
 });
 
+test('carta: "Mis pedidos" muestra lo de la mesa solo con la clave y se borra al cobrar', async () => {
+    await t.admin.post('/carta-digital/guardar', { carta_activa: '1', carta_pedidos: '1', carta_estilo: 'clasico', carta_color_principal: '#F57C00' }, { form: true });
+    const otroCelular = { headers: { 'X-Forwarded-For': '10.0.0.6' } };   // las pruebas de arriba ya usaron el límite de envíos de este equipo
+    const r = await t.anonimo.post('/carta/pedido', { mesa: '6', nombre: 'Martina', items: [{ producto_id: pancho, cantidad: 2, nota: 'sin mayonesa' }] }, otroCelular);
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    const mal = await t.anonimo.get(`/carta/mi-mesa?mesa=6&clave=${r.data.clave === '000' ? '111' : '000'}`);
+    assert.deepEqual(mal.data, { abierta: false }, 'con otra clave no se ve nada');
+    let d = (await t.anonimo.get(`/carta/mi-mesa?mesa=6&clave=${r.data.clave}`)).data;
+    assert.equal(d.abierta, true);
+    assert.deepEqual([d.mesa, d.nombre, d.rondas.length, d.rondas[0].estado, d.total, d.esperando], ['6', 'Martina', 1, 'pendiente', 0, 8000]);
+    assert.equal(d.rondas[0].items[0].nota, 'sin mayonesa');
+    await t.cajero.post(`/api/mesas/carta/${r.data.id}/aceptar`);
+    const pedidoId = t.db.get('SELECT pedido_id FROM carta_pedidos WHERE id = ?', r.data.id).pedido_id;
+    await t.cajero.post(`/api/mesas/pedidos/${pedidoId}/items`, { items: [{ producto_id: gaseosa, cantidad: 1 }] });   // lo que carga el mozo también suma
+    d = (await t.anonimo.get(`/carta/mi-mesa?mesa=6&clave=${r.data.clave}`)).data;
+    assert.deepEqual([d.rondas[0].estado, d.esperando], ['aceptado', 0]);
+    const total = d.total;
+    assert.ok(total >= 8000, 'el total incluye lo confirmado');
+    await t.cajero.post(`/api/mesas/pedidos/${pedidoId}/pagos`, { metodo: 'efectivo', monto: total });
+    assert.deepEqual((await t.anonimo.get(`/carta/mi-mesa?mesa=6&clave=${r.data.clave}`)).data, { abierta: false }, 'cobrada: se borra');
+});
+
 test('carta: el aviso (ding y voz) se carga en las pantallas del personal, no en la cocina', async () => {
     await t.admin.post('/carta-digital/guardar', { carta_activa: '1', carta_pedidos: '1', carta_voz: '1', carta_estilo: 'clasico', carta_color_principal: '#F57C00' }, { form: true });
     const caja = (await t.cajero.get('/caja')).data;

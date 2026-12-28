@@ -29,6 +29,21 @@
         .hero { background: var(--hero-fondo); color: var(--hero-texto); text-align: center; padding: 42px 22px 34px; position: relative; }
         .logo { width: 104px; height: 104px; border-radius: 50%; background: #fff; padding: 8px; object-fit: contain; margin: 0 auto 14px; display: block; box-shadow: 0 6px 22px rgba(0,0,0,.25); border: 3px solid rgba(255,255,255,.55); }
         .estilo-elegante .logo { border-color: var(--acento); }
+        .logo-entero { display: block; width: auto; height: auto; max-width: min(300px, 82%); max-height: 160px; object-fit: contain; margin: 0 auto 12px; }
+        /* Portada con foto: ocupa todo el recuadro; el logo y el nombre van abajo, sobre una sombra para que se lean */
+        .hero.con-portada { padding: 0; min-height: 380px; display: flex; align-items: flex-end; justify-content: center; overflow: hidden; background: #2B2420; color: #fff; }
+        .hero .portada-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 38%; }
+        .hero.con-portada::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.35) 65%, rgba(0,0,0,.78) 100%); }
+        .hero.con-portada .hero-txt { position: relative; z-index: 1; width: 100%; padding: 70px 22px 22px; }
+        .hero.con-portada h1, .hero.con-portada .sub { color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.55); }
+        .hero.con-portada .sub { opacity: 1; }
+        .hero.con-portada .adorno { display: none; }
+        .hero.con-portada h1 { font-size: 28px; }
+        .hero.con-portada .logo-entero { max-height: 96px; margin-bottom: 8px; filter: drop-shadow(0 6px 16px rgba(0,0,0,.5)); }
+        .hero.con-portada .logo { box-shadow: 0 6px 22px rgba(0,0,0,.45); }
+        .hero.con-portada .mesa-chip { background: rgba(0,0,0,.35); border-color: rgba(255,255,255,.45); color: #fff; }
+        @media (min-width: 600px) { .hero.con-portada { min-height: 400px; } }
+        .solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .hero h1 { margin: 0; font-size: 31px; line-height: 1.15; font-weight: 700; letter-spacing: .3px; }
         .hero .sub { margin: 8px 0 0; font-size: 14.5px; font-style: italic; opacity: .88; }
         .adorno { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 18px auto 0; width: 150px; opacity: .85; }
@@ -92,6 +107,33 @@
         .guia-abrir { display: flex; align-items: center; gap: 8px; margin: 14px 18px 0; padding: 10px 14px; width: calc(100% - 36px); border-radius: 14px; border: 1px dashed var(--linea); background: transparent; color: var(--texto); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: left; }
         .guia-abrir i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--acento); color: #fff; font-size: 13px; }
         .guia[hidden], .guia-abrir[hidden] { display: none; }
+
+        /* Mis pedidos */
+        .mis-ped { display: flex; align-items: center; gap: 12px; margin: 16px 18px 0; padding: 12px 14px; width: calc(100% - 36px); border-radius: 16px; border: 2px solid var(--acento); background: var(--papel); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
+        .mis-ped[hidden] { display: none; }
+        .mis-ped .ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--acento); color: #fff; }
+        .mis-ped .ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .mis-ped .tx { flex: 1; min-width: 0; line-height: 1.3; }
+        .mis-ped .tx b { display: block; font-size: 15.5px; }
+        .mis-ped .tx span { font-size: 13px; color: var(--suave); }
+        .mis-ped .fl { flex: none; color: var(--acento); font-size: 22px; font-weight: 700; }
+        .mis-ped.espera .tx span { color: var(--acento); font-weight: 700; }
+        .ronda { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--papel); border: 1px solid var(--linea); }
+        .ronda-cab { display: flex; align-items: center; gap: 8px; }
+        .ronda-cab b { flex: 1; font-size: 15px; }
+        .ronda ul { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: var(--texto); }
+        .ronda li small { color: var(--suave); }
+        .ronda .motivo { margin: 8px 0 0; font-size: 13px; color: #8A1C1C; }
+        .est { flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+        .est.pendiente { background: #FFF1DD; color: #7A4600; }
+        .est.aceptado { background: #E3F6E8; color: #1E6B34; }
+        .est.rechazado { background: #FDECEC; color: #8A1C1C; }
+        .mis-tot { display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; font-weight: 800; padding: 16px 0 2px; }
+        .mis-tot small { display: block; font-size: 12.5px; font-weight: 500; color: var(--suave); }
+        .cartel { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.5); display: grid; place-items: center; padding: 20px; }
+        .cartel[hidden] { display: none; }
+        .cartel .caja { width: 100%; max-width: 360px; background: var(--fondo); color: var(--texto); border-radius: 22px; padding: 24px 20px 20px; text-align: center; }
+        .cartel .caja p { color: var(--suave); font-size: 15px; line-height: 1.5; margin: 8px 0 0; }
         .sumar { flex: none; align-self: center; display: flex; align-items: center; gap: 4px; margin-left: 4px; }
         .sumar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--acento); color: #fff; font-size: 22px; font-weight: 700; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 10px color-mix(in srgb, var(--acento) 45%, transparent); }
         .sumar button.menos { background: var(--papel); color: var(--texto); box-shadow: inset 0 0 0 1px var(--linea); }
@@ -145,12 +187,17 @@
 <% const conPedidos = typeof pedidos !== 'undefined' && pedidos && !vistaPrevia; %>
 <body class="estilo-<%= estilo %><%= conPedidos ? ' pedir-on' : '' %>">
 <div class="wrap">
-    <header class="hero">
-        <% if (tieneLogo) { %><img class="logo" src="/carta/logo" alt="Logo"><% } %>
-        <h1 class="serif"><%= nombrePublico %></h1>
+    <% const conPortada = !!(typeof portada !== 'undefined' && portada); %>
+    <header class="hero<%= conPortada ? ' con-portada' : '' %>">
+        <% if (conPortada) { %><img class="portada-img" src="<%= portada %>" alt="" fetchpriority="high"><% } %>
+        <div class="hero-txt">
+        <% const nada = conPortada && logoModo === 'nada'; const logoEntero = tieneLogo && !nada && logoModo !== 'redondo'; %>
+        <% if (logoEntero) { %><img class="logo-entero" src="/carta/logo" alt="<%= nombrePublico %>"><% } else if (tieneLogo && !nada) { %><img class="logo" src="/carta/logo" alt="Logo"><% } %>
+        <h1 class="serif<%= nada || (logoEntero && logoModo === 'entero') ? ' solo-lector' : '' %>"><%= nombrePublico %></h1>
         <% if (subtitulo) { %><p class="sub"><%= subtitulo %></p><% } %>
-        <div class="adorno"><i></i></div>
+        <% if (!nada) { %><div class="adorno"><i></i></div><% } %>
         <% if (typeof mesa !== 'undefined' && mesa) { %><div class="mesa-chip">Mesa <%= mesa.numero %></div><% } %>
+        </div>
     </header>
 
     <% if (categorias.length) { %>
@@ -176,6 +223,13 @@
         <p class="guia-nota">¿Querés pedir algo más después? Al enviar te damos una clave de 3 números: guardala, te la vamos a pedir.</p>
     </section>
     <button type="button" class="guia-abrir" id="guiaAbrir" hidden><i>?</i>¿Cómo pido desde acá?</button>
+    <% } %>
+
+    <% if (conPedidos) { %>
+    <button type="button" class="mis-ped" id="misPed" hidden>
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span>
+        <span class="tx"><b id="misTit">Mis pedidos</b><span id="misSub"></span></span><span class="fl" aria-hidden="true">›</span>
+    </button>
     <% } %>
 
     <main id="carta">
@@ -233,7 +287,12 @@
         <div class="nota-ped">El mozo lo confirma y pasa a la cocina. Se paga en la mesa.</div>
     </div>
     <div id="hojaEstado" hidden></div>
+    <div id="hojaMis" hidden></div>
 </section>
+<div class="cartel" id="cartel" role="alertdialog" aria-modal="true" aria-labelledby="cartelTit" hidden>
+    <div class="caja estado-ped"><div class="icono" id="cartelIc"></div><h2 class="serif" id="cartelTit"></h2><p id="cartelTx"></p>
+        <button type="button" class="enviar" id="cartelOk">Entendido</button></div>
+</div>
 <script>
     (function () {
         var $ = function (id) { return document.getElementById(id); };
@@ -295,7 +354,7 @@
         });
         $('lineas').addEventListener('input', function (e) { var id = e.target.dataset.nota; if (id && pedido[id]) pedido[id].nota = e.target.value; });
 
-        function abrir() { $('hoja').hidden = false; $('fondoHoja').hidden = false; $('barraPedido').hidden = true; document.body.style.overflow = 'hidden'; pintar(); }
+        function abrir() { $('hojaPedido').hidden = false; $('hojaEstado').hidden = true; $('hojaMis').hidden = true; $('hoja').hidden = false; $('fondoHoja').hidden = false; $('barraPedido').hidden = true; document.body.style.overflow = 'hidden'; pintar(); }
         function cerrar() { $('hoja').hidden = true; $('fondoHoja').hidden = true; document.body.style.overflow = ''; pintar(); }
         $('barraPedido').addEventListener('click', abrir);
         $('cerrarHoja').addEventListener('click', cerrar);
@@ -304,6 +363,7 @@
 
         function avisar(t) { $('avisoPed').hidden = !t; $('avisoPed').textContent = t || ''; }
         $('enviarPed').addEventListener('click', function () {
+            desbloquearSonido();
             var lista = Object.values(pedido);
             var mesa = $('fMesa').value.trim(), nombre = $('fNombre').value.trim(), clave = $('fClave').value.trim();
             if (!lista.length) return avisar('Tu pedido está vacío.');
@@ -320,30 +380,121 @@
                         return avisar(x.d.error || 'No se pudo enviar. Probá de nuevo.');
                     }
                     recordar({ mesa: x.d.mesa, nombre: nombre, clave: x.d.clave });
-                    pedido = {}; mostrarEstado(x.d.id, x.d.clave, x.d.mesa, 'pendiente');
+                    pedido = {}; vistos[x.d.id] = 'pendiente'; mostrarEstado(x.d.id, x.d.clave, x.d.mesa, 'pendiente'); consultarMis();
                 })
                 .catch(function () { avisar('No hay conexión. Probá de nuevo en un ratito.'); })
                 .then(function () { $('enviarPed').disabled = false; $('enviarPed').textContent = 'Enviar pedido'; });
         });
 
-        var sondeo = null;
         function mostrarEstado(id, clave, mesa, est, motivo) {
-            $('hojaPedido').hidden = true; $('hojaEstado').hidden = false; $('campoClave').hidden = true;
+            $('hojaPedido').hidden = true; $('hojaMis').hidden = true; $('hojaEstado').hidden = false; $('hojaEstado').dataset.id = id; $('campoClave').hidden = true;
             var cab = est === 'aceptado' ? '<div class="icono ok">✓</div><h2 class="serif">¡Confirmado!</h2><p>Tu pedido ya está en la cocina. Te lo llevan a la mesa ' + esc(mesa) + '.</p>'
                 : est === 'rechazado' ? '<div class="icono no">!</div><h2 class="serif">No se pudo tomar</h2><p>' + esc(motivo || 'Consultá al mozo, por favor.') + '</p>'
                 : '<div class="icono"><span class="girando">◌</span></div><h2 class="serif">¡Pedido enviado!</h2><p>Mesa ' + esc(mesa) + '. Esperá un momento: el mozo lo confirma y va a la cocina.</p>';
             $('hojaEstado').innerHTML = '<div class="estado-ped">' + cab +
                 (est !== 'rechazado' ? '<div class="clave-box"><small>Tu clave de mesa</small><b>' + esc(clave) + '</b><small>Si alguien de tu mesa quiere pedir desde su celular, pasale esta clave. Para pedir otra ronda desde acá, no hace falta.</small></div>' : '') +
-                '<button type="button" class="enviar" id="otroPedido">' + (est === 'rechazado' ? 'Volver a la carta' : 'Pedir algo más') + '</button></div>';
-            $('otroPedido').addEventListener('click', function () { clearInterval(sondeo); $('hojaEstado').hidden = true; $('hojaPedido').hidden = false; cerrar(); });
-            clearInterval(sondeo);
-            if (est === 'pendiente') sondeo = setInterval(function () {
-                if (document.hidden) return;
-                fetch('/carta/pedido/' + id + '?clave=' + encodeURIComponent(clave), { headers: { Accept: 'application/json' } }).then(function (r) { return r.ok ? r.json() : null; })
-                    .then(function (d) { if (d && d.estado !== 'pendiente') mostrarEstado(id, clave, mesa, d.estado, d.motivo); }).catch(function () {});
-            }, 5000);
+                '<button type="button" class="enviar" id="otroPedido">' + (est === 'rechazado' ? 'Volver a la carta' : 'Pedir algo más') + '</button>' +
+                '<button type="button" class="nota-btn" id="verMis" style="margin-top:14px;font-size:15px">Ver mis pedidos</button></div>';
+            $('otroPedido').addEventListener('click', function () { $('hojaEstado').hidden = true; $('hojaPedido').hidden = false; cerrar(); });
+            $('verMis').addEventListener('click', abrirMis);
             pintar();
         }
+
+        // ---- Mis pedidos: lo que pidió esta mesa, mientras la cuenta siga abierta ----
+        var mis = null, vistos = {}, reloj = null, audio = null;
+        try { vistos = JSON.parse(sessionStorage.getItem('axo.carta.vistos') || '{}') || {}; } catch (e) {}
+        function guardarVistos() { try { sessionStorage.setItem('axo.carta.vistos', JSON.stringify(vistos)); } catch (e) {} }
+        // Los celulares solo dejan sonar después de un toque: se prepara el sonido en el primer toque
+        function desbloquearSonido() {
+            try { var A = window.AudioContext || window.webkitAudioContext; if (!audio && A) audio = new A(); if (audio && audio.state === 'suspended') audio.resume(); } catch (e) {}
+        }
+        document.addEventListener('touchend', desbloquearSonido, { once: true });
+        document.addEventListener('click', desbloquearSonido, { once: true });
+        function sonar() {
+            try {
+                if (!audio) return; var t = audio.currentTime;
+                [[880, 0], [1320, .18]].forEach(function (n) {
+                    var o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = n[0]; o.connect(g); g.connect(audio.destination);
+                    g.gain.setValueAtTime(.0001, t + n[1]); g.gain.exponentialRampToValueAtTime(.35, t + n[1] + .02); g.gain.exponentialRampToValueAtTime(.0001, t + n[1] + .35);
+                    o.start(t + n[1]); o.stop(t + n[1] + .4);
+                });
+            } catch (e) {}
+            try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {}
+        }
+        function cartel(ok, motivo) {
+            $('cartelIc').className = 'icono ' + (ok ? 'ok' : 'no'); $('cartelIc').textContent = ok ? '✓' : '!';
+            $('cartelTit').textContent = ok ? '¡Tu pedido fue confirmado!' : 'No se pudo tomar tu pedido';
+            $('cartelTx').textContent = ok ? 'Ya pasó a la cocina. Te lo llevamos a la mesa.' : (motivo || 'Consultá al mozo, por favor.');
+            $('cartel').hidden = false; $('cartelOk').focus(); sonar();
+        }
+        $('cartelOk').addEventListener('click', function () { $('cartel').hidden = true; });
+
+        var ESTADO = { pendiente: 'Esperando', aceptado: 'Confirmado', rechazado: 'Rechazado' };
+        var ORDEN = ['1er', '2do', '3er', '4to', '5to', '6to', '7mo', '8vo', '9no', '10mo'];
+        function pintarMis() {
+            var b = $('misPed');
+            if (!mis) { b.hidden = true; return; }
+            var n = mis.rondas.length, esp = mis.rondas.filter(function (r) { return r.estado === 'pendiente'; }).length;
+            b.hidden = false; b.classList.toggle('espera', !!esp);
+            $('misTit').textContent = 'Mis pedidos · Mesa ' + mis.mesa;
+            $('misSub').textContent = esp ? (esp === 1 ? '1 pedido esperando que lo confirmen' : esp + ' pedidos esperando que los confirmen')
+                : (n === 1 ? '1 pedido' : n + ' pedidos') + ' · ' + plata(mis.total);
+            if ($('hojaMis').hidden) return;
+            $('hojaMis').innerHTML = '<h2 class="serif" id="misHojaTit">Mis pedidos</h2>' +
+                '<div class="nota-ped" style="text-align:left;margin:0">Mesa ' + esc(mis.mesa) + (mis.nombre ? ' · a nombre de ' + esc(mis.nombre) : '') + '</div>' +
+                mis.rondas.map(function (r, i) {
+                    return '<div class="ronda"><div class="ronda-cab"><b>' + (ORDEN[i] || (i + 1) + '°') + ' pedido' + (r.hora ? ' · ' + esc(r.hora) : '') + '</b>' +
+                        '<span class="est ' + r.estado + '">' + ESTADO[r.estado] + '</span></div><ul>' +
+                        r.items.map(function (it) { return '<li>' + esc(it.cantidad) + ' × ' + esc(it.nombre) + (it.nota ? ' <small>(' + esc(it.nota) + ')</small>' : '') + '</li>'; }).join('') +
+                        '</ul>' + (r.estado === 'rechazado' && r.motivo ? '<p class="motivo">' + esc(r.motivo) + '</p>' : '') + '</div>';
+                }).join('') +
+                '<div class="mis-tot"><div>Llevás gastado<small>Lo confirmado, también lo que cargó el mozo</small></div><span>' + plata(mis.total) + '</span></div>' +
+                (mis.esperando ? '<div class="nota-ped" style="text-align:left;margin:0">Falta confirmar: ' + plata(mis.esperando) + '</div>' : '') +
+                (recordado && recordado.clave ? '<div class="clave-box" style="text-align:center"><small>Tu clave de mesa</small><b>' + esc(recordado.clave) + '</b><small>Pasásela a quien quiera pedir desde otro celular de tu mesa.</small></div>' : '') +
+                '<button type="button" class="enviar" id="misPedirMas">Pedir algo más</button>' +
+                '<div class="nota-ped">Se paga en la mesa. Cuando pagues, esta lista se borra sola.</div>';
+            $('misPedirMas').addEventListener('click', cerrar);
+        }
+        function abrirMis() {
+            $('hojaPedido').hidden = true; $('hojaEstado').hidden = true; $('hojaMis').hidden = false;
+            $('hoja').hidden = false; $('fondoHoja').hidden = false; $('barraPedido').hidden = true; document.body.style.overflow = 'hidden';
+            pintarMis(); $('hoja').scrollTop = 0;
+        }
+        $('misPed').addEventListener('click', abrirMis);
+
+        function consultarMis() {
+            clearTimeout(reloj);
+            if (!recordado || !recordado.clave || !recordado.mesa) { mis = null; return pintarMis(); }
+            if (document.hidden) return;   // al volver a la página se consulta de nuevo
+            fetch('/carta/mi-mesa?mesa=' + encodeURIComponent(recordado.mesa) + '&clave=' + encodeURIComponent(recordado.clave), { headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                    if (!d) return;
+                    if (!d.abierta) {   // la mesa ya se cobró: se borra todo menos el nombre
+                        mis = null; vistos = {}; guardarVistos();
+                        try { localStorage.setItem(GUARDA, JSON.stringify({ nombre: recordado.nombre, al: Date.now() })); } catch (e) {}
+                        recordado = { nombre: recordado.nombre }; if (!$('hojaMis').hidden) cerrar();
+                        return pintarMis();
+                    }
+                    d.rondas.forEach(function (r) {
+                        var antes = vistos[r.id];
+                        if (antes === 'pendiente' && r.estado !== 'pendiente') {
+                            cartel(r.estado === 'aceptado', r.motivo);
+                            if (!$('hojaEstado').hidden && String($('hojaEstado').dataset.id) === String(r.id)) mostrarEstado(r.id, recordado.clave, d.mesa, r.estado, r.motivo);
+                        }
+                        vistos[r.id] = r.estado;
+                    });
+                    guardarVistos(); mis = d; pintarMis();
+                })
+                .catch(function () {})
+                .then(function () {
+                    if (!recordado || !recordado.clave) return;
+                    var espera = mis && mis.rondas.some(function (r) { return r.estado === 'pendiente'; });
+                    reloj = setTimeout(consultarMis, espera ? 6000 : 30000);
+                });
+        }
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) consultarMis(); });
+        consultarMis();
         pintar();
     })();
 </script>

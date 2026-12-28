@@ -369,6 +369,8 @@ agregarColumna('configuracion', 'mesas_en_mostrador', 'INTEGER NOT NULL DEFAULT 
 agregarColumna('configuracion', 'carta_pedidos', 'INTEGER NOT NULL DEFAULT 0');
 agregarColumna('configuracion', 'carta_voz', 'INTEGER NOT NULL DEFAULT 1');       // al llegar un pedido de la carta: "Mesa 5, a nombre de Tan" en voz alta
 agregarColumna('configuracion', 'carta_repetir', 'INTEGER NOT NULL DEFAULT 1');   // si nadie lo acepta, vuelve a avisar cada minuto
+agregarColumna('configuracion', 'carta_logo_modo', "TEXT NOT NULL DEFAULT 'entero'");   // arriba de la carta: logo entero | logo y nombre | logo chico redondo y nombre | nada (la portada ya lo trae)
+agregarColumna('configuracion', 'carta_portada', "TEXT NOT NULL DEFAULT 'foto'");       // fondo de arriba de la carta: foto de portada | color
 
 // Forma de trabajo por secciones (Configuración → Forma de trabajo). Reemplaza a los interruptores sueltos de antes:
 // mesas_en_mostrador → mod_mesas; cocina_sin_pantalla / cocina_auto_listo_comanda → cocina_modo.

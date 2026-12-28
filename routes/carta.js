@@ -41,6 +41,17 @@ router.post('/pedido', (req, res) => {
     res.status(201).json(cartaPedidos.crear(req.body));
 });
 router.get('/pedido/:id(\\d+)', (req, res) => res.json(cartaPedidos.estado(entero(req.params.id), req.query.clave)));
+// "Mis pedidos": con muchas claves equivocadas seguidas desde el mismo celular, se frena un rato
+const fallas = new Map();
+router.get('/mi-mesa', (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const ip = req.ip || 'x', ahora = Date.now();
+    const lista = (fallas.get(ip) || []).filter((t) => ahora - t < 10 * 60 * 1000);
+    if (lista.length >= 20) throw new HttpError(429, 'Esperá un ratito y volvé a abrir la carta.');
+    const d = cartaPedidos.miMesa(req.query.mesa, req.query.clave);
+    if (!d.abierta) { lista.push(ahora); fallas.set(ip, lista); if (fallas.size > 5000) fallas.clear(); }
+    res.json(d);
+});
 
 // Logo de la carta (si no hay uno específico, usa el logo del negocio)
 router.get('/logo', (req, res) => {
@@ -48,6 +59,13 @@ router.get('/logo', (req, res) => {
     const img = config.imagen(clave);
     if (!img) return res.status(404).end();
     enviarImagen(req, res, { etag: `${clave}-${img.rev}`, leer: img.leer });
+});
+
+// Foto de portada de la carta (arriba de todo)
+router.get('/portada', (req, res) => {
+    const img = config.imagen('carta_portada');
+    if (!img) return res.status(404).end();
+    enviarImagen(req, res, { etag: `portada-${img.rev}`, leer: img.leer });
 });
 
 // QR general de la carta (uno solo para todo el local)

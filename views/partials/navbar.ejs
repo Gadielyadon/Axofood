@@ -6,6 +6,7 @@
   const iniciales = u ? String(u.nombre || u.usuario || '?').trim().split(/\s+/).slice(0, 2).map((x) => x.charAt(0)).join('').toUpperCase() : '';
   const etiquetaRol = { administrador: 'Administrador', mesero: 'Mozo', cajero: 'Cajero', cocinero: 'Cocina' }[rol] || rol;
   const nombreLocal = (typeof local !== 'undefined' && local.nombre) || 'AxoFood';
+  const logoLocal = typeof local !== 'undefined' && local.logo;
 
   // clave: [dirección, icono, texto, se abre aparte]
   const SECCIONES = {
@@ -31,7 +32,7 @@
 <script>document.body.classList.add('con-menu');</script>
 
 <nav class="axo-nav axo-lado" aria-label="Menú principal">
-  <a class="axo-marca" href="/"><img src="<%= v('/img/marca.webp') %>" alt=""><span><%= nombreLocal %></span></a>
+  <% if (logoLocal) { %><a class="axo-marca logo-entero" href="/" aria-label="<%= nombreLocal %>"><img src="<%= logoLocal %>" alt="<%= nombreLocal %>"></a><% } else { %><a class="axo-marca" href="/"><img src="<%= v('/img/marca.webp') %>" alt=""><span><%= nombreLocal %></span></a><% } %>
   <div class="axo-links">
     <% MENU.forEach(([grupo, claves]) => { %><div class="axo-grupo"><%= grupo %></div><% claves.forEach((k) => enlace(k)); }) %>
   </div>
@@ -45,7 +46,7 @@
 </nav>
 
 <nav class="axo-nav axo-sup" aria-label="Local">
-  <a class="axo-marca" href="/"><img src="<%= v('/img/marca.webp') %>" alt=""><span><%= nombreLocal %></span></a>
+  <% if (logoLocal) { %><a class="axo-marca logo-entero" href="/" aria-label="<%= nombreLocal %>"><img src="<%= logoLocal %>" alt="<%= nombreLocal %>"></a><% } else { %><a class="axo-marca" href="/"><img src="<%= v('/img/marca.webp') %>" alt=""><span><%= nombreLocal %></span></a><% } %>
   <button type="button" class="axo-avatar" data-menu-abrir aria-label="Menú de <%= u ? (u.nombre || u.usuario) : '' %>"><%= iniciales %></button>
 </nav>
 

@@ -85,13 +85,14 @@ app.use((req, res, next) => {   // el menú se adapta al modo y todas las pantal
     res.locals.modPedidos = !!c.mod_pedidos;   // sin "Pedidos por teléfono", la Caja no muestra el botón "Pedido"
     // Aviso de pedidos de la carta en todas las pantallas del personal que atiende mesas (ver public/js/aviso-carta.js)
     res.locals.avisoCarta = c.carta_activa && c.carta_pedidos && c.usa_mesas ? { voz: !!c.carta_voz, repetir: !!c.carta_repetir } : null;
-    res.locals.local = { nombre: c.nombre_negocio === 'Mi Negocio' ? '' : c.nombre_negocio, foto: c.foto_rev ? `/foto-local?v=${c.foto_rev}` : estaticos.v('/img/local.webp'), fotoPropia: !!c.foto_rev };
+    res.locals.local = { nombre: c.nombre_negocio === 'Mi Negocio' ? '' : c.nombre_negocio, foto: c.foto_rev ? `/foto-local?v=${c.foto_rev}` : estaticos.v('/img/local.webp'), fotoPropia: !!c.foto_rev,
+        logo: c.tiene_carta_logo || c.tiene_logo ? `/logo-local?v=${(config.imagen('carta_logo') || config.imagen('logo')).rev}` : null };   // logo entero arriba del menú
     next();
 });
 
 // Abono del sistema (Central de cobros): "Mi plan", avisos al celular y suspensión. Solo lo ve el administrador.
 const deAbono = { ambitoDe: () => 'local', esDueno: (req) => req.session?.user?.rol === 'administrador' };
-app.use(abono.bloqueo({ ...deAbono, conSesion: (req) => !!req.session?.user, libres: /^\/(mi-plan|login|logout|carta|avisos|foto-local|sin-internet|salud|sw\.js|app\.webmanifest|api\/mi-plan|api\/push)(\/|$)/ }));
+app.use(abono.bloqueo({ ...deAbono, conSesion: (req) => !!req.session?.user, libres: /^\/(mi-plan|login|logout|carta|avisos|foto-local|logo-local|sin-internet|salud|sw\.js|app\.webmanifest|api\/mi-plan|api\/push)(\/|$)/ }));
 app.use(abono.rutas(deAbono));
 
 // Para saber si el sistema está vivo (monitoreo, reinicio automático). No devuelve datos.
@@ -110,6 +111,13 @@ app.get('/foto-local', (req, res) => {
     const img = config.imagen('foto_local');
     if (!img) return res.redirect('/img/local.webp');
     enviarImagen(req, res, { etag: `foto-${img.rev}`, leer: img.leer });
+});
+// Logo del local arriba del menú: el de la carta (a color); si no hay, el del ticket
+app.get('/logo-local', (req, res) => {
+    const clave = config.imagen('carta_logo') ? 'carta_logo' : 'logo';
+    const img = config.imagen(clave);
+    if (!img) return res.redirect(estaticos.v('/img/marca.webp'));
+    enviarImagen(req, res, { etag: `logo-${clave}-${img.rev}`, leer: img.leer });
 });
 // Para instalar el sistema como aplicación en el celular, la tablet o la PC
 app.get('/app.webmanifest', (req, res) => {
