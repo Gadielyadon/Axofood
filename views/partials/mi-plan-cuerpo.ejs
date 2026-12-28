@@ -1,0 +1,209 @@
+<%# Pantalla "Mi plan": es la misma en todos los sistemas. La envuelve cada uno con su menú. %>
+<style>
+  .mp-raiz { --mp-bg: var(--bg-surface, #fff); --mp-bg2: var(--bg-surface-2, #F3F6FB); --mp-ln: var(--border-color, #DDE4EF); --mp-tx: var(--text-primary, #0F1B33); --mp-gr: var(--text-secondary, #4A5672); }
+  .mp-raiz *, .mp-raiz { box-sizing: border-box; }
+  .mp { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 440px 1fr; gap: 18px; align-items: start; }
+  .mp-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .mp-card { background: var(--mp-bg); border-radius: 18px; padding: 20px 22px; box-shadow: 0 1px 3px rgba(15,27,51,.08); border: 1px solid var(--mp-ln); }
+  .mp-et { font-size: 12.5px; font-weight: 800; color: var(--mp-gr); letter-spacing: .5px; text-transform: uppercase; }
+  .mp-h { font-size: 22px; font-weight: 800; margin: 4px 0 2px; color: var(--mp-tx); }
+  .mp-sub { font-size: 14.5px; color: var(--mp-gr); }
+  .mp-chip { display: inline-block; font-size: 12.5px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+  .mp-chip.al_dia { background: #E6F6EF; color: #0F7A55; } .mp-chip.por_vencer, .mp-chip.vence_hoy { background: #FFF4E0; color: #9A5B00; }
+  .mp-chip.vencido { background: #FDECEC; color: #C62828; } .mp-chip.informado { background: #EEF3FF; color: #1B4FD8; }
+  .mp-dos { display: flex; gap: 12px; margin-top: 16px; }
+  .mp-dos > div { flex: 1; background: var(--mp-bg2); border-radius: 12px; padding: 12px 14px; }
+  .mp-dos b { display: block; font-size: 22px; font-weight: 800; margin-top: 2px; color: var(--mp-tx); }
+  .mp-monto { display: flex; align-items: center; gap: 16px; background: linear-gradient(135deg, #1B4FD8, #0F6E56); color: #fff; border-radius: 16px; padding: 16px 20px; margin-top: 14px; flex-wrap: wrap; }
+  .mp-monto .n { font-size: 34px; font-weight: 800; letter-spacing: -.5px; }
+  .mp-monto .n span { color: #FFE2B0; }
+  .mp-monto .e { flex: 1; min-width: 200px; font-size: 13.5px; color: #E3ECFF; line-height: 1.4; }
+  .mp-dato { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--mp-ln); border-radius: 12px; background: var(--mp-bg2); margin-top: 10px; }
+  .mp-dato .v { flex: 1; min-width: 0; }
+  .mp-dato .v small { display: block; font-size: 12px; font-weight: 800; color: var(--mp-gr); letter-spacing: .4px; }
+  .mp-dato .v b { display: block; font-size: 17px; font-weight: 800; color: var(--mp-tx); word-break: break-all; }
+  .mp-copiar { height: 38px; padding: 0 14px; border: 1.5px solid #C9D8FF; border-radius: 10px; background: #EAF0FF; color: #1B4FD8; font: inherit; font-size: 13.5px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+  .mp-ya { display: flex; align-items: center; gap: 14px; margin-top: 16px; border: 2px dashed #C9D8FF; border-radius: 16px; padding: 16px 18px; background: #F6F9FF; flex-wrap: wrap; }
+  .mp-ya .t { flex: 1; min-width: 200px; color: #0F1B33; }
+  .mp-ya .t b { display: block; font-size: 16px; }
+  .mp-ya .t span { font-size: 13.5px; color: #4A5672; }
+  .mp-btn { height: 50px; padding: 0 22px; border: none; border-radius: 14px; background: #12A36D; color: #fff; font: inherit; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 10px 22px rgba(18,163,109,.25); }
+  .mp-btn.az { background: #1B4FD8; box-shadow: 0 10px 22px rgba(27,79,216,.22); }
+  .mp-btn.sec { background: transparent; color: #1B4FD8; border: 1.5px solid #C9D8FF; box-shadow: none; height: 44px; font-size: 14.5px; }
+  .mp-btn:disabled { opacity: .55; cursor: default; }
+  .mp-hist > div { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--mp-ln); }
+  .mp-hist > div:first-child { border-top: none; }
+  .mp-dias { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 420px; gap: 8px; margin-top: 14px; }
+  .mp-dias button { height: 46px; border-radius: 12px; border: 1.5px solid var(--mp-ln); background: var(--mp-bg); font: inherit; font-size: 16px; font-weight: 800; color: var(--mp-tx); cursor: pointer; }
+  .mp-dias button.sel { background: #1B4FD8; border-color: #1B4FD8; color: #fff; }
+  .mp-nota { font-size: 13.5px; color: var(--mp-gr); margin-top: 10px; line-height: 1.45; }
+  .mp-ok { background: #E6F6EF; color: #0B4A35; border-radius: 14px; padding: 14px 16px; font-size: 15px; margin-top: 14px; }
+  .mp-modal { position: fixed; inset: 0; z-index: 3000; background: rgba(15,27,51,.5); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .mp-modal.open { display: flex; }
+  .mp-modal .c { width: 100%; max-width: 440px; background: var(--mp-bg); border-radius: 20px; padding: 22px; max-height: 92vh; overflow: auto; }
+  .mp-prev { margin-top: 12px; border: 2px dashed var(--mp-ln); border-radius: 14px; min-height: 150px; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--mp-gr); font-weight: 700; cursor: pointer; overflow: hidden; padding: 10px; }
+  .mp-prev img { max-width: 100%; max-height: 280px; border-radius: 10px; }
+  .mp-modal textarea { width: 100%; box-sizing: border-box; margin-top: 12px; border: 1.5px solid var(--mp-ln); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; min-height: 64px; background: var(--mp-bg); color: var(--mp-tx); }
+  @media (max-width: 980px) { .mp { display: flex; flex-direction: column; } .mp-col { display: contents; } .mp-o1 { order: 1; } .mp-o2 { order: 2; } .mp-o3 { order: 3; } .mp-o4 { order: 4; } .mp-o0 { order: 0; } .mp-monto .n { font-size: 28px; } }
+  .mp-aviso { border-radius: 14px; padding: 14px 16px; background: #FDECEC; color: #7A1616; margin-bottom: 16px; line-height: 1.45; }
+  .mp-raiz button { cursor: pointer; }
+</style>
+<div class="mp-raiz">
+<div id="mpRoot"><div class="mp-card" style="max-width:600px;margin:0 auto">Cargando tu plan…</div></div>
+<div class="mp-modal" id="mpModal" role="dialog" aria-modal="true" aria-labelledby="mpModalT">
+  <div class="c">
+    <div class="mp-h" id="mpModalT" style="font-size:20px">Avisar que transferiste</div>
+    <div class="mp-sub">Con este aviso alcanza. El comprobante es opcional, pero nos ayuda a confirmarlo más rápido.</div>
+    <div class="mp-prev" id="mpPrev" tabindex="0">Tocá para agregar el comprobante (foto o PDF)</div>
+    <input type="file" id="mpFile" accept="image/*,application/pdf" hidden>
+    <textarea id="mpNota" maxlength="300" placeholder="Nota (opcional): por ejemplo, desde qué cuenta transferiste"></textarea>
+    <div style="display:flex;gap:10px;margin-top:16px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="mp-btn sec" id="mpCancelar">Cancelar</button>
+      <button class="mp-btn" id="mpEnviar">Enviar aviso</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const fecha = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${Number(m[3])} de ${MESES[Number(m[2]) - 1]}` : ''; };
+  const fechaCorta = iso => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? `${m[3]}/${m[2]}/${m[1]}` : ''; };
+  const pesos = n => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
+  const ESTADO = { al_dia: 'Al día', por_vencer: 'Por vencer', vence_hoy: 'Vence hoy', vencido: 'Vencido', informado: 'Aviso enviado' };
+  let E = null, diaSel = null, comp = null;
+
+  async function api(url, opts) {
+    const r = await fetch(url, Object.assign({ headers: { 'Content-Type': 'application/json', Accept: 'application/json' } }, opts || {}));
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 413) throw new Error('El archivo es muy pesado. Probá con una captura de pantalla.');
+    if (!r.ok || d.ok === false) throw new Error(d.error || 'No se pudo completar');
+    return d;
+  }
+  function toast(t, err) { if (window.AX_TOAST) return AX_TOAST(t, err); if (window.showToast) return showToast(t, !err); const d = document.createElement('div'); d.setAttribute('role', 'status'); d.textContent = t; d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:5000;padding:12px 18px;border-radius:12px;font-weight:700;color:#fff;max-width:calc(100% - 30px);background:' + (err ? '#B42318' : '#0F1B33'); document.body.appendChild(d); setTimeout(() => d.remove(), 3500); }
+
+  function estadoTexto(e) {
+    if (e.estado === 'informado') return 'Recibimos tu aviso de pago';
+    if (e.dias > 0) return `Vence en ${e.dias} día${e.dias === 1 ? '' : 's'}`;
+    if (e.dias === 0) return 'Vence hoy';
+    return `Vencido hace ${-e.dias} día${e.dias === -1 ? '' : 's'}`;
+  }
+
+  function pintar() {
+    const R = $('mpRoot');
+    if (!E.conectado) {
+      R.innerHTML = `<div class="mp-card" style="max-width:640px;margin:0 auto"><div class="mp-h">Mi plan</div>
+        <div class="mp-sub">Tu abono todavía no está configurado. No tenés que hacer nada: te avisamos cuando esté listo.</div></div>`;
+      return;
+    }
+    const d = E.datos || {}, cts = String(E.centavos || 0).padStart(2, '0');
+    const entero = Math.floor(E.monto_exacto).toLocaleString('es-AR');
+    const elegir = !E.dia_fijado ? `
+      <div class="mp-card mp-o0" style="grid-column:1/-1;border-color:#C9D8FF">
+        <div class="mp-et" style="color:#1B4FD8">Una sola vez</div>
+        <div class="mp-h">¿Qué día del mes te queda mejor pagar?</div>
+        <div class="mp-sub">Elegí el día y queda fijo para todos los meses. Si después necesitás cambiarlo, escribinos.</div>
+        <div class="mp-dias" id="mpDias">${(E.dias_opciones || [5, 10, 15, 20]).map(d => `<button data-d="${d}" class="${diaSel === d ? 'sel' : ''}">${d}</button>`).join('')}</div>
+        <div style="display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap">
+          <button class="mp-btn az" id="mpDiaOk" ${diaSel ? '' : 'disabled'}>${diaSel ? 'Pagar el ' + diaSel + ' de cada mes' : 'Elegí un día'}</button>
+        </div>
+      </div>` : '';
+    const informe = E.informe ? `<div class="mp-ok"><b>¡Gracias! Recibimos tu aviso del ${fechaCorta(E.informe.fecha)}.</b><br>Lo estamos confirmando. ${E.informe.con_comprobante ? '' : 'Si querés, podés sumar el comprobante.'}</div>` : '';
+    const hist = (E.pagos || []).length ? E.pagos.map(p => `<div><div style="flex:1"><div style="font-weight:700">${esc(MESES[Number(String(p.periodo).slice(5, 7)) - 1] || '')} ${esc(String(p.periodo).slice(0, 4))}</div>
+        <div class="mp-sub" style="font-size:13px">Confirmado el ${fechaCorta(p.resuelto_at)}</div></div>
+        <b style="font-variant-numeric:tabular-nums">${pesos(p.monto)}</b><span class="mp-chip al_dia">Pagado</span></div>`).join('')
+      : '<div class="mp-sub">Todavía no hay pagos registrados.</div>';
+    const pushOk = window.AxAvisos && AxAvisos.soporta() && Notification.permission === 'granted';
+    const pushTxt = !window.AxAvisos || !AxAvisos.soporta()
+      ? ((window.AxAvisos && AxAvisos.iphone) ? 'En iPhone: agregá el sistema a la pantalla de inicio (Compartir → Agregar a inicio), abrilo desde ahí y volvé a esta pantalla.' : 'Este navegador no permite notificaciones. Abrí el sistema desde el celular.')
+      : pushOk ? 'Activadas en este equipo. Te avisamos antes del vencimiento.' : 'Activalas para que te avisemos en el celular antes de que venza.';
+    const cartel = E.suspendido ? `<div class="mp-aviso"><b>Tu sistema está suspendido.</b> ${esc(E.suspendido_motivo || 'Cuando confirmemos tu pago se activa de nuevo.')}</div>` : E.rechazo && !E.informe ? `<div class="mp-aviso"><b>No pudimos confirmar tu pago.</b> ${esc(E.rechazo.motivo)}. Revisalo y volvé a avisarnos.</div>` : '';
+    R.innerHTML = `${cartel}<div class="mp">${elegir}
+      <div class="mp-col">
+        <div class="mp-card mp-o1">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div class="mp-et">Tu plan</div><span class="mp-chip ${esc(E.estado)}">${esc(estadoTexto(E))}</span></div>
+          <div class="mp-h" style="font-size:24px">${esc(E.nombre || 'Tu sistema')}</div>
+          <div class="mp-sub">${E.dia_fijado ? (E.meses > 1 ? 'Vence los días ' + E.dia_pago : 'Pagás el ' + E.dia_pago + ' de cada mes') : 'Todavía no elegiste el día de pago'}</div>
+          <div class="mp-dos"><div><span class="mp-et">${esc({ 1: 'Abono mensual', 2: 'Abono cada 2 meses', 3: 'Abono trimestral', 6: 'Abono semestral', 12: 'Abono anual' }[E.meses || 1])}</span><b>${pesos(E.monto)}</b></div><div><span class="mp-et">Próximo vencimiento</span><b>${fechaCorta(E.vence)}</b></div></div>
+        </div>
+        <div class="mp-card mp-o3">
+          <div class="mp-h" style="font-size:17px">Notificaciones en el celular</div>
+          <div class="mp-sub" style="margin-top:2px">${esc(pushTxt)}</div>
+          <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+            ${window.AxAvisos && AxAvisos.soporta() ? (pushOk ? '<button class="mp-btn sec" id="mpPushProbar">Mandar una de prueba</button>' : '<button class="mp-btn az" id="mpPush" style="height:46px;font-size:15px">Activar en este celular</button>') : ''}
+          </div>
+        </div>
+        <div class="mp-card mp-o4"><div class="mp-h" style="font-size:17px">Historial de pagos</div><div class="mp-hist" style="margin-top:6px">${hist}</div></div>
+      </div>
+      <div class="mp-card mp-o2">
+        <div class="mp-h">Pagar ${esc(MESES[Number(String(E.vence).slice(5, 7)) - 1] || '')} por transferencia</div>
+        <div class="mp-sub">Sin tarjeta y sin comisiones. Desde el home banking o Mercado Pago. Vence el ${fecha(E.vence)}.</div>
+        <div class="mp-monto"><div><div style="font-size:13px;font-weight:700;color:#D6E2FF">MONTO EXACTO A TRANSFERIR</div><div class="n">$${entero}<span>,${cts}</span></div></div>
+          <div class="e">${Number(cts) === 1 ? 'El <b style="color:#FFE2B0">centavo</b> de más es' : 'Los <b style="color:#FFE2B0">' + Number(cts) + ' centavos</b> son'} tu código de cliente: así reconocemos tu pago al toque.</div></div>
+        ${d.alias ? `<div class="mp-dato"><div class="v"><small>ALIAS</small><b>${esc(d.alias)}</b></div><button class="mp-copiar" data-c="${esc(d.alias)}">Copiar</button></div>` : ''}
+        ${d.cvu ? `<div class="mp-dato"><div class="v"><small>CVU / CBU</small><b style="font-family:ui-monospace, monospace">${esc(d.cvu)}</b></div><button class="mp-copiar" data-c="${esc(d.cvu)}">Copiar</button></div>` : ''}
+        ${d.titular ? `<div class="mp-dato"><div class="v"><small>TITULAR</small><b>${esc(d.titular)}${d.banco ? ' · ' + esc(d.banco) : ''}</b></div></div>` : ''}
+        <div class="mp-dato"><div class="v"><small>MONTO</small><b>${esc(String(E.monto_exacto).replace('.', ','))}</b></div><button class="mp-copiar" data-c="${esc(String(E.monto_exacto).replace('.', ','))}">Copiar</button></div>
+        ${informe}
+        <div class="mp-ya"><div class="t"><b>${E.informe ? '¿Querés sumar el comprobante?' : '¿Ya transferiste?'}</b><span>Avisanos con un toque. El comprobante es opcional.</span></div>
+          <button class="mp-btn" id="mpYa">${E.informe ? 'Agregar comprobante' : 'Ya transferí'}</button></div>
+        ${E.sin_conexion ? '<div class="mp-nota">No pudimos actualizar el estado recién (sin conexión). Mostramos lo último que sabemos.</div>' : ''}
+      </div>
+    </div>`;
+    R.querySelectorAll('.mp-copiar').forEach(b => b.onclick = () => {
+      (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.c) : Promise.reject()).then(() => { b.textContent = '¡Copiado!'; setTimeout(() => b.textContent = 'Copiar', 1500); })
+        .catch(() => prompt('Copiá este dato:', b.dataset.c));
+    });
+    const dias = $('mpDias');
+    if (dias) dias.onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; diaSel = Number(b.dataset.d); pintar(); };
+    const ok = $('mpDiaOk');
+    if (ok) ok.onclick = async () => {
+      if (!diaSel || !confirm(`¿Pagar el ${diaSel} de cada mes? Queda fijo para los próximos pagos.`)) return;
+      ok.disabled = true;
+      try { E = Object.assign({ conectado: true }, await api('/api/mi-plan/dia', { method: 'POST', body: JSON.stringify({ dia: diaSel }) })); toast('Listo: pagás el ' + diaSel + ' de cada mes'); pintar(); }
+      catch (e) { toast(e.message, true); ok.disabled = false; }
+    };
+    $('mpYa').onclick = () => { comp = null; $('mpPrev').innerHTML = 'Tocá para agregar el comprobante (foto o PDF)'; $('mpNota').value = ''; $('mpModal').classList.add('open'); };
+    const bp = $('mpPush');
+    if (bp) bp.onclick = async () => { bp.disabled = true; try { await AxAvisos.activar('admin'); toast('Notificaciones activadas en este celular'); pintar(); } catch (e) { toast(e.message, true); bp.disabled = false; } };
+    const pp = $('mpPushProbar');
+    if (pp) pp.onclick = async () => { pp.disabled = true; try { const r = await api('/api/push/probar', { method: 'POST', body: '{}' }); toast(r.enviadas ? 'Enviada: fijate en el celular' : 'No llegó a ningún celular. Volvé a activarlas.', !r.enviadas); } catch (e) { toast(e.message, true); } pp.disabled = false; };
+  }
+
+  // Comprobante: las fotos se achican; los PDF van tal cual (hasta 3 MB)
+  $('mpPrev').onclick = () => $('mpFile').click();
+  $('mpPrev').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('mpFile').click(); } };
+  $('mpFile').onchange = e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
+    if (f.type === 'application/pdf') {
+      if (f.size > 3 * 1024 * 1024) return toast('El PDF es muy pesado (máximo 3 MB)', true);
+      const r = new FileReader(); r.onload = () => { comp = r.result; $('mpPrev').innerHTML = esc(f.name); }; r.readAsDataURL(f); return;
+    }
+    const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      let q = 0.82; do { comp = c.toDataURL('image/jpeg', q); q -= 0.12; } while (comp.length > 900000 && q > 0.3); URL.revokeObjectURL(url);
+      $('mpPrev').innerHTML = `<img src="${comp}" alt="Comprobante">`;
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); toast('No se pudo abrir esa imagen', true); };
+    im.src = url;
+  };
+  $('mpCancelar').onclick = () => $('mpModal').classList.remove('open');
+  $('mpModal').onclick = e => { if (e.target.id === 'mpModal') $('mpModal').classList.remove('open'); };
+  $('mpEnviar').onclick = async () => {
+    const b = $('mpEnviar'); b.disabled = true; b.textContent = 'Enviando…';
+    try {
+      E = Object.assign({ conectado: true }, await api('/api/mi-plan/informar', { method: 'POST', body: JSON.stringify({ comprobante: comp, nota: $('mpNota').value.trim() || null }) }));
+      $('mpModal').classList.remove('open'); toast('¡Gracias! Recibimos tu aviso'); pintar();
+    } catch (e) { toast(e.message, true); }
+    b.disabled = false; b.textContent = 'Enviar aviso';
+  };
+
+  api('/api/mi-plan?fresco=1').then(d => { E = d; pintar(); })
+    .catch(e => { $('mpRoot').innerHTML = `<div class="mp-card" style="max-width:600px;margin:0 auto">No se pudo cargar tu plan: ${esc(e.message)}</div>`; });
+})();
+</script>

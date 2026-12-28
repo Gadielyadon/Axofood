@@ -91,3 +91,14 @@ self.addEventListener('fetch', (e) => {
     }));
   }
 });
+
+// ── Notificaciones al celular (abono del sistema) ──
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data.json(); } catch (_) { /* aviso sin datos */ }
+  e.waitUntil(self.registration.showNotification(d.title || 'Mi plan', { body: d.body || '', icon: '/img/icono-192.png', badge: '/img/icono-192.png', tag: d.tag || 'abono', renotify: true, data: { url: d.url || '/mi-plan' } }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const destino = new URL((e.notification.data && e.notification.data.url) || '/mi-plan', self.location.origin).href;
+  e.waitUntil(self.clients.openWindow(destino));
+});

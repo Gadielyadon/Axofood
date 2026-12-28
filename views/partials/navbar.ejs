@@ -14,12 +14,12 @@
     pedidos: ['/pedidos', 'bi-telephone', 'Pedidos'], cocina: ['/cocina', 'bi-fire', 'Cocina'], avisos: ['/avisos', 'bi-tv', 'Avisos', true],
     ventas: ['/ventas', 'bi-receipt', 'Ventas'], cierre: ['/cierre', 'bi-safe2', 'Cierre de caja'], dashboard: ['/dashboard', 'bi-bar-chart', 'Resumen'],
     productos: ['/productos', 'bi-box-seam', 'Productos'], stock: ['/stock', 'bi-boxes', 'Stock'], carta: ['/carta-digital', 'bi-qr-code', 'Carta digital'], clientes: ['/clientes', 'bi-person-vcard', 'Clientes'],
-    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
+    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], miplan: ['/mi-plan', 'bi-wallet2', 'Mi plan'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
   };
   const salon = conMesas ? ['mesas'] : [];
   const mesasCaja = mostrador && conMesas ? ['mesas'] : [];
   const MENU = {
-    administrador: [['Atención', mostrador ? ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos'] : [...salon, 'caja', 'pedidos', 'cocina', 'avisos']], ['Negocio', ['dashboard', 'ventas', 'cierre', 'productos', 'stock', 'carta', 'clientes']], ['Sistema', ['usuarios', 'registro', 'configuracion', 'ayuda']]],
+    administrador: [['Atención', mostrador ? ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos'] : [...salon, 'caja', 'pedidos', 'cocina', 'avisos']], ['Negocio', ['dashboard', 'ventas', 'cierre', 'productos', 'stock', 'carta', 'clientes']], ['Sistema', ['usuarios', 'registro', 'configuracion', 'miplan', 'ayuda']]],
     cajero: [['Atención', ['caja', ...mesasCaja, 'pedidos', 'cocina', 'avisos']], ['Mi turno', ['ventas', 'cierre']], ['Sistema', ['ayuda']]],
     mesero: [['Atención', ['mesas', 'cocina', 'clientes']], ['Sistema', ['ayuda']]],
     cocinero: [['Atención', ['cocina', 'avisos']], ['Sistema', ['ayuda']]],
@@ -76,3 +76,4 @@
 <script>window.__AXO__ = <%- json({ vende: rol === 'administrador' || rol === 'cajero', quien: u ? (u.nombre || u.usuario) : '' }) %>;</script>
 <script src="<%= v('/js/conexion.js') %>"></script>
 <script src="<%= v('/js/menu.js') %>"></script>
+<% if (rol === 'administrador') { %><script src="<%= v('/js/avisos-abono.js') %>" data-silencio="/caja,/mesas,/cocina,/pedidos" data-donde="main > div, main, body > div:not(.axo-nav)" defer></script><% } %>
