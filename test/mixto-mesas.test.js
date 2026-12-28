@@ -193,3 +193,16 @@ test('carta: la mesa que abrió el mozo también tiene clave, y al cobrarla la c
     const libre = await t.anonimo.post('/carta/pedido', { mesa: '5', nombre: 'Nuevos', items: [{ producto_id: gaseosa, cantidad: 1 }] });
     assert.equal(libre.status, 201, 'mesa cobrada = libre otra vez, sin clave vieja');
 });
+
+test('carta: el aviso (ding y voz) se carga en las pantallas del personal, no en la cocina', async () => {
+    await t.admin.post('/carta-digital/guardar', { carta_activa: '1', carta_pedidos: '1', carta_voz: '1', carta_estilo: 'clasico', carta_color_principal: '#F57C00' }, { form: true });
+    const caja = (await t.cajero.get('/caja')).data;
+    assert.match(caja, /aviso-carta\.js/);
+    assert.match(caja, /"voz":true,"repetir":false/);
+    assert.ok(!(await t.cocinero.get('/cocina')).data.includes('aviso-carta.js'), 'la cocina no');
+    const a = await t.cajero.get('/api/mesas/carta');
+    const b = await t.cajero.get('/api/mesas/carta', { headers: { 'If-None-Match': a.headers.get('etag') } });
+    assert.equal(b.status, 304, 'consultar seguido no cuesta nada');
+    await t.admin.post('/carta-digital/guardar', { carta_activa: '1', carta_pedidos: '', carta_estilo: 'clasico', carta_color_principal: '#F57C00' }, { form: true });
+    assert.ok(!(await t.cajero.get('/caja')).data.includes('aviso-carta.js'), 'sin pedidos por carta, no hay aviso');
+});

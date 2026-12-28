@@ -8,7 +8,6 @@
   let zonas = D.zonas;
   let llevar = D.llevar || [];
   let carta = D.cartaPedidos || [];
-  let vistos = new Set(carta.map((c) => c.id));
   const $ = (s, r = document) => r.querySelector(s);
   const plata = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
   const nombreMesa = (n) => (/^\d+[a-zA-Z]?$/.test(String(n).trim()) ? `Mesa ${n}` : String(n));
@@ -26,8 +25,6 @@
   }
   async function recargar() {
     [mesas, zonas, llevar, carta] = await Promise.all([api('/listar').then((l) => l.filter((m) => !m.sistema)), api('/zonas'), api('/llevar'), D.conCarta ? api('/carta') : []]);
-    if (carta.some((c) => !vistos.has(c.id))) sonar();
-    vistos = new Set(carta.map((c) => c.id));
     pintar();
   }
 
@@ -345,18 +342,7 @@
   $('#btnNuevoPedido').addEventListener('click', nuevoPedido);
 
   // ---------------------------------------------------------------- Pedidos que llegan desde la carta (QR)
-  // Suena un "ding" cuando entra uno nuevo. Aceptar: se carga en la mesa, va a la cocina y sale la comanda.
-  function sonar() {
-    try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      [[880, 0], [1320, 0.16]].forEach(([f, t]) => {
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
-        g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.35, ctx.currentTime + t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.35);
-        o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.4);
-      });
-    } catch (_) { /* sin sonido */ }
-  }
+  // El "ding" y la voz los hace public/js/aviso-carta.js (en todas las pantallas). Aceptar: se carga en la mesa, va a la cocina y sale la comanda.
   function pintarCarta() {
     $('#cartaPed').hidden = !carta.length;
     $('#cartaCuenta').textContent = carta.length;

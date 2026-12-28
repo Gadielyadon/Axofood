@@ -65,6 +65,16 @@
                             <input class="form-check-input" type="checkbox" role="switch" id="pedidosCarta" name="carta_pedidos" value="1" <%= Number(cfg.carta_pedidos) === 1 ? 'checked' : '' %>>
                             <label class="form-check-label fw-semibold" for="pedidosCarta">Pedir desde la carta <span class="text-muted fw-normal">(ponen su mesa y su nombre; el pedido llega a Mesas y lo aceptás vos)</span></label>
                         </div>
+                        <div class="ms-4 mb-3">
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input" type="checkbox" role="switch" id="vozCarta" name="carta_voz" value="1" <%= Number(cfg.carta_voz) === 1 ? 'checked' : '' %>>
+                                <label class="form-check-label" for="vozCarta">Avisar en voz alta <span class="text-muted">("Mesa 5, a nombre de Tan"). Apagado: solo suena un "ding".</span></label>
+                            </div>
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" id="repetirCarta" name="carta_repetir" value="1" <%= Number(cfg.carta_repetir) === 1 ? 'checked' : '' %>>
+                                <label class="form-check-label" for="repetirCarta">Repetir el aviso cada minuto mientras nadie lo acepte</label>
+                            </div>
+                        </div>
                         <label class="form-label fw-semibold">Nombre en la carta</label>
                         <input type="text" class="form-control mb-3" name="carta_nombre_publico" maxlength="100" value="<%= cfg.carta_nombre_publico || '' %>" placeholder="<%= cfg.nombre_negocio || 'Nombre del negocio' %>">
                         <label class="form-label fw-semibold">Subtítulo / eslogan</label>
