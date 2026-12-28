@@ -155,12 +155,12 @@
     if (b && !editando) abrirMesa(Number(b.dataset.mesa));
   });
 
-  // Mesa libre: antes de cargar, "¿A nombre de quién?" (Yadón). Se puede saltear. Ocupada: entra directo.
+  // Mesa libre: antes de cargar, "¿A nombre de quién?" (Gómez). Se puede saltear. Ocupada: entra directo.
   async function abrirMesa(id) {
     const m = mesas.find((x) => x.id === id);
     if (!m || m.estado !== 'libre') { location.href = `/mesas/mesa/${id}`; return; }
     const r = await Swal.fire({
-      title: nombreMesa(m.numero), input: 'text', inputLabel: '¿A nombre de quién? (opcional)', inputPlaceholder: 'Ej: Yadón',
+      title: nombreMesa(m.numero), input: 'text', inputLabel: '¿A nombre de quién? (opcional)', inputPlaceholder: 'Ej: Gómez',
       inputAttributes: { maxlength: 60, autocomplete: 'off', autocapitalize: 'words' },
       showCancelButton: true, showDenyButton: true, confirmButtonText: 'Abrir mesa', denyButtonText: 'Sin nombre', cancelButtonText: 'Cancelar',
       denyButtonColor: '#6c757d',

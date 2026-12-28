@@ -13,14 +13,14 @@
     pedidos: ['/pedidos', 'bi-telephone', 'Pedidos'], cocina: ['/cocina', 'bi-fire', 'Cocina'], avisos: ['/avisos', 'bi-tv', 'Avisos', true],
     ventas: ['/ventas', 'bi-receipt', 'Ventas'], cierre: ['/cierre', 'bi-safe2', 'Cierre de caja'], dashboard: ['/dashboard', 'bi-bar-chart', 'Resumen'],
     productos: ['/productos', 'bi-box-seam', 'Productos'], stock: ['/stock', 'bi-boxes', 'Stock'], carta: ['/carta-digital', 'bi-qr-code', 'Carta digital'], clientes: ['/clientes', 'bi-person-vcard', 'Clientes'],
-    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
+    usuarios: ['/usuarios', 'bi-people', 'Usuarios'], registro: ['/registro', 'bi-clock-history', 'Registro'], configuracion: ['/configuracion', 'bi-sliders', 'Configuración'], miplan: ['/mi-plan', 'bi-wallet2', 'Mi plan'], ayuda: ['/ayuda', 'bi-question-circle', 'Ayuda'],
   };
   // Lo que ve cada uno sale de lo tildado en Usuarios y lo prendido en Forma de trabajo (lib/permisos.js)
   const p = typeof puede === 'function' ? puede : () => false;
   const conAvisos = typeof avisosActivos !== 'undefined' && avisosActivos && p('caja', 'cocina');
   const atencion = [...(mostrador ? ['caja', 'mesas'] : ['mesas', 'caja']), 'pedidos', 'cocina'].filter((k) => p(k)).concat(conAvisos ? ['avisos'] : []);
   const negocio = [p('resumen') && 'dashboard', p('ventas', 'ventas_todas') && 'ventas', p('cierre') && 'cierre', p('productos') && 'productos', p('stock') && 'stock', p('carta') && 'carta', p('clientes') && 'clientes'].filter(Boolean);
-  const sistema = [...(rol === 'administrador' ? ['usuarios', 'registro', 'configuracion'] : []), 'ayuda'];
+  const sistema = [...(rol === 'administrador' ? ['usuarios', 'registro', 'configuracion', 'miplan'] : []), 'ayuda'];
   const MENU = [['Atención', atencion], [rol === 'administrador' ? 'Negocio' : 'Mi turno', negocio], ['Sistema', sistema]].filter(([, l]) => l.length);
   const ABAJO = [...atencion.filter((k) => k !== 'avisos'), ...negocio.filter((k) => k === 'ventas')].slice(0, 4);
   const CORTO = { cierre: 'Cierre' };
@@ -74,4 +74,5 @@
 <script>window.__AXO__ = <%- json({ vende: p('caja'), copia: ['/caja', '/caja/ticket-base', '/ventas', '/ventas/datos', ...(p('pedidos') ? ['/pedidos', '/pedidos/datos'] : [])], quien: u ? (u.nombre || u.usuario) : '' }) %>;</script>
 <script src="<%= v('/js/conexion.js') %>"></script>
 <script src="<%= v('/js/menu.js') %>"></script>
+<% if (rol === 'administrador') { %><script src="<%= v('/js/avisos-abono.js') %>" data-silencio="/caja,/mesas,/cocina,/pedidos" data-donde="main > div, main, body > div:not(.axo-nav)" defer></script><% } %>
 <% if (typeof avisoCarta !== 'undefined' && avisoCarta && p('mesas')) { %><script>window.__AVISO_CARTA__ = <%- json(avisoCarta) %>;</script><script src="<%= v('/js/aviso-carta.js') %>" defer></script><% } %>

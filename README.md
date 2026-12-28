@@ -72,7 +72,7 @@ En mostrador cada pedido recibe un **número de turno** (#001, #002...) que **vu
 ### Novedades v3.4
 
 - **Pago mixto** en Caja, Pedidos y Mesa: una parte con un medio y el resto con otro. La venta guarda cada parte en su medio.
-- **Crear varias mesas** (del 1 al N) y **"¿A nombre de quién?"** al abrir una mesa libre: la tarjeta queda "Mesa 1 · Yadón" hasta que se cobra.
+- **Crear varias mesas** (del 1 al N) y **"¿A nombre de quién?"** al abrir una mesa libre: la tarjeta queda "Mesa 1 · Gómez" hasta que se cobra.
 - **Pedidos desde Mesas** (botón *Pedido*): envío (motito, con dirección y costo de envío) o retira (bolsita). Se cargan como una mesa, Pedir imprime la comanda, quedan "Sin pagar" hasta que se cobran y después desaparecen de Mesas. Son pedidos comunes: también se ven en la pantalla Pedidos.
 - **Pedir desde la carta** (Carta digital → *Pedir desde la carta*): el cliente arma su pedido y pone su mesa y su nombre. Si la mesa está libre queda reservada y recibe una **clave de mesa** de 3 números; si está ocupada, solo puede pedir con esa clave (el mozo la ve en la tarjeta de la mesa y sale en la cuenta impresa). Los pedidos llegan a Mesas → *Pedidos de la carta* con un sonido, y el cajero los **acepta** (van a la cocina y sale la comanda) o los **rechaza** (si la mesa estaba libre, se libera).
 

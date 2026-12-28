@@ -24,6 +24,7 @@ const { programarBackups } = require('./lib/backup');
 const { SqliteStore } = require('./lib/sesiones');
 const { usuarioEnVistas, requireAuth, requireRole, requirePermiso, esApi } = require('./middleware/auth');
 const permisos = require('./lib/permisos');
+const abono = require('./abono/axofood');
 
 // Clave de sesión: la del .env o una generada una sola vez y guardada junto a la base
 function claveDeSesion() {
@@ -53,6 +54,7 @@ app.use((req, res, next) => {
     res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'SAMEORIGIN', 'Referrer-Policy': 'same-origin' });
     next();
 });
+app.use('/api/mi-plan/informar', express.json({ limit: '6mb' }));   // comprobante de pago (foto o PDF)
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
@@ -86,6 +88,11 @@ app.use((req, res, next) => {   // el menú se adapta al modo y todas las pantal
     res.locals.local = { nombre: c.nombre_negocio === 'Mi Negocio' ? '' : c.nombre_negocio, foto: c.foto_rev ? `/foto-local?v=${c.foto_rev}` : estaticos.v('/img/local.webp'), fotoPropia: !!c.foto_rev };
     next();
 });
+
+// Abono del sistema (Central de cobros): "Mi plan", avisos al celular y suspensión. Solo lo ve el administrador.
+const deAbono = { ambitoDe: () => 'local', esDueno: (req) => req.session?.user?.rol === 'administrador' };
+app.use(abono.bloqueo({ ...deAbono, conSesion: (req) => !!req.session?.user, libres: /^\/(mi-plan|login|logout|carta|avisos|foto-local|sin-internet|salud|sw\.js|app\.webmanifest|api\/mi-plan|api\/push)(\/|$)/ }));
+app.use(abono.rutas(deAbono));
 
 // Para saber si el sistema está vivo (monitoreo, reinicio automático). No devuelve datos.
 // Programa que guarda en el equipo las pantallas de venta, para cuando se corta internet
@@ -161,6 +168,7 @@ app.use('/ventas', requirePermiso('ventas', 'ventas_todas', 'caja'), require('./
 app.use('/configuracion', admin, require('./routes/configuracion'));
 
 app.get('/ayuda', requireAuth, (req, res) => res.render('ayuda'));
+app.get('/mi-plan', admin, (req, res) => res.render('mi-plan'));
 
 // ---- 404 y errores ----
 app.use((req, res) => {
@@ -216,6 +224,7 @@ if (require.main === module) {
         if (server.address().address !== '127.0.0.1') ipsLocales().forEach((ip) => console.log(`  Desde otro equipo o celular en la misma red: http://${ip}:${port}`));
         if (!db.get('SELECT 1 AS x FROM usuarios LIMIT 1')) console.log('Primer uso: abrí el sistema en el navegador para crear el administrador.');
         programarBackups();
+        abono.iniciar();
         process.on('SIGINT', () => apagar(server));
         process.on('SIGTERM', () => apagar(server));
     }).catch((e) => { console.error(e.message); process.exit(1); });

@@ -49,11 +49,11 @@ test('mesas: crear varias del 1 al 10 sin repetir números', async () => {
     mesa1 = lista.find((m) => m.numero === '1').id;
 });
 
-test('mesas: al sentarse queda "1 · Yadón" y al cobrar vuelve a ser solo "1"', async () => {
-    const r = await t.cajero.get(`/mesas/mesa/${mesa1}?nombre=Yad%C3%B3n`, { redirect: 'manual' });
+test('mesas: al sentarse queda "1 · Gómez" y al cobrar vuelve a ser solo "1"', async () => {
+    const r = await t.cajero.get(`/mesas/mesa/${mesa1}?nombre=G%C3%B3mez`, { redirect: 'manual' });
     const pedidoId = Number(String(r.headers.get('location')).split('/').pop());
     let m = (await t.cajero.get('/api/mesas/listar')).data.find((x) => x.id === mesa1);
-    assert.deepEqual([m.estado, m.nombre, m.total], ['ocupada', 'Yadón', 0], 'sentados sin pedir: ocupada');
+    assert.deepEqual([m.estado, m.nombre, m.total], ['ocupada', 'Gómez', 0], 'sentados sin pedir: ocupada');
     await t.cajero.post(`/api/mesas/pedidos/${pedidoId}/items`, { producto_id: pancho, cantidad: 2 });
     await t.cajero.post(`/api/mesas/pedidos/${pedidoId}/pedir`);
     // Mixto en la mesa: una parte y el resto
@@ -71,17 +71,17 @@ test('mesas: al sentarse queda "1 · Yadón" y al cobrar vuelve a ser solo "1"',
 
 // ---------------------------------------------------------------- Pedidos desde Mesas (motito / bolsita)
 test('mesas: pedido con envío se arma como una mesa, suma el envío y al cobrarlo desaparece', async () => {
-    const r = await t.cajero.post('/api/mesas/llevar', { entrega: 'envio', nombre: 'Yadón', direccion: 'San Martín 450', costo_envio: 1000 });
+    const r = await t.cajero.post('/api/mesas/llevar', { entrega: 'envio', nombre: 'Gómez', direccion: 'San Martín 450', costo_envio: 1000 });
     assert.equal(r.status, 201);
     const id = r.data.id;
     assert.equal((await t.cajero.get(`/mesas/cuenta/${id}`)).status, 200, 'pantalla igual a la de una mesa');
     let lista = (await t.cajero.get('/api/mesas/llevar')).data;
-    assert.equal(lista.find((p) => p.id === id).contacto, 'Yadón');
+    assert.equal(lista.find((p) => p.id === id).contacto, 'Gómez');
     assert.ok(!(await t.cajero.get('/pedidos/datos')).data.some((p) => p.id === id), 'en Pedidos aparece recién cuando se pide');
     await t.cajero.post(`/api/mesas/pedidos/${id}/items`, { producto_id: pancho, cantidad: 2 });
     const pd = await t.cajero.post(`/api/mesas/pedidos/${id}/pedir`);
     const comanda = (await t.cajero.get(`/api/mesas/pedidos/${id}/comanda?item_ids=${pd.data.item_ids.join(',')}`)).data;
-    assert.match(comanda, /Yadón/);
+    assert.match(comanda, /Gómez/);
     assert.match(comanda, /Envío|ENVÍO/i);
     assert.ok((await t.cajero.get('/pedidos/datos')).data.some((p) => p.id === id), 'ya pedido: también en la pantalla Pedidos');
     lista = (await t.cajero.get('/api/mesas/llevar')).data;
@@ -113,7 +113,7 @@ test('mesas: pedido para retirar sin envío; se puede cancelar si no se hace', a
 
 // ---------------------------------------------------------------- Pedidos desde la carta (QR) con clave de mesa
 test('carta: sin activar no se puede pedir', async () => {
-    const r = await t.anonimo.post('/carta/pedido', { mesa: '2', nombre: 'Yadón', items: [{ producto_id: pancho, cantidad: 1 }] });
+    const r = await t.anonimo.post('/carta/pedido', { mesa: '2', nombre: 'Gómez', items: [{ producto_id: pancho, cantidad: 1 }] });
     assert.equal(r.status, 403);
     assert.ok(!(await t.anonimo.get('/carta')).data.includes('Enviar pedido'));
 });
@@ -122,15 +122,15 @@ test('carta: mesa libre → reservada con clave; ocupada → solo con la clave; 
     await t.admin.post('/carta-digital/guardar', { carta_activa: '1', carta_pedidos: '1', carta_estilo: 'clasico', carta_color_principal: '#F57C00' }, { form: true });
     assert.match((await t.anonimo.get('/carta')).data, /Enviar pedido/);
     const items = [{ producto_id: pancho, cantidad: 2, nota: 'sin mayonesa' }];
-    assert.equal((await t.anonimo.post('/carta/pedido', { mesa: '99', nombre: 'Yadón', items })).status, 404, 'mesa que no existe');
+    assert.equal((await t.anonimo.post('/carta/pedido', { mesa: '99', nombre: 'Gómez', items })).status, 404, 'mesa que no existe');
     assert.equal((await t.anonimo.post('/carta/pedido', { mesa: '2', nombre: '', items })).status, 400, 'nombre obligatorio');
-    assert.equal((await t.anonimo.post('/carta/pedido', { mesa: '', nombre: 'Yadón', items })).status, 400, 'mesa obligatoria');
+    assert.equal((await t.anonimo.post('/carta/pedido', { mesa: '', nombre: 'Gómez', items })).status, 400, 'mesa obligatoria');
 
-    const r = await t.anonimo.post('/carta/pedido', { mesa: '2', nombre: 'Yadón', items });
+    const r = await t.anonimo.post('/carta/pedido', { mesa: '2', nombre: 'Gómez', items });
     assert.equal(r.status, 201, JSON.stringify(r.data));
     assert.match(r.data.clave, /^\d{3}$/);
     const mesa2 = (await t.cajero.get('/api/mesas/listar')).data.find((m) => m.numero === '2');
-    assert.deepEqual([mesa2.estado, mesa2.nombre, mesa2.clave, mesa2.carta_esperando], ['ocupada', 'Yadón', r.data.clave, 1], 'reservada mientras espera');
+    assert.deepEqual([mesa2.estado, mesa2.nombre, mesa2.clave, mesa2.carta_esperando], ['ocupada', 'Gómez', r.data.clave, 1], 'reservada mientras espera');
 
     // Otro que se equivoca de número: bloqueado
     const otro = await t.anonimo.post('/carta/pedido', { mesa: '2', nombre: 'Pérez', items });
@@ -152,7 +152,7 @@ test('carta: mesa libre → reservada con clave; ocupada → solo con la clave; 
     assert.equal(ac.data.item_ids.length, 1);
     assert.equal(t.db.get('SELECT estado FROM pedido_items WHERE id = ?', ac.data.item_ids[0]).estado, 'enviado');
     const comanda = (await t.cajero.get(`/mesas/pedidos/${ac.data.pedido_id}/comanda?item_ids=${ac.data.item_ids.join(',')}`)).data;
-    assert.match(comanda, /Yadón/);
+    assert.match(comanda, /Gómez/);
     assert.match(comanda, /sin mayonesa/);
     assert.equal((await t.anonimo.get(`/carta/pedido/${r.data.id}?clave=${r.data.clave}`)).data.estado, 'aceptado');
     assert.equal((await t.anonimo.get(`/carta/pedido/${r.data.id}?clave=999x`)).status, 404, 'sin la clave no se ve');

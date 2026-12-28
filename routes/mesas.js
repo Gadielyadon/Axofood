@@ -87,7 +87,7 @@ router.get('/mesa/:mesaId(\\d+)', (req, res) => {
         const m = db.get('SELECT id FROM mesas WHERE id = ? AND archivada = 0', id);
         if (!m) throw new HttpError(404, 'Mesa no encontrada');
         const p = db.get(`SELECT p.id, p.nombre FROM pedidos p WHERE p.mesa_id = ? AND ${PEDIDO_ACTIVO} ORDER BY p.id DESC LIMIT 1`, id);
-        // "¿A nombre de quién?" al sentarse (Yadón): sale en la tarjeta de la mesa, la comanda y el ticket. Al cobrar, la mesa vuelve a ser solo el número.
+        // "¿A nombre de quién?" al sentarse (Gómez): sale en la tarjeta de la mesa, la comanda y el ticket. Al cobrar, la mesa vuelve a ser solo el número.
         const nombre = texto(req.query.nombre, 'El nombre', { max: 60 }) || null;
         if (p) { if (nombre && !p.nombre) db.run('UPDATE pedidos SET nombre = ? WHERE id = ?', nombre, p.id); return p.id; }
         return db.run('INSERT INTO pedidos (mesa_id, mesero_nombre, nombre) VALUES (?, ?, ?)', id, nombreUsuario(req), nombre).lastInsertRowid;

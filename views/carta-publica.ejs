@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title><%= nombrePublico %> · Carta</title>
     <style>
         :root { --acento: <%= colorPrincipal %>; }
@@ -11,8 +11,16 @@
         body.estilo-elegante { --fondo:#14110F; --papel:#1E1A17; --texto:#F4EDE4; --suave:#A89C90; --linea:#3A322B; --hero-texto:#F4EDE4; --hero-fondo: radial-gradient(circle at 50% 0%, #2B241F, #14110F 70%); --precio: var(--acento); }
         body.estilo-moderno  { --fondo:#FFFFFF; --papel:#F6F7F9; --texto:#16202B; --suave:#6F7C89; --linea:#E3E7EC; --hero-texto:#16202B; --hero-fondo: color-mix(in srgb, var(--acento) 14%, #fff); --precio: var(--acento); }
 
+        /* iPhone con iOS viejo (antes de 16.2) no entiende color-mix: colores fijos para que no quede todo blanco */
+        @supports not (color: color-mix(in srgb, red 50%, blue)) {
+            body.estilo-clasico { --hero-fondo: var(--acento); }
+            body.estilo-moderno { --hero-fondo: #F3F4F6; }
+            .item.en-pedido { background: rgba(0,0,0,.04); }
+        }
+        .guia { scroll-margin-top: 130px; }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
+        html, body { max-width: 100%; overflow-x: hidden; }
         body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
         .serif { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
         .wrap { max-width: 640px; margin: 0 auto; min-height: 100vh; background: var(--fondo); }
@@ -33,7 +41,7 @@
         /* Barra de secciones */
         .barra { position: sticky; top: 0; z-index: 10; background: var(--fondo); border-bottom: 1px solid var(--linea); box-shadow: 0 4px 14px rgba(0,0,0,.06); }
         .buscar { padding: 12px 16px 6px; }
-        .buscar input { width: 100%; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 15px; outline: none; }
+        .buscar input { width: 100%; padding: 11px 16px; border-radius: 999px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 16px; outline: none; }
         .buscar input:focus { border-color: var(--acento); }
         .chips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 16px 12px; scrollbar-width: none; }
         .chips::-webkit-scrollbar { display: none; }
@@ -49,9 +57,10 @@
         .item .foto { width: 88px; height: 88px; border-radius: 14px; object-fit: cover; flex: none; box-shadow: 0 3px 10px rgba(0,0,0,.15); background: var(--papel); }
         .item .cuerpo { flex: 1; min-width: 0; }
         .fila { display: flex; align-items: baseline; gap: 8px; }
-        .fila h3 { margin: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; }
-        .fila .punteado { flex: 1; border-bottom: 2px dotted var(--linea); transform: translateY(-4px); min-width: 14px; }
-        .fila .precio { font-weight: 800; font-size: 16.5px; color: var(--precio); white-space: nowrap; }
+        .fila h3 { margin: 0; font-size: 16.5px; font-weight: 700; line-height: 1.25; min-width: 0; overflow-wrap: anywhere; }
+        .fila .punteado { flex: 1 1 8px; border-bottom: 2px dotted var(--linea); transform: translateY(-4px); min-width: 8px; }
+        .fila .precio { flex: none; font-weight: 800; font-size: 16.5px; color: var(--precio); white-space: nowrap; }
+        .desc, .incluye, .hero h1, .hero .sub, .pie { overflow-wrap: anywhere; }
         .desc { margin: 5px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--suave); }
         .incluye { margin: 5px 0 0; font-size: 12.5px; color: var(--suave); font-style: italic; }
         .incluye b { font-style: normal; color: var(--acento); font-weight: 700; }
@@ -65,30 +74,47 @@
         .pie .marca { margin-top: 18px; font-size: 11px; opacity: .6; }
 
         /* ---- Pedir desde la carta ---- */
-        .pedir-on .wrap { padding-bottom: 96px; }
+        .pedir-on .wrap { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+        @media (max-width: 360px) { .dos { grid-template-columns: 1fr; } .sumar button { width: 34px; height: 34px; } .item .foto { width: 72px; height: 72px; } }
+
+        /* Guía: cómo pedir */
+        .guia { margin: 18px 18px 0; padding: 16px 16px 14px; border-radius: 18px; background: var(--papel); border: 1px solid var(--linea); }
+        .guia-cab { display: flex; align-items: center; gap: 10px; }
+        .guia-cab h2 { margin: 0; font-size: 19px; flex: 1; }
+        .guia ol { list-style: none; margin: 12px 0 0; padding: 0; counter-reset: paso; }
+        .guia li { counter-increment: paso; display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; font-size: 14.5px; line-height: 1.4; }
+        .guia li::before { content: counter(paso); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--acento); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+        .guia li b { display: block; font-size: 15px; }
+        .guia li span { color: var(--suave); }
+        .guia .mini { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--acento); color: #fff; font-weight: 800; font-size: 15px; vertical-align: -5px; }
+        .guia-nota { margin: 6px 0 0; padding-top: 10px; border-top: 1px dashed var(--linea); font-size: 13px; color: var(--suave); line-height: 1.45; }
+        .guia-ok { border: 0; background: var(--acento); color: #fff; font-weight: 700; font-size: 14px; border-radius: 999px; padding: 9px 16px; cursor: pointer; }
+        .guia-abrir { display: flex; align-items: center; gap: 8px; margin: 14px 18px 0; padding: 10px 14px; width: calc(100% - 36px); border-radius: 14px; border: 1px dashed var(--linea); background: transparent; color: var(--texto); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: left; }
+        .guia-abrir i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--acento); color: #fff; font-size: 13px; }
+        .guia[hidden], .guia-abrir[hidden] { display: none; }
         .sumar { flex: none; align-self: center; display: flex; align-items: center; gap: 4px; margin-left: 4px; }
         .sumar button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--acento); color: #fff; font-size: 22px; font-weight: 700; line-height: 1; display: grid; place-items: center; cursor: pointer; box-shadow: 0 3px 10px color-mix(in srgb, var(--acento) 45%, transparent); }
         .sumar button.menos { background: var(--papel); color: var(--texto); box-shadow: inset 0 0 0 1px var(--linea); }
         .sumar .n { min-width: 22px; text-align: center; font-weight: 800; font-size: 16px; }
         .sumar:not(.con) .menos, .sumar:not(.con) .n { display: none; }
         .item.en-pedido { background: color-mix(in srgb, var(--acento) 7%, transparent); border-radius: 14px; }
-        .barra-pedido { position: fixed; left: 50%; transform: translateX(-50%); bottom: 14px; width: min(612px, calc(100% - 28px)); z-index: 30; border: 0; border-radius: 18px;
+        .barra-pedido { position: fixed; left: 14px; right: 14px; margin: 0 auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); max-width: 612px; z-index: 30; border: 0; border-radius: 18px;
             background: var(--acento); color: #fff; padding: 14px 18px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; cursor: pointer;
             box-shadow: 0 10px 30px rgba(0,0,0,.28); }
         .barra-pedido .cant { background: rgba(255,255,255,.25); border-radius: 999px; padding: 2px 10px; font-size: 14px; }
         .barra-pedido .tot { margin-left: auto; font-size: 17px; }
         .barra-pedido[hidden], .hoja[hidden], .fondo-hoja[hidden] { display: none; }
         .fondo-hoja { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; }
-        .hoja { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: min(640px, 100%); max-height: 92vh; overflow-y: auto; z-index: 41;
-            background: var(--fondo); color: var(--texto); border-radius: 24px 24px 0 0; padding: 10px 20px 26px; box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
+        .hoja { position: fixed; left: 0; right: 0; margin: 0 auto; bottom: 0; max-width: 640px; max-height: 92vh; max-height: 92dvh; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; overflow-y: auto; z-index: 41;
+            background: var(--fondo); color: var(--texto); border-radius: 24px 24px 0 0; padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 40px rgba(0,0,0,.3); }
         .hoja .agarre { width: 44px; height: 5px; border-radius: 99px; background: var(--linea); margin: 0 auto 12px; }
         .hoja h2 { margin: 0 0 4px; font-size: 24px; }
         .hoja .cerrar { position: absolute; right: 14px; top: 12px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--papel); color: var(--texto); font-size: 20px; cursor: pointer; }
         .linea-ped { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px dashed var(--linea); }
-        .linea-ped .nom { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; }
+        .linea-ped .nom { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 700; font-size: 15px; }
         .linea-ped .nom small { display: block; font-weight: 500; color: var(--suave); font-size: 12.5px; }
         .linea-ped .nota-btn { border: 0; background: none; color: var(--acento); font-size: 12.5px; font-weight: 700; padding: 2px 0 0; cursor: pointer; }
-        .linea-ped input.nota { width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 14px; }
+        .linea-ped input.nota { width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linea); background: var(--papel); color: var(--texto); font-size: 16px; }
         .linea-ped .precio { font-weight: 800; white-space: nowrap; }
         .total-ped { display: flex; justify-content: space-between; font-size: 20px; font-weight: 800; padding: 14px 0 6px; }
         .campo { display: block; margin-top: 14px; }
@@ -138,6 +164,20 @@
     </div>
     <% } %>
 
+    <% if (conPedidos && categorias.length) { %>
+    <section class="guia" id="guia" aria-labelledby="guiaTit">
+        <div class="guia-cab"><h2 class="serif" id="guiaTit">¿Cómo pido desde acá?</h2><button type="button" class="guia-ok" id="guiaOk">Entendido</button></div>
+        <ol>
+            <li><div><b>Elegí lo que quieras</b><span>Tocá <i class="mini">+</i> en cada plato. Si lo querés sin algo, lo aclarás en el paso 2.</span></div></li>
+            <li><div><b>Tocá "Ver mi pedido"</b><span>Está abajo de todo. Ahí revisás y podés escribir "sin mayonesa", por ejemplo.</span></div></li>
+            <li><div><b>Poné tu número de mesa y tu nombre</b><span>El número está en tu mesa.</span></div></li>
+            <li><div><b>Tocá "Enviar pedido"</b><span>El mozo lo confirma y pasa a la cocina. Se paga en la mesa.</span></div></li>
+        </ol>
+        <p class="guia-nota">¿Querés pedir algo más después? Al enviar te damos una clave de 3 números: guardala, te la vamos a pedir.</p>
+    </section>
+    <button type="button" class="guia-abrir" id="guiaAbrir" hidden><i>?</i>¿Cómo pido desde acá?</button>
+    <% } %>
+
     <main id="carta">
         <% categorias.forEach(function (c, i) { %>
             <section class="seccion" id="cat-<%= i %>">
@@ -185,7 +225,7 @@
         <div class="total-ped"><span>Total</span><span id="totalPed">$0</span></div>
         <div class="dos">
             <label class="campo mesa"><span>Mesa N°</span><input id="fMesa" inputmode="numeric" maxlength="6" autocomplete="off" value="<%= typeof mesa !== 'undefined' && mesa ? mesa.numero : '' %>" placeholder="—"></label>
-            <label class="campo"><span>Tu nombre</span><input id="fNombre" maxlength="40" autocomplete="given-name" placeholder="Ej: Yadón"></label>
+            <label class="campo"><span>Tu nombre</span><input id="fNombre" maxlength="40" autocomplete="given-name" placeholder="Ej: Martina"></label>
         </div>
         <label class="campo" id="campoClave" hidden><span>Clave de la mesa <em>(3 números)</em></span><input id="fClave" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="• • •"></label>
         <div class="aviso-ped" id="avisoPed" role="alert" hidden></div>
@@ -204,6 +244,16 @@
         var recordado = (function () { try { var r = JSON.parse(localStorage.getItem(GUARDA) || 'null'); return r && Date.now() - r.al < VIGENCIA ? r : null; } catch (e) { return null; } })();
         function recordar(d) { try { localStorage.setItem(GUARDA, JSON.stringify(Object.assign({}, recordado || {}, d, { al: Date.now() }))); recordado = JSON.parse(localStorage.getItem(GUARDA)); } catch (e) {} }
         if (recordado) { if (!$('fMesa').value) $('fMesa').value = recordado.mesa || ''; $('fNombre').value = recordado.nombre || ''; }
+
+        // Guía: se ve abierta la primera vez; después queda un botoncito para volver a verla
+        (function () {
+            var g = $('guia'), a = $('guiaAbrir'); if (!g) return;
+            var visto = false; try { visto = localStorage.getItem('axo.carta.guia') === '1'; } catch (e) {}
+            function mostrar(abierta) { g.hidden = !abierta; a.hidden = abierta; }
+            mostrar(!visto);
+            $('guiaOk').addEventListener('click', function () { try { localStorage.setItem('axo.carta.guia', '1'); } catch (e) {} mostrar(false); });
+            a.addEventListener('click', function () { mostrar(true); g.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+        })();
 
         function pintar() {
             var lista = Object.values(pedido), cant = 0, tot = 0;
