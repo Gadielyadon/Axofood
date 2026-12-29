@@ -1,5 +1,5 @@
 // Mesas: grilla o plano, por zonas. Tocar una mesa abre su cuenta (views/mesa.ejs).
-// El administrador crea mesas con un solo dato (el nombre), arma zonas y, si quiere, pone una foto del local de fondo
+// Quien tiene "Armar las mesas" (el administrador y, de entrada, el cajero) crea mesas con un solo dato (el nombre), arma zonas y, si quiere, pone una foto del local de fondo
 // y arrastra cada mesa a su lugar. Las posiciones se guardan de 0 a 1000 (así se ven igual en cualquier pantalla).
 (function () {
   'use strict';
@@ -79,7 +79,7 @@
   function pintarGrilla() {
     const lista = enZona();
     $('#gridMesas').innerHTML = lista.length ? lista.map(tarjeta).join('')
-      : `<div class="vacio-guia">${mesas.length ? 'No hay mesas en esta zona.' : 'Todavía no hay mesas.'} ${D.admin ? 'Creá una con <b>+ Mesa</b>: alcanza con el número o un nombre, como <i>Terraza 2</i>.' : 'El administrador las tiene que crear.'}</div>`;
+      : `<div class="vacio-guia">${mesas.length ? 'No hay mesas en esta zona.' : 'Todavía no hay mesas.'} ${D.admin ? 'Creá una con <b>+ Mesa</b>: alcanza con el número o un nombre, como <i>Terraza 2</i>.' : 'Las tiene que crear el administrador.'}</div>`;
   }
 
   // ---------------------------------------------------------------- Plano
@@ -203,7 +203,7 @@
     });
     if (value) { await recargar(); aviso('Mesa creada'); }
   }
-  // Lápiz de cada mesa en la grilla (administrador): editar o borrar sin pasar por el plano
+  // Lápiz de cada mesa en la grilla (con "Armar las mesas"): editar o borrar sin pasar por el plano
   $('#gridMesas').addEventListener('click', (e) => {
     const b = e.target.closest('[data-editar]');
     if (!b) return;

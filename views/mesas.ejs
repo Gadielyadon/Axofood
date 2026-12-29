@@ -9,7 +9,7 @@
 </head>
 <body>
     <%- include('partials/navbar') %>
-    <% const esAdmin = user && user.rol === 'administrador'; %>
+    <% const puedeArmar = puede('mesas_armar'); %>
 
     <main class="flex-grow-1">
     <div class="container-fluid px-3 px-lg-4 pb-4">
@@ -22,7 +22,7 @@
             <div class="acciones">
                 <button type="button" class="btn btn-pedido" id="btnNuevoPedido"><i class="bi bi-scooter me-2"></i>Pedido</button>
                 <% if (puede('caja')) { %><button type="button" class="btn" data-ultimas><i class="bi bi-clock-history me-2"></i>Últimas ventas</button><% } %>
-                <% if (esAdmin) { %>
+                <% if (puedeArmar) { %>
                 <button id="btnNuevaMesa" class="btn btn-primary"><i class="bi bi-plus-lg me-2"></i>Mesa</button>
                 <div class="dropdown">
                     <button class="btn" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más opciones"><i class="bi bi-three-dots"></i></button>
@@ -53,7 +53,7 @@
         <div id="vistaPlano" hidden>
             <div class="plano-barra">
                 <div class="refs"><span><i class="ref libre"></i>Libre</span><span><i class="ref ocupada"></i>Ocupada</span><span><i class="ref pago"></i>Pagó una parte</span></div>
-                <% if (esAdmin) { %>
+                <% if (puedeArmar) { %>
                 <div class="d-flex gap-2 flex-wrap">
                     <button id="btnEditarPlano" class="btn btn-sm"><i class="bi bi-arrows-move me-1"></i>Acomodar mesas</button>
                     <span id="edicion" class="d-flex gap-2 flex-wrap" hidden>
@@ -73,7 +73,7 @@
     <script src="<%= v('/vendor/jquery.js') %>"></script>
     <script src="<%= v('/vendor/bootstrap.js') %>"></script>
     <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
-    <script>window.__MESAS__ = <%- json({ mesas, zonas, llevar, envioCosto, cartaPedidos, conCarta, admin: esAdmin }) %>;</script>
+    <script>window.__MESAS__ = <%- json({ mesas, zonas, llevar, envioCosto, cartaPedidos, conCarta, admin: puedeArmar }) %>;</script>
     <script src="<%= v('/js/util.js') %>"></script>
     <% if (puede('caja')) { %><script src="<%= v('/js/ultimas-ventas.js') %>"></script><% } %>
     <script src="<%= v('/js/mesas.js') %>"></script>

@@ -3,7 +3,7 @@ const QRCode = require('qrcode');
 const db = require('../db');
 const config = require('../lib/config');
 const porCambios = require('../middleware/porCambios');
-const { requireRole } = require('../middleware/auth');
+const { requirePermiso } = require('../middleware/auth');
 const { registrar } = require('../lib/registro');
 const { crearFactura } = require('../lib/facturacion');
 const { prepararItems, enviarACocina } = require('../lib/venta');
@@ -18,9 +18,9 @@ const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, numeroPositivo, texto, redondear, esUnico } = require('../lib/http');
 
 // Mesas y pedidos. Se monta en /mesas y /api/mesas (meseros y administradores).
-// Crear/editar/eliminar mesas es solo del administrador.
+// Crear/editar/eliminar mesas, zonas y plano: con el permiso "Armar las mesas" (el administrador y, de entrada, el cajero).
 const router = Router();
-const admin = requireRole('administrador');
+const armar = requirePermiso('mesas_armar');
 
 // El cajero trabaja con la venta en caja, sus tickets y la entrega al cliente.
 // Si el local también atiende mesas (Configuración → Forma de trabajo), además carga y cobra las mesas.
@@ -130,7 +130,7 @@ function zonaDe(body) {
     return z ? z.id : db.run('INSERT INTO zonas (nombre, orden) VALUES (?, (SELECT COALESCE(MAX(orden), 0) + 1 FROM zonas))', nombre).lastInsertRowid;
 }
 router.get('/zonas', (req, res) => res.json(db.all(SQL_ZONAS)));
-router.post('/zonas', admin, (req, res) => {
+router.post('/zonas', armar, (req, res) => {
     try {
         const nombre = nombreZona(req.body.nombre);
         if (db.get('SELECT 1 AS x FROM zonas WHERE nombre = ?', nombre)) throw new HttpError(409, 'Ya hay una zona con ese nombre');
@@ -138,23 +138,23 @@ router.post('/zonas', admin, (req, res) => {
         res.status(201).json({ id });
     } catch (e) { if (esUnico(e)) throw new HttpError(409, 'Ya hay una zona con ese nombre'); throw e; }
 });
-router.put('/zonas/:id(\\d+)', admin, (req, res) => {
+router.put('/zonas/:id(\\d+)', armar, (req, res) => {
     try {
         if (!db.run('UPDATE zonas SET nombre = ? WHERE id = ?', nombreZona(req.body.nombre), entero(req.params.id)).changes) throw new HttpError(404, 'Zona no encontrada');
     } catch (e) { if (esUnico(e)) throw new HttpError(409, 'Ya hay una zona con ese nombre'); throw e; }
     res.json({ ok: true });
 });
-router.delete('/zonas/:id(\\d+)', admin, (req, res) => {
+router.delete('/zonas/:id(\\d+)', armar, (req, res) => {
     const id = entero(req.params.id);
     db.tx(() => { db.run('UPDATE mesas SET zona_id = NULL WHERE zona_id = ?', id); db.run('DELETE FROM zonas WHERE id = ?', id); });
     res.json({ ok: true });
 });
-router.post('/zonas/:id(\\d+)/foto', admin, subidor(6).single('foto'), (req, res) => {
+router.post('/zonas/:id(\\d+)/foto', armar, subidor(6).single('foto'), (req, res) => {
     if (!req.file) throw new HttpError(400, 'Elegí una foto');
     if (!db.run('UPDATE zonas SET foto = ?, foto_tipo = ?, foto_rev = foto_rev + 1 WHERE id = ?', req.file.buffer, tipoImagen(req.file), entero(req.params.id)).changes) throw new HttpError(404, 'Zona no encontrada');
     res.json({ ok: true });
 });
-router.delete('/zonas/:id(\\d+)/foto', admin, (req, res) => {
+router.delete('/zonas/:id(\\d+)/foto', armar, (req, res) => {
     db.run('UPDATE zonas SET foto = NULL, foto_tipo = NULL, foto_rev = foto_rev + 1 WHERE id = ?', entero(req.params.id));
     res.json({ ok: true });
 });
@@ -165,16 +165,16 @@ router.get('/zonas/:id(\\d+)/foto', (req, res) => {
     enviarImagen(req, res, { etag: `z${id}-${z.foto_rev}`, leer: () => db.get('SELECT foto_tipo AS tipo, foto AS datos FROM zonas WHERE id = ?', id) });
 });
 
-router.get('/qr', admin, (req, res) => {
+router.get('/qr', armar, (req, res) => {
     res.render('mesas-qr', { mesas: db.all('SELECT id, numero, descripcion FROM mesas WHERE sistema = 0 AND archivada = 0 ORDER BY numero'), baseUrl: urlBase(req) });
 });
 
-router.get('/:mesaId(\\d+)/qr.png', admin, async (req, res) => {
+router.get('/:mesaId(\\d+)/qr.png', armar, async (req, res) => {
     const png = await QRCode.toBuffer(`${urlBase(req)}/carta/mesa/${entero(req.params.mesaId)}`, { errorCorrectionLevel: 'M', margin: 1, width: 400 });
     res.type('png').send(png);
 });
 
-router.post('/crear', admin, (req, res) => {
+router.post('/crear', armar, (req, res) => {
     const numero = texto(req.body.numero, 'El nombre de la mesa', { max: 30, requerido: true });
     const pos = (v) => (Number.isFinite(Number(v)) && v !== '' && v != null ? Math.round(Number(v)) : null);
     try {
@@ -189,7 +189,7 @@ router.post('/crear', admin, (req, res) => {
 });
 
 // Crear varias de una: "desde 1 hasta 10". Las que ya existen se saltean (no se repiten números).
-router.post('/crear-varias', admin, (req, res) => {
+router.post('/crear-varias', armar, (req, res) => {
     const desde = entero(req.body.desde, 'Desde'), hasta = entero(req.body.hasta, 'Hasta');
     if (hasta < desde) throw new HttpError(400, '"Hasta" tiene que ser mayor o igual que "Desde"');
     if (hasta - desde >= 200) throw new HttpError(400, 'Se pueden crear hasta 200 mesas por vez');
@@ -207,7 +207,7 @@ router.post('/crear-varias', admin, (req, res) => {
     res.status(201).json(out);
 });
 
-router.put('/:mesaId(\\d+)', admin, (req, res) => {
+router.put('/:mesaId(\\d+)', armar, (req, res) => {
     const id = entero(req.params.mesaId);
     const numero = texto(req.body.numero, 'El nombre de la mesa', { max: 30, requerido: true });
     const estado = req.body.estado || null;
@@ -225,7 +225,7 @@ router.put('/:mesaId(\\d+)', admin, (req, res) => {
     res.json({ message: 'Mesa actualizada' });
 });
 
-router.put('/:mesaId(\\d+)/posicion', admin, (req, res) => {
+router.put('/:mesaId(\\d+)/posicion', armar, (req, res) => {
     const id = entero(req.params.mesaId);
     const x = Number(req.body.pos_x);
     const y = Number(req.body.pos_y);
@@ -238,7 +238,7 @@ router.put('/:mesaId(\\d+)/posicion', admin, (req, res) => {
     res.json({ message: 'Posición guardada' });
 });
 
-router.delete('/:mesaId(\\d+)', admin, (req, res) => {
+router.delete('/:mesaId(\\d+)', armar, (req, res) => {
     const id = entero(req.params.mesaId);
     const m = db.get('SELECT sistema FROM mesas WHERE id = ?', id);
     if (!m) throw new HttpError(404, 'Mesa no encontrada');

@@ -43,7 +43,7 @@ test('mesas: crear varias del 1 al 10 sin repetir números', async () => {
     assert.equal(r.data.creadas.length, 9);
     assert.deepEqual(r.data.salteadas, [3]);
     assert.equal((await t.admin.post('/api/mesas/crear-varias', { desde: 5, hasta: 2 })).status, 400);
-    assert.equal((await t.cajero.post('/api/mesas/crear-varias', { desde: 20, hasta: 21 })).status, 403);
+    assert.equal((await t.mesero.post('/api/mesas/crear-varias', { desde: 20, hasta: 21 })).status, 403, 'el mozo no arma mesas');
     const lista = (await t.cajero.get('/api/mesas/listar')).data.filter((m) => !m.sistema);
     assert.deepEqual(lista.map((m) => m.numero).slice(0, 10), ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'], 'en orden de número');
     mesa1 = lista.find((m) => m.numero === '1').id;

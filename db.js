@@ -474,6 +474,20 @@ function stmt(sql) {
 // Permisos por usuario: lista de secciones que puede usar (vacío = las de su rol). El administrador puede todo.
 // Va después de la reconstrucción de "usuarios" de más arriba, para que no se pierda.
 agregarColumna('usuarios', 'permisos', 'TEXT');
+// Permiso nuevo "Armar las mesas": una sola vez, se le tilda a los cajeros que ya atendían mesas
+if (!columnasDe('configuracion').includes('mig_mesas_armar')) {
+    sqlite.exec('ALTER TABLE configuracion ADD COLUMN mig_mesas_armar INTEGER NOT NULL DEFAULT 1');
+    for (const u of sqlite.prepare("SELECT id, permisos FROM usuarios WHERE rol = 'cajero' AND permisos IS NOT NULL").all()) {
+        let l; try { l = JSON.parse(u.permisos); } catch (_) { continue; }
+        if (Array.isArray(l) && l.includes('mesas') && !l.includes('mesas_armar')) sqlite.prepare('UPDATE usuarios SET permisos = ? WHERE id = ?').run(JSON.stringify([...l, 'mesas_armar']), u.id);
+    }
+    // Y a los que ya estaban adentro, sin tener que volver a entrar
+    if (columnasDe('sesiones').includes('datos')) for (const x of sqlite.prepare('SELECT sid, datos FROM sesiones').all()) {
+        let d; try { d = JSON.parse(x.datos); } catch (_) { continue; }
+        const p = d && d.user && d.user.rol === 'cajero' && d.user.permisos;
+        if (Array.isArray(p) && p.includes('mesas') && !p.includes('mesas_armar')) { p.push('mesas_armar'); sqlite.prepare('UPDATE sesiones SET datos = ? WHERE sid = ?').run(JSON.stringify(d), x.sid); }
+    }
+}
 
 let version = 0;   // sube con cada escritura: permite responder "sin cambios" (304) a las pantallas que consultan seguido
 

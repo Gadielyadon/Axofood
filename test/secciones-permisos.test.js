@@ -75,3 +75,21 @@ test('usuarios: se tilda a qué secciones entra cada uno', async () => {
     assert.equal((await t.admin.post('/api/usuarios', { usuario: 'mozo2', rol: 'mesero', password: 'clave-1234' })).status, 201);
     assert.deepEqual((await t.admin.get('/api/usuarios/listar')).data.find((u) => u.usuario === 'mozo2').permisos, ['mesas', 'cocina'], 'sin tildar: las del rol');
 });
+
+test('armar las mesas: el cajero puede de entrada; sin la tilde, no', async () => {
+    await secciones({ mod_mesas: '1', mod_pedidos: '1', cocina_modo: 'pantalla', mod_avisos: '1' });
+    const r = await t.cajero.post('/api/mesas/crear-varias', { desde: 91, hasta: 92 });
+    assert.equal(r.status, 201, JSON.stringify(r.data));
+    assert.equal((await t.cajero.get('/mesas')).data.includes('id="btnVariasMesas"'), true, 've "Crear varias mesas"');
+    const id = (await t.cajero.get('/api/mesas/listar')).data.find((m) => m.numero === '91').id;
+    assert.equal((await t.cajero.put(`/api/mesas/${id}`, { numero: '91 Ventana' })).status, 200, 'le cambia el nombre');
+    assert.equal((await t.cajero.del(`/api/mesas/${id}`)).status, 200, 'la borra');
+    const u = await t.admin.post('/api/usuarios', { usuario: 'pablo', nombre: 'Pablo', rol: 'cajero', password: 'clave-1234', permisos: ['caja', 'mesas'] });
+    assert.equal(u.status, 201);
+    const pablo = t.nuevo();
+    await pablo.login('pablo', 'clave-1234');
+    assert.equal((await pablo.post('/api/mesas/crear', { numero: '95' })).status, 403, 'sin "Armar las mesas" no crea');
+    const html = (await pablo.get('/mesas')).data;
+    assert.equal(html.includes('id="btnNuevaMesa"'), false, 'y no ve el botón');
+    assert.equal((await t.mesero.post('/api/mesas/crear', { numero: '96' })).status, 403, 'el mozo tampoco');
+});
