@@ -84,9 +84,11 @@
 
   // ---------------------------------------------------------------- Plano
   const TAM = { chica: 70, mediana: 95, grande: 130 };
+  let proporcion = 1.6;   // ancho / alto del plano: en el celular parado es más alto que ancho
+  const columnas = (n) => Math.max(1, Math.min(n, Math.round(Math.sqrt(n * proporcion)) || 1));
   function posicionDe(m, i, n) {
     if (m.pos_x != null && m.pos_y != null && m.pos_x <= 1000 && m.pos_y <= 1000) return [m.pos_x, m.pos_y];
-    const cols = Math.ceil(Math.sqrt(n * 1.6)), fila = Math.floor(i / cols), col = i % cols;   // sin ubicar: en filas, hasta que la acomoden
+    const cols = columnas(n), fila = Math.floor(i / cols), col = i % cols;   // sin ubicar: en filas, hasta que la acomoden
     return [Math.round((col + .5) * 1000 / cols), Math.round((fila + .5) * 1000 / Math.ceil(n / cols))];
   }
   function pintarPlano() {
@@ -103,9 +105,24 @@
       plano.dataset.foto = `${z.id}-${z.foto_rev}`;
     } else if (!conFoto) { plano.style.aspectRatio = ''; plano.dataset.foto = ''; }
     const lista = enZona();
+    // En pantallas chicas (celular) las mesas se achican para no pisarse, y ninguna queda cortada en el borde
+    const W = plano.clientWidth || 1000, H = plano.clientHeight || 600;
+    proporcion = W / H;
+    const sinUbicar = lista.filter((m) => !(m.pos_x != null && m.pos_y != null && m.pos_x <= 1000 && m.pos_y <= 1000)).length;
+    let k = sinUbicar === lista.length ? 1 : Math.min(1, W / 900);   // acomodadas a mano: se achican parejo con el plano
+    if (sinUbicar) {
+      const cols = columnas(lista.length), filas = Math.ceil(lista.length / cols);
+      k = Math.min(k, (0.86 * Math.min(W / cols, H / filas)) / 78);
+    }
+    k = Math.max(0.45, Math.min(1, k));
+    plano.style.setProperty('--k', k.toFixed(3));
+    plano.style.setProperty('--kf', Math.max(0.62, k).toFixed(3));
+    const LADO = { chica: 62, mediana: 78, grande: 106 };
+    const dentro = (v, lado, total) => { const medio = (lado * k) / 2 + 3; return Math.min(Math.max(v / 1000 * total, medio), total - medio) / total * 100; };
     plano.innerHTML = lista.map((m, i) => {
-      const [x, y] = posicionDe(m, i, lista.length);
       const t = m.ancho >= 120 ? 'grande' : m.ancho <= 75 ? 'chica' : 'mediana';
+      const [px, py] = posicionDe(m, i, lista.length);
+      const x = dentro(px, LADO[t], W) * 10, y = dentro(py, LADO[t], H) * 10;
       const pago = m.estado === 'ocupada' && m.pagado > 0;
       return `<button type="button" class="mesa-box ${m.estado} ${t} ${m.forma === 'redonda' ? 'redonda' : ''}${pago ? ' pago' : ''}" data-mesa="${m.id}" style="left:${x / 10}%;top:${y / 10}%">
         <b>${escapeHtml(String(m.numero))}</b>${m.estado === 'ocupada' && m.nombre ? `<small class="quien">${escapeHtml(m.nombre)}</small>` : ''}${m.estado === 'ocupada' && m.total > 0 ? `<small>${plata(pago ? m.total - m.pagado : m.total)}</small>` : ''}</button>`;
@@ -121,6 +138,10 @@
       $('#fotoZona').parentElement.hidden = !z;
     }
   }
+
+  // Si se gira el celular o cambia el ancho, se vuelve a acomodar
+  let tGiro = null;
+  window.addEventListener('resize', () => { clearTimeout(tGiro); tGiro = setTimeout(() => { if (vista === 'plano' && !document.querySelector('.mesa-box.arrastrando')) pintarPlano(); }, 150); });
 
   // Arrastrar (mouse o dedo)
   let arrastre = null;

@@ -424,12 +424,50 @@ router.delete('/items/:itemId(\\d+)', (req, res) => {
 });
 
 
+// Quitar algo ya pedido (aunque ya esté entregado): todo o algunas unidades, siempre con el motivo.
+// Lo quitado queda como "rechazado" con su motivo (no se cobra) y se anota en el Registro para el control del dueño.
+const MAX_MOTIVO = 200;
+router.put('/items/:itemId(\\d+)/quitar', requirePermiso('quitar'), (req, res) => {
+    const id = entero(req.params.itemId);
+    const motivo = texto(req.body.motivo, 'El motivo', { max: MAX_MOTIVO });
+    if (!motivo || motivo.length < 3) throw new HttpError(400, 'Escribí por qué se quita');
+    const quien = nombreUsuario(req);
+    const r = db.tx(() => {
+        const it = db.get(`SELECT i.id, i.pedido_id, i.producto_id, i.cantidad, i.precio_unitario, i.estado, i.nota, i.enviado_at, i.unidad_medida,
+                                  pr.nombre AS producto, p.mesa_id, p.nombre AS a_nombre, p.estado AS pedido_estado, m.numero AS mesa, m.sistema
+                           FROM pedido_items i JOIN pedidos p ON p.id = i.pedido_id JOIN productos pr ON pr.id = i.producto_id JOIN mesas m ON m.id = p.mesa_id
+                           WHERE i.id = ?`, id);
+        if (!it) throw new HttpError(404, 'Ese producto ya no está en la cuenta');
+        if (['rechazado', 'pendiente'].includes(it.estado)) throw new HttpError(400, it.estado === 'pendiente' ? 'Todavía no se pidió: quitalo con la cruz' : 'Ya estaba quitado');
+        if (['cerrado', 'cancelado'].includes(it.pedido_estado)) throw new HttpError(400, 'Esa cuenta ya se cobró');
+        const cuantos = req.body.cantidad != null && req.body.cantidad !== '' ? numeroPositivo(req.body.cantidad, 'La cantidad', 1000) : it.cantidad;
+        if (cuantos > it.cantidad) throw new HttpError(400, `Hay ${it.cantidad} cargados: no se pueden quitar ${cuantos}`);
+        if (cuantos >= it.cantidad) {
+            db.run(`UPDATE pedido_items SET estado = 'rechazado', rechazado_at = ahora(), motivo = ?, quitado_por = ? WHERE id = ?`, motivo, quien, id);
+        } else {   // una parte: la línea queda con lo que sigue y lo quitado va en una línea aparte, con su motivo
+            const queda = redondear(it.cantidad - cuantos);
+            db.run('UPDATE pedido_items SET cantidad = ?, subtotal = ? WHERE id = ?', queda, redondear(queda * it.precio_unitario), id);
+            db.run(`INSERT INTO pedido_items (pedido_id, producto_id, cantidad, unidad_medida, precio_unitario, subtotal, estado, nota, enviado_at, rechazado_at, motivo, quitado_por)
+                    VALUES (?, ?, ?, ?, ?, ?, 'rechazado', ?, ?, ahora(), ?, ?)`,
+            it.pedido_id, it.producto_id, cuantos, it.unidad_medida || 'UND', it.precio_unitario, redondear(cuantos * it.precio_unitario), it.nota, it.enviado_at, motivo, quien);
+        }
+        return { ...it, cuantos };
+    });
+    const donde = r.sistema ? `Pedido${r.a_nombre ? ` de ${r.a_nombre}` : ''}` : `${tickets.nombreMesa(r.mesa)}${r.a_nombre ? ` (${r.a_nombre})` : ''}`;
+    registrar(req, 'producto_quitado', `${donde}: quitó ${r.cuantos} × ${r.producto} (${'$' + Math.round(r.cuantos * r.precio_unitario).toLocaleString('es-AR')}). Motivo: ${motivo}`, 'pedido', r.pedido_id);
+    res.json({ message: 'Quitado', quedan: redondear(r.cantidad - r.cuantos) });
+});
+
 // Cancelar un ítem ya cargado: queda "rechazado" y se ve en la pestaña Rechazados de Cocina
 router.put('/items/:itemId(\\d+)/cancelar', (req, res) => {
+    const id = entero(req.params.itemId);
+    const it = db.get(`SELECT i.cantidad, i.pedido_id, pr.nombre AS producto, m.numero AS mesa, m.sistema FROM pedido_items i JOIN productos pr ON pr.id = i.producto_id
+                       JOIN pedidos p ON p.id = i.pedido_id JOIN mesas m ON m.id = p.mesa_id WHERE i.id = ?`, id);
     const r = db.run(
-        `UPDATE pedido_items SET estado = 'rechazado', rechazado_at = ahora()
-         WHERE id = ? AND estado IN ('pendiente','enviado','preparando','listo')`, entero(req.params.itemId));
-    if (!r.changes) throw new HttpError(400, 'No se pudo cancelar: estado no permitido o item no encontrado');
+        `UPDATE pedido_items SET estado = 'rechazado', rechazado_at = ahora(), quitado_por = ?
+         WHERE id = ? AND estado IN ('pendiente','enviado','preparando','listo')`, nombreUsuario(req), id);
+    if (!r.changes) throw new HttpError(400, 'Ya se entregó: para sacarlo usá "Quitar" y poné el motivo');
+    registrar(req, 'producto_quitado', `${it.sistema ? 'Pedido' : tickets.nombreMesa(it.mesa)}: canceló ${it.cantidad} × ${it.producto} antes de que salga de la cocina`, 'pedido', it.pedido_id);
     res.json({ message: 'Item cancelado' });
 });
 

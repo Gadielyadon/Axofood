@@ -174,7 +174,7 @@
     <script src="<%= v('/vendor/jquery.js') %>"></script>
     <script src="<%= v('/vendor/bootstrap.js') %>"></script>
     <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
-    <script>window.__MESA__ = <%- json({ pedidoId, mesa, llevar, opciones, ajustes, rol: user.rol, cobraCaja: puede('caja'), productos: productos.map((p) => ({ id: p.id, nombre: p.nombre, precio: p.precio_unidad })) }) %>;</script>
+    <script>window.__MESA__ = <%- json({ pedidoId, mesa, llevar, opciones, ajustes, rol: user.rol, cobraCaja: puede('caja'), puedeQuitar: puede('quitar'), productos: productos.map((p) => ({ id: p.id, nombre: p.nombre, precio: p.precio_unidad })) }) %>;</script>
     <script src="<%= v('/js/util.js') %>"></script>
     <script src="<%= v('/js/caja-turno.js') %>"></script>
     <script src="<%= v('/js/pago-mixto.js') %>"></script>

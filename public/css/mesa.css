@@ -72,3 +72,18 @@
 .envio-linea { display: flex; justify-content: space-between; gap: 8px; font-size: .85rem; font-weight: 600; color: #4C545E; padding: 6px 2px; border-bottom: 1px dashed var(--linea); margin-bottom: 6px; }
 .envio-linea span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .envio-linea[hidden] { display: none; }
+
+/* Quitar algo ya pedido: cuántos y por qué */
+.sacar { text-align: left; }
+.sacar-tit { font-weight: 800; margin: 14px 0 8px; } .sacar-tit:first-child { margin-top: 0; }
+.sacar-tit small { font-weight: 600; color: #6B7480; }
+.sacar .qty-stepper.grande { display: inline-flex; align-items: center; gap: 6px; }
+.sacar .qty-stepper.grande button { width: 46px; height: 46px; border-radius: 12px; font-size: 1.2rem; }
+.sacar .qty-stepper.grande span { min-width: 44px; text-align: center; font-size: 1.5rem; font-weight: 800; }
+.sacar-todos { margin-left: 10px; border: 1.5px solid #D5DBE0; background: #fff; border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: .9rem; vertical-align: middle; }
+.sacar-todos.on { border-color: #CF2F2B; color: #CF2F2B; background: #FDECEC; }
+.sacar-motivos { display: grid; gap: 8px; margin-bottom: 10px; }
+.sacar-motivos label { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border: 1.5px solid #D5DBE0; border-radius: 12px; cursor: pointer; font-weight: 600; }
+.sacar-motivos input { width: 18px; height: 18px; accent-color: #CF2F2B; flex: none; }
+.sacar-motivos label:has(input:checked) { border-color: #CF2F2B; background: #FDECEC; }
+.sacar-nota { margin: 10px 0 0; font-size: .85rem; color: #6B7480; }

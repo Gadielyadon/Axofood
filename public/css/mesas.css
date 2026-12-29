@@ -39,12 +39,12 @@
 .plano.con-foto { background-size: 100% 100%; background-repeat: no-repeat; background-position: center; max-height: none; }
 .plano.con-foto::before { content: ''; position: absolute; inset: 0; background: rgba(255,255,255,.12); pointer-events: none; }
 .plano-vacio { position: absolute; inset: 0; display: grid; place-items: center; color: var(--suave); text-align: center; padding: 20px; }
-.mesa-box { --t: #fff; --kt: var(--canto); position: absolute; transform: translate(-50%, -50%); width: 78px; height: 78px; border: 0; border-radius: 16px; padding: 4px;
+.mesa-box { --t: #fff; --kt: var(--canto); position: absolute; transform: translate(-50%, -50%); width: calc(78px * var(--k, 1)); height: calc(78px * var(--k, 1)); border: 0; border-radius: 16px; padding: 4px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--tinta); text-align: center; line-height: 1.05;
     background: var(--t); box-shadow: inset 0 2px 0 rgba(255,255,255,.7), 0 5px 0 var(--kt), 0 12px 16px -8px rgba(35,39,46,.55); }
-.mesa-box b { font-size: 1.05rem; font-weight: 800; overflow-wrap: anywhere; max-width: 100%; }
-.mesa-box small { font-size: .78rem; font-weight: 700; }
-.mesa-box.chica { width: 62px; height: 62px; } .mesa-box.grande { width: 106px; height: 106px; } .mesa-box.grande b { font-size: 1.2rem; }
+.mesa-box b { font-size: calc(1.05rem * var(--kf, 1)); font-weight: 800; overflow-wrap: anywhere; max-width: 100%; }
+.mesa-box small { font-size: calc(.78rem * var(--kf, 1)); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.mesa-box.chica { width: calc(62px * var(--k, 1)); height: calc(62px * var(--k, 1)); } .mesa-box.grande { width: calc(106px * var(--k, 1)); height: calc(106px * var(--k, 1)); } .mesa-box.grande b { font-size: calc(1.2rem * var(--kf, 1)); }
 .mesa-box.redonda { border-radius: 50%; }
 .mesa-box.ocupada { --t: var(--mostaza); --kt: var(--mostaza-canto); }
 .mesa-box.pago { --t: #CFEBD8; --kt: #8CC39F; }
@@ -52,7 +52,8 @@
 .mesa-box:active { transform: translate(-50%, calc(-50% + 4px)); box-shadow: 0 1px 0 var(--kt); }
 .plano.editando .mesa-box { cursor: grab; touch-action: none; outline: 2px dashed rgba(35,39,46,.55); outline-offset: 3px; }
 .plano.editando .mesa-box.arrastrando { cursor: grabbing; z-index: 5; outline-color: var(--tinta); transform: translate(-50%, -50%) scale(1.06); }
-@media (max-width: 575px) { .mesa-box { width: 60px; height: 60px; border-radius: 13px; } .mesa-box.chica { width: 50px; height: 50px; } .mesa-box.grande { width: 80px; height: 80px; } .mesa-box b { font-size: .92rem; } .mesa-box small { font-size: .68rem; } }
+/* En el celular el tamaño lo achica el plano solo (--k), según el ancho y la cantidad de mesas */
+@media (max-width: 575px) { .mesa-box { border-radius: 13px; } .plano:not(.con-foto) { aspect-ratio: 4 / 5; max-height: none; } }
 
 .aviso-mesas { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 140%); z-index: 1090; background: var(--grafito); color: #fff; border-radius: 16px; padding: 12px 18px; font-weight: 600; box-shadow: 0 16px 30px -12px rgba(0,0,0,.5); transition: transform .2s; max-width: calc(100vw - 24px); }
 .aviso-mesas.visible { transform: translate(-50%, 0); }

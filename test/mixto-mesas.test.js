@@ -228,3 +228,29 @@ test('carta: el aviso (ding y voz) se carga en las pantallas del personal, no en
     await t.admin.post('/carta-digital/guardar', { carta_activa: '1', carta_pedidos: '', carta_estilo: 'clasico', carta_color_principal: '#F57C00' }, { form: true });
     assert.ok(!(await t.cajero.get('/caja')).data.includes('aviso-carta.js'), 'sin pedidos por carta, no hay aviso');
 });
+
+test('quitar lo ya pedido: una de tres gaseosas, con motivo, y queda anotado', async () => {
+    await t.cajero.post('/api/mesas/crear', { numero: '77' });
+    const mesa = (await t.cajero.get('/api/mesas/listar')).data.find((m) => m.numero === '77').id;
+    const p = (await t.cajero.get(`/api/mesas/mesa/${mesa}?nombre=Gómez`)).data;
+    const pedidoId = t.db.get(`SELECT id FROM pedidos WHERE mesa_id = ? AND estado = 'abierto'`, mesa).id;
+    const it = (await t.cajero.post(`/api/mesas/pedidos/${pedidoId}/items`, { producto_id: gaseosa, cantidad: 3 })).data.id;
+    await t.cajero.post(`/api/mesas/pedidos/${pedidoId}/pedir`);
+    t.db.run(`UPDATE pedido_items SET estado = 'servido' WHERE id = ?`, it);   // sin cocina: ya entregado
+    const url = `/api/mesas/items/${it}/quitar`;
+    assert.equal((await t.cajero.put(url, { cantidad: 1, motivo: '' })).status, 400, 'sin motivo no se puede');
+    assert.equal((await t.mesero.put(url, { cantidad: 1, motivo: 'Se cargó de más' })).status, 403, 'el mozo no tiene el permiso');
+    assert.equal((await t.cajero.put(url, { cantidad: 4, motivo: 'Se cargó de más' })).status, 400, 'no más de los que hay');
+    const r = await t.cajero.put(url, { cantidad: 1, motivo: 'El cliente lo cambió o no lo quiso' });
+    assert.equal(r.status, 200, JSON.stringify(r.data));
+    assert.equal(r.data.quedan, 2);
+    const filas = t.db.all('SELECT cantidad, subtotal, estado, motivo FROM pedido_items WHERE pedido_id = ? ORDER BY id', pedidoId);
+    assert.deepEqual(filas.map((f) => [f.cantidad, f.subtotal, f.estado]), [[2, 4000, 'servido'], [1, 2000, 'rechazado']]);
+    assert.equal(filas[1].motivo, 'El cliente lo cambió o no lo quiso');
+    const reg = t.db.get(`SELECT detalle FROM registro WHERE accion = 'producto_quitado' ORDER BY id DESC LIMIT 1`).detalle;
+    assert.match(reg, /Mesa 77 \(Gómez\): quitó 1 × Gaseosa \(\$2\.000\)\. Motivo: El cliente lo cambió/);
+    // las 2 que quedan, todas juntas
+    assert.equal((await t.cajero.put(url, { motivo: 'Se cayó o se rompió' })).status, 200);
+    assert.equal(t.db.get(`SELECT COUNT(*) AS n FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, pedidoId).n, 0);
+    assert.equal((await t.cajero.put(url, { motivo: 'otra vez' })).status, 400, 'ya estaba quitado');
+});

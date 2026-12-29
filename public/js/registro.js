@@ -9,7 +9,7 @@
     usuario_creado: ['Usuario creado', 'ok'], usuario_modificado: ['Usuario modificado', 'aviso'], usuario_eliminado: ['Usuario eliminado', 'peligro'], clave_cambiada: ['Clave cambiada', 'aviso'], clave_restablecida: ['Clave restablecida', 'peligro'],
     venta_sin_internet: ['Venta sin internet', 'aviso'],
     caja_abierta: ['Caja abierta', 'ok'], caja_cerrada: ['Caja cerrada', ''], caja_movimiento: ['Movimiento de caja', 'aviso'],
-    pedido_cancelado: ['Pedido cancelado', 'peligro'],
+    pedido_cancelado: ['Pedido cancelado', 'peligro'], producto_quitado: ['Producto quitado de una cuenta', 'peligro'],
     stock_ingreso: ['Ingreso de stock', 'ok'], stock_ajuste: ['Ajuste de stock', 'aviso'], stock_merma: ['Merma de stock', 'aviso'], stock_configurado: ['Stock configurado', ''],
     mesa_creada: ['Mesa creada', ''], mesa_eliminada: ['Mesa eliminada', 'peligro'], cliente_eliminado: ['Cliente eliminado', 'peligro'],
     configuracion_guardada: ['Configuración guardada', ''], medios_pago_guardados: ['Formas de pago modificadas', ''], carta_guardada: ['Carta guardada', ''],

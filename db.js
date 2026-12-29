@@ -474,20 +474,25 @@ function stmt(sql) {
 // Permisos por usuario: lista de secciones que puede usar (vacío = las de su rol). El administrador puede todo.
 // Va después de la reconstrucción de "usuarios" de más arriba, para que no se pierda.
 agregarColumna('usuarios', 'permisos', 'TEXT');
-// Permiso nuevo "Armar las mesas": una sola vez, se le tilda a los cajeros que ya atendían mesas
-if (!columnasDe('configuracion').includes('mig_mesas_armar')) {
-    sqlite.exec('ALTER TABLE configuracion ADD COLUMN mig_mesas_armar INTEGER NOT NULL DEFAULT 1');
+// Permisos nuevos: una sola vez, se le tildan a los cajeros que ya atendían mesas (también a los que ya estaban adentro)
+function permisoNuevo(marca, permiso) {
+    if (columnasDe('configuracion').includes(marca)) return;
+    sqlite.exec(`ALTER TABLE configuracion ADD COLUMN ${marca} INTEGER NOT NULL DEFAULT 1`);
+    const sumar = (l) => Array.isArray(l) && l.includes('mesas') && !l.includes(permiso) && l.push(permiso);
     for (const u of sqlite.prepare("SELECT id, permisos FROM usuarios WHERE rol = 'cajero' AND permisos IS NOT NULL").all()) {
         let l; try { l = JSON.parse(u.permisos); } catch (_) { continue; }
-        if (Array.isArray(l) && l.includes('mesas') && !l.includes('mesas_armar')) sqlite.prepare('UPDATE usuarios SET permisos = ? WHERE id = ?').run(JSON.stringify([...l, 'mesas_armar']), u.id);
+        if (sumar(l)) sqlite.prepare('UPDATE usuarios SET permisos = ? WHERE id = ?').run(JSON.stringify(l), u.id);
     }
-    // Y a los que ya estaban adentro, sin tener que volver a entrar
     if (columnasDe('sesiones').includes('datos')) for (const x of sqlite.prepare('SELECT sid, datos FROM sesiones').all()) {
         let d; try { d = JSON.parse(x.datos); } catch (_) { continue; }
-        const p = d && d.user && d.user.rol === 'cajero' && d.user.permisos;
-        if (Array.isArray(p) && p.includes('mesas') && !p.includes('mesas_armar')) { p.push('mesas_armar'); sqlite.prepare('UPDATE sesiones SET datos = ? WHERE sid = ?').run(JSON.stringify(d), x.sid); }
+        if (d && d.user && d.user.rol === 'cajero' && sumar(d.user.permisos)) sqlite.prepare('UPDATE sesiones SET datos = ? WHERE sid = ?').run(JSON.stringify(d), x.sid);
     }
 }
+permisoNuevo('mig_mesas_armar', 'mesas_armar');
+permisoNuevo('mig_quitar', 'quitar');
+// Lo que se saca de una mesa después de pedido: por qué y quién (para el control del dueño)
+agregarColumna('pedido_items', 'motivo', 'TEXT');
+agregarColumna('pedido_items', 'quitado_por', 'TEXT');
 
 let version = 0;   // sube con cada escritura: permite responder "sin cambios" (304) a las pantallas que consultan seguido
 

@@ -69,6 +69,7 @@
   const falta = () => Math.max(0, Math.round((total() - pagado()) * 100) / 100);
   const ESTADO = { enviado: ['En cocina', 'cocina'], preparando: ['Preparando', 'cocina'], listo: ['Listo', 'listo'], servido: ['', ''] };
 
+  const EN_COCINA = ['enviado', 'preparando', 'listo'];
   function fila(it, nuevo) {
     const p = PRODUCTOS.get(it.producto_id);
     const nombreProd = escapeHtml(it.producto_nombre || (p && p.nombre) || 'Producto');
@@ -85,7 +86,8 @@
       <span class="cant">${Number(it.cantidad)}</span>
       <div class="nombre">${nombreProd}${nota}<div class="precio-linea">${hora(it.enviado_at)}${txt ? ` · <span class="est ${cls}">${txt}</span>` : ''}</div></div>
       ${it.estado === 'listo' ? `<button type="button" class="btn btn-sm btn-success" data-entregar="${it.id}">Entregado</button>` : `<span class="monto">${plata(it.subtotal)}</span>`}
-      <button type="button" class="quitar suave" data-cancelar="${it.id}" aria-label="Cancelar ${nombreProd}"><i class="bi bi-x-lg"></i></button>
+      ${M.puedeQuitar ? `<button type="button" class="quitar suave" data-sacar="${it.id}" aria-label="Quitar ${nombreProd}"><i class="bi bi-x-lg"></i></button>`
+        : EN_COCINA.includes(it.estado) ? `<button type="button" class="quitar suave" data-cancelar="${it.id}" aria-label="Cancelar ${nombreProd}"><i class="bi bi-x-lg"></i></button>` : ''}
     </div>`;
   }
 
@@ -237,6 +239,8 @@
       if (!r.isConfirmed) return;
       items = items.filter((i) => i !== it); pintar();
       enCola(() => api(`/items/${it.id}/cancelar`, 'PUT')).then(() => aviso(`${it.producto_nombre} cancelado`));
+    } else if (b.dataset.sacar) {
+      const it = buscar('sacar'); if (it) sacar(it);
     } else if (b.dataset.entregar) {
       const it = buscar('entregar');
       if (!it) return;
@@ -244,6 +248,51 @@
       enCola(() => api(`/items/${it.id}/estado`, 'PUT', { estado: 'servido' }));
     }
   });
+  // Quitar algo ya pedido o entregado: cuántos y por qué. Queda anotado para el control del dueño.
+  const MOTIVOS = ['El cliente lo cambió o no lo quiso', 'Se cargó de más o por error', 'Se cayó o se rompió', 'Otro motivo'];
+  async function sacar(it) {
+    const total = Number(it.cantidad), entero = Number.isInteger(total);
+    let cuantos = 1;
+    const r = await Swal.fire({
+      title: `Quitar ${escapeHtml(it.producto_nombre)}`,
+      html: `<div class="sacar">
+        ${total > 1 && entero ? `<div class="sacar-tit">¿Cuántos sacás? <small>(hay ${total})</small></div>
+          <div class="qty-stepper grande"><button type="button" id="sMenos" aria-label="Uno menos"><i class="bi bi-dash-lg"></i></button><span id="sCant">1</span><button type="button" id="sMas" aria-label="Uno más"><i class="bi bi-plus-lg"></i></button></div>
+          <button type="button" class="sacar-todos" id="sTodos">Sacar los ${total}</button>` : ''}
+        <div class="sacar-tit">¿Por qué?</div>
+        <div class="sacar-motivos" role="radiogroup">${MOTIVOS.map((m, i) => `<label><input type="radio" name="sMotivo" value="${i}"><span>${m}</span></label>`).join('')}</div>
+        <textarea id="sDetalle" class="form-control" rows="2" maxlength="150" placeholder="Contá qué pasó (opcional)"></textarea>
+        <p class="sacar-nota"><i class="bi bi-shield-check"></i> Queda anotado quién lo sacó y por qué.</p></div>`,
+      showCancelButton: true, confirmButtonText: 'Quitar', cancelButtonText: 'Volver', confirmButtonColor: '#CF2F2B', focusConfirm: false,
+      didOpen: () => {
+        const pintarCant = () => { $('#sCant').textContent = cuantos; $('#sTodos').classList.toggle('on', cuantos === total); };
+        if ($('#sMenos')) {
+          $('#sMenos').onclick = () => { cuantos = Math.max(1, cuantos - 1); pintarCant(); };
+          $('#sMas').onclick = () => { cuantos = Math.min(total, cuantos + 1); pintarCant(); };
+          $('#sTodos').onclick = () => { cuantos = total; pintarCant(); };
+        }
+        document.querySelectorAll('input[name="sMotivo"]').forEach((x) => x.addEventListener('change', () => {
+          $('#sDetalle').placeholder = x.value === '3' ? 'Escribí qué pasó' : 'Contá qué pasó (opcional)';
+          if (x.value === '3') $('#sDetalle').focus();
+        }));
+      },
+      preConfirm: () => {
+        const sel = document.querySelector('input[name="sMotivo"]:checked');
+        const detalle = $('#sDetalle').value.trim();
+        if (!sel) return Swal.showValidationMessage('Elegí por qué se quita');
+        if (sel.value === '3' && detalle.length < 3) return Swal.showValidationMessage('Escribí qué pasó');
+        const motivo = sel.value === '3' ? detalle : MOTIVOS[sel.value] + (detalle ? `: ${detalle}` : '');
+        return { cantidad: total > 1 && entero ? cuantos : total, motivo };
+      },
+    });
+    if (!r.isConfirmed) return;
+    const { cantidad, motivo } = r.value;
+    if (cantidad >= total) items = items.filter((i) => i !== it);
+    else { it.cantidad = total - cantidad; it.subtotal = Math.round(it.cantidad * it.precio_unitario * 100) / 100; }
+    pintar();
+    enCola(() => api(`/items/${it.id}/quitar`, 'PUT', { cantidad, motivo }))
+      .then(() => aviso(`Quitaste ${cantidad} × ${it.producto_nombre}`, 'ok'));
+  }
   function quitar(it) {
     items = items.filter((i) => i !== it); pintar();
     enCola(() => api(`/items/${it.id}`, 'DELETE'));
@@ -445,9 +494,22 @@
       ? await Swal.fire({ icon: 'warning', title: '¿Cancelar el pedido?', text: conAlgo ? 'Se cancela todo lo cargado (avisale a la cocina) y no queda ninguna venta.' : '', showCancelButton: true, confirmButtonText: 'Sí, cancelar', cancelButtonText: 'No', confirmButtonColor: '#CF2F2B' })
       : await Swal.fire({ icon: 'warning', title: conAlgo ? '¿Liberar la mesa sin cobrar?' : '¿Liberar la mesa?', text: conAlgo ? 'Se cancela todo lo cargado y no queda ninguna venta. Usalo solo si se fueron sin consumir.' : '', showCancelButton: true, confirmButtonText: 'Liberar', cancelButtonText: 'No', confirmButtonColor: conAlgo ? '#CF2F2B' : undefined });
     if (!r.isConfirmed) return;
+    // Si ya se había pedido algo, se anota por qué se cancela (para el control del dueño)
+    let motivo = '';
+    if (items.some((i) => i.estado !== 'pendiente')) {
+      if (!M.puedeQuitar && items.some((i) => i.estado === 'servido')) return Swal.fire({ icon: 'info', title: 'Ya se entregaron productos', text: 'Para sacarlos hace falta el permiso "Quitar lo ya pedido". Pedíselo al encargado.' });
+      const m = await Swal.fire({ title: '¿Por qué se cancela?', input: 'text', inputPlaceholder: 'Ej: se fueron sin consumir', showCancelButton: true, confirmButtonText: 'Cancelar todo', cancelButtonText: 'Volver', confirmButtonColor: '#CF2F2B',
+        inputValidator: (v) => (!v || v.trim().length < 3 ? 'Escribí por qué' : undefined) });
+      if (!m.isConfirmed) return;
+      motivo = m.value.trim();
+    }
     try {
       await cola;
-      for (const it of items) await api(it.estado === 'pendiente' ? `/items/${it.id}` : `/items/${it.id}/cancelar`, it.estado === 'pendiente' ? 'DELETE' : 'PUT');
+      for (const it of items) {
+        if (it.estado === 'pendiente') await api(`/items/${it.id}`, 'DELETE');
+        else if (M.puedeQuitar) await api(`/items/${it.id}/quitar`, 'PUT', { motivo });
+        else await api(`/items/${it.id}/cancelar`, 'PUT');
+      }
       if (M.llevar) await api(`/llevar/${ID}/cancelar`, 'POST');
       else await api(`/${M.mesa.id}/liberar`, 'PUT');
       location.href = '/mesas';
