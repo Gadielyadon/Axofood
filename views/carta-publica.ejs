@@ -20,7 +20,8 @@
         .guia { scroll-margin-top: 130px; }
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
-        html, body { max-width: 100%; overflow-x: hidden; }
+        /* Solo en body: si también va en html, en iPhone el body pasa a scrollear aparte y la pantalla salta */
+        body { overflow-x: hidden; }
         body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
         .serif { font-family: 'Playfair Display', Georgia, 'Times New Roman', serif; }
         .wrap { max-width: 640px; margin: 0 auto; min-height: 100vh; background: var(--fondo); }
@@ -521,7 +522,9 @@
                 es.forEach(function (e) {
                     if (!e.isIntersecting) return;
                     chips.forEach(function (c) { c.classList.toggle('on', c.dataset.cat === e.target.id); });
-                    var on = document.querySelector('.chip.on'); if (on && on.scrollIntoView) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+                    // Corre solo la barrita de secciones. Con scrollIntoView, el iPhone frenaba el dedo y subía la pantalla.
+                    var on = document.querySelector('.chip.on'), caja = on && on.parentNode;
+                    if (caja && caja.scrollTo) { var r = on.getBoundingClientRect(), rc = caja.getBoundingClientRect(); caja.scrollTo({ left: Math.max(0, caja.scrollLeft + r.left - rc.left - (rc.width - r.width) / 2), behavior: 'smooth' }); }
                 });
             }, { rootMargin: '-120px 0px -70% 0px' });
             document.querySelectorAll('.seccion').forEach(function (s) { io.observe(s); });

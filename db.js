@@ -33,6 +33,16 @@ function ahoraLocal(d = new Date()) {
 }
 sqlite.function('ahora', ahoraLocal);
 
+// Día del local: arranca a las 6 de la mañana. Un turno de 21 a 2 es todo del mismo día
+// (la caja no avisa "de otro día" a la medianoche y el número de pedido no vuelve a 1 a las 12).
+const HORA_CORTE = 6;
+function jornada(fecha = ahoraLocal()) {
+    const [d, h] = String(fecha).split(' ');
+    if (Number((h || '12').slice(0, 2)) >= HORA_CORTE) return d;
+    const x = new Date(`${d}T12:00:00`); x.setDate(x.getDate() - 1);
+    return ahoraLocal(x).slice(0, 10);
+}
+
 // Usuarios: el rol "cajero" es el que atiende en un local de mostrador (sin mesas ni meseros).
 const DDL_USUARIOS = (nombre) => `
 CREATE TABLE ${nombre} (
@@ -479,9 +489,12 @@ const db = {
     // Lista de placeholders para IN (...)
     marcas: (arr) => arr.map(() => '?').join(','),
     ahoraLocal,
-    // Turno del día para pedidos de mostrador: 1, 2, 3... y vuelve a 1 cada día. Llamar dentro de db.tx().
-    siguienteNumeroDia: (fecha = ahoraLocal()) => stmt(`SELECT COALESCE(MAX(numero_dia), 0) + 1 AS n FROM pedidos WHERE numero_dia IS NOT NULL AND created_at >= ? AND created_at < date(?, '+1 day')`)
-        .get(fecha.slice(0, 10), fecha.slice(0, 10)).n,
+    jornada,
+    // Turno del día para pedidos de mostrador: 1, 2, 3... y vuelve a 1 cada día del local (a las 6 de la mañana). Llamar dentro de db.tx().
+    siguienteNumeroDia: (fecha = ahoraLocal()) => {
+        const desde = `${jornada(fecha)} ${String(HORA_CORTE).padStart(2, '0')}:00:00`;
+        return stmt(`SELECT COALESCE(MAX(numero_dia), 0) + 1 AS n FROM pedidos WHERE numero_dia IS NOT NULL AND created_at >= ? AND created_at < datetime(?, '+1 day')`).get(desde, desde).n;
+    },
     // Al cerrar: se afinan las estadísticas de la base y se consolida el archivo WAL
     close: () => { try { sqlite.pragma('optimize'); sqlite.pragma('wal_checkpoint(TRUNCATE)'); } catch (_) { /* ya cerrada */ } sqlite.close(); },
 };

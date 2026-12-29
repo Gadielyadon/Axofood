@@ -111,7 +111,7 @@ Hay un freno de intentos de login (6 fallos por usuario en 10 minutos).
 
 ## Turno de caja
 
-Al entrar a **Caja** con la caja cerrada, el sistema pregunta si abrirla y con cuánto efectivo; si se elige "Ahora no", vuelve a preguntar al cobrar. Con **Configuración → Forma de trabajo → No vender con la caja cerrada** es obligatorio. Desde la Caja también se anotan retiros e ingresos y se cierra el turno. Al cerrar sesión con la caja abierta pregunta si cerrarla, y avisa si quedó abierta de otro día.
+Al entrar a **Caja** con la caja cerrada, el sistema pregunta si abrirla y con cuánto efectivo; si se elige "Ahora no", vuelve a preguntar al cobrar. Con **Configuración → Forma de trabajo → No vender con la caja cerrada** es obligatorio. Desde la Caja también se anotan retiros e ingresos y se cierra el turno. Al cerrar sesión con la caja abierta pregunta si cerrarla, y avisa si quedó abierta de otro día. El día del local arranca a las 6 de la mañana: un turno de 21 a 2 es una sola caja, sin avisos a la medianoche, y el número de pedido no vuelve a 1 a las 12.
 
 **Últimas ventas** (en Caja, y en Mesas para el administrador) muestra lo vendido hoy para reimprimir el ticket del cliente o el de cocina. El historial completo está en **Ventas**.
 
