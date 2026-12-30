@@ -509,6 +509,7 @@ const db = {
     marcas: (arr) => arr.map(() => '?').join(','),
     ahoraLocal,
     jornada,
+    HORA_CORTE,
     // Turno del día para pedidos de mostrador: 1, 2, 3... y vuelve a 1 cada día del local (a las 6 de la mañana). Llamar dentro de db.tx().
     siguienteNumeroDia: (fecha = ahoraLocal()) => {
         const desde = `${jornada(fecha)} ${String(HORA_CORTE).padStart(2, '0')}:00:00`;

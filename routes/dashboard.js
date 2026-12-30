@@ -6,6 +6,9 @@ const db = require('../db');
 const stock = require('../lib/stock');
 const medios = require('../lib/medios');
 const { Router, esFecha } = require('../lib/http');
+const jornada = require('../lib/jornada');
+// Cada día es el día del local (de 6 a 6): la noche de 20 a 2 cuenta entera en el día en que se abrió.
+const DIA = jornada.diaDe('fecha'), DIA_F = jornada.diaDe('f.fecha');
 
 const router = Router();
 
@@ -27,7 +30,7 @@ const lunesDe = (dia) => diaMas(dia, -indiceDiaSemana(dia));
 
 function calcular() {
     const ahora = db.ahoraLocal();
-    const hoy = ahora.slice(0, 10);
+    const hoy = jornada.hoy();
     const ayer = diaMas(hoy, -1);
     const inicioMes = `${hoy.slice(0, 8)}01`;
     const lunes = lunesDe(hoy);
@@ -36,8 +39,8 @@ function calcular() {
 
     // Una sola consulta por día alimenta: hoy, ayer, mes, 7 días, semanas y promedios por día de la semana
     const porDia = new Map(db.all(
-        `SELECT date(fecha) AS dia, COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total
-         FROM ventas_validas WHERE fecha >= ? GROUP BY dia`, desde).map((r) => [r.dia, r]));
+        `SELECT ${DIA} AS dia, COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total
+         FROM ventas_validas WHERE fecha >= datetime(?, '+6 hours') GROUP BY dia`, desde).map((r) => [r.dia, r]));
 
     const dia = (d) => porDia.get(d) || { facturas: 0, total: 0 };
     const sumar = (a, b) => {
@@ -87,8 +90,8 @@ function calcular() {
     primerMes.setDate(1);
     primerMes.setMonth(primerMes.getMonth() - (MESES - 1));
     const porMes = new Map(db.all(
-        `SELECT substr(fecha, 1, 7) AS mes, COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total
-         FROM ventas_validas WHERE fecha >= ? GROUP BY mes`, aFecha(primerMes)).map((r) => [r.mes, r]));
+        `SELECT ${jornada.mesDe('fecha')} AS mes, COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total
+         FROM ventas_validas WHERE fecha >= datetime(?, '+6 hours') GROUP BY mes`, aFecha(primerMes)).map((r) => [r.mes, r]));
     const meses = [];
     for (let k = MESES - 1; k >= 0; k--) {
         const m = desdeTexto(hoy);
@@ -101,29 +104,29 @@ function calcular() {
     // Horas pico (últimos 30 días)
     const horas = db.all(
         `SELECT CAST(strftime('%H', fecha) AS INTEGER) AS hora, COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total
-         FROM ventas_validas WHERE fecha >= ? GROUP BY hora ORDER BY hora`, diaMas(hoy, -(DIAS_HORAS - 1)));
+         FROM ventas_validas WHERE fecha >= datetime(?, '+6 hours') GROUP BY hora ORDER BY hora`, diaMas(hoy, -(DIAS_HORAS - 1)));
 
     // Ventas por mesero (según quién cargó el pedido / la venta).
     // Se mira desde el más antiguo entre el lunes y el 1.° del mes: una semana puede cruzar dos meses.
     const meseros = db.all(
         `SELECT COALESCE(NULLIF(creado_por, ''), 'Sin asignar') AS mesero,
-                COALESCE(SUM(CASE WHEN fecha >= ? THEN total END), 0) AS hoy_total,
-                COALESCE(SUM(CASE WHEN fecha >= ? THEN total END), 0) AS semana_total,
-                COUNT(CASE WHEN fecha >= ? THEN 1 END) AS mes_facturas,
-                COALESCE(SUM(CASE WHEN fecha >= ? THEN total END), 0) AS mes_total
-         FROM ventas_validas WHERE fecha >= ? GROUP BY mesero
+                COALESCE(SUM(CASE WHEN fecha >= datetime(?, '+6 hours') THEN total END), 0) AS hoy_total,
+                COALESCE(SUM(CASE WHEN fecha >= datetime(?, '+6 hours') THEN total END), 0) AS semana_total,
+                COUNT(CASE WHEN fecha >= datetime(?, '+6 hours') THEN 1 END) AS mes_facturas,
+                COALESCE(SUM(CASE WHEN fecha >= datetime(?, '+6 hours') THEN total END), 0) AS mes_total
+         FROM ventas_validas WHERE fecha >= datetime(?, '+6 hours') GROUP BY mesero
          ORDER BY mes_total DESC, semana_total DESC LIMIT 15`,
         hoy, lunes, inicioMes, inicioMes, lunes < inicioMes ? lunes : inicioMes);
 
     const metodos = medios.acumulador();
     db.all(`SELECT fp.metodo, SUM(fp.monto) AS total FROM factura_pagos fp
-            JOIN ventas_validas f ON f.id = fp.factura_id WHERE f.fecha >= ? GROUP BY fp.metodo`, hoy)
+            JOIN ventas_validas f ON f.id = fp.factura_id WHERE f.fecha >= datetime(?, '+6 hours') GROUP BY fp.metodo`, hoy)
         .forEach((r) => { if (r.metodo in metodos) metodos[r.metodo] = r.total; });
 
     const topProductos = db.all(
         `SELECT p.nombre, SUM(d.cantidad) AS cantidad, SUM(d.subtotal) AS total
          FROM detalle_factura d JOIN ventas_validas f ON f.id = d.factura_id JOIN productos p ON p.id = d.producto_id
-         WHERE f.fecha >= ? GROUP BY p.id ORDER BY cantidad DESC, total DESC LIMIT 5`, hoy);
+         WHERE f.fecha >= datetime(?, '+6 hours') GROUP BY p.id ORDER BY cantidad DESC, total DESC LIMIT 5`, hoy);
 
     // Operación en vivo + totales del sistema (una sola consulta)
     const v = db.get(
@@ -134,7 +137,7 @@ function calcular() {
               WHERE m.sistema = 0 AND p.estado = 'abierto' AND i.estado <> 'rechazado') AS mesas_ocupadas,
             (SELECT COUNT(DISTINCT p.id) FROM pedidos p JOIN pedido_items i ON i.pedido_id = p.id
               WHERE p.estado = 'abierto' AND i.estado <> 'rechazado') AS pedidos_abiertos,
-            (SELECT COUNT(*) FROM pedidos WHERE created_at >= ? AND estado NOT IN ('cancelado','rechazado')) AS pedidos_hoy,
+            (SELECT COUNT(*) FROM pedidos WHERE created_at >= datetime(?, '+6 hours') AND estado NOT IN ('cancelado','rechazado')) AS pedidos_hoy,
             (SELECT COUNT(*) FROM productos WHERE tipo = 'producto') AS productos,
             (SELECT COUNT(*) FROM clientes WHERE sistema = 0) AS clientes,
             (SELECT COUNT(*) FROM usuarios WHERE activo = 1) AS usuarios`, hoy);
@@ -162,10 +165,11 @@ const LIMITE_FACTURAS = 300;
 const MAX_DIAS_GRAFICO_DIARIO = 62;   // más que esto se agrupa por mes
 const diasEntre = (a, b) => Math.round((desdeTexto(b) - desdeTexto(a)) / 86400000) + 1;
 
-function consultarPeriodo(desde, hasta, q) {
-    const rango = `f.fecha >= ? AND f.fecha < date(?, '+1 day')`;
+function consultarPeriodo(desde, hasta, q, horaDesde, horaHasta) {
+    const fr = jornada.franja('f.fecha', horaDesde, horaHasta);
+    const rango = jornada.rango('f.fecha', desde, hasta).sql + (fr ? ` AND ${fr.sql}` : '');
     const busca = q ? ' AND (c.nombre LIKE ? OR CAST(f.id AS TEXT) LIKE ?)' : '';
-    const p = q ? [desde, hasta, `%${q}%`, `%${q}%`] : [desde, hasta];
+    const p = [desde, hasta, ...(fr ? fr.params : []), ...(q ? [`%${q}%`, `%${q}%`] : [])];
     const base = `FROM ventas_validas f JOIN clientes c ON c.id = f.cliente_id WHERE ${rango}${busca}`;
 
     const k = db.get(`SELECT COUNT(*) AS facturas, COALESCE(SUM(f.total), 0) AS total, COALESCE(MAX(f.total), 0) AS maxima ${base}`, ...p);
@@ -174,12 +178,13 @@ function consultarPeriodo(desde, hasta, q) {
     const n = diasEntre(desde, hasta);
     const antDesde = diaMas(desde, -n);
     const antHasta = diaMas(desde, -1);
-    const ant = db.get(`SELECT COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total FROM ventas_validas WHERE fecha >= ? AND fecha < date(?, '+1 day')`, antDesde, antHasta);
+    const frA = jornada.franja('fecha', horaDesde, horaHasta);
+    const ant = db.get(`SELECT COUNT(*) AS facturas, COALESCE(SUM(total), 0) AS total FROM ventas_validas WHERE ${jornada.rango('fecha', antDesde, antHasta).sql}${frA ? ` AND ${frA.sql}` : ''}`, antDesde, antHasta, ...(frA ? frA.params : []));
 
     // Gráfico: por día (hasta 62 días) o por mes
     const porDia = n <= MAX_DIAS_GRAFICO_DIARIO;
     const filas = db.all(
-        `SELECT ${porDia ? 'date(f.fecha)' : 'substr(f.fecha, 1, 7)'} AS clave, COUNT(*) AS facturas, COALESCE(SUM(f.total), 0) AS total ${base} GROUP BY clave`, ...p);
+        `SELECT ${porDia ? DIA_F : jornada.mesDe('f.fecha')} AS clave, COUNT(*) AS facturas, COALESCE(SUM(f.total), 0) AS total ${base} GROUP BY clave`, ...p);
     const mapa = new Map(filas.map((r) => [r.clave, r]));
     const serie = [];
     if (porDia) {
@@ -212,7 +217,7 @@ function consultarPeriodo(desde, hasta, q) {
          ${base} ORDER BY f.fecha DESC, f.id DESC LIMIT ${LIMITE_FACTURAS}`, ...p);
 
     return {
-        desde, hasta, dias: n, q: q || '',
+        desde, hasta, dias: n, q: q || '', franja: fr ? { desde: horaDesde || '', hasta: horaHasta || '' } : null,
         total: k.total, facturas: k.facturas, ticket: k.facturas ? k.total / k.facturas : 0, maxima: k.maxima,
         anterior: { desde: antDesde, hasta: antHasta, total: ant.total, facturas: ant.facturas },
         agrupado: porDia ? 'dia' : 'mes', serie, metodos, medios: medios.todos(), topProductos, meseros,
@@ -221,23 +226,24 @@ function consultarPeriodo(desde, hasta, q) {
 }
 
 router.get('/periodo', (req, res) => {
-    const hoy = db.ahoraLocal().slice(0, 10);
+    const hoy = jornada.hoy();
     let desde = esFecha(req.query.desde) ? req.query.desde : hoy;
     let hasta = esFecha(req.query.hasta) ? req.query.hasta : desde;
     if (desde > hasta) [desde, hasta] = [hasta, desde];
     if (diasEntre(desde, hasta) > 3660) return res.status(400).json({ error: 'El período no puede superar 10 años' });
     const q = String(req.query.q || '').trim().slice(0, 60);
-    const etag = `W/"per-${db.version}-${hoy}-${desde}-${hasta}-${Buffer.from(q).toString('hex')}"`;
+    const hd = jornada.esHora(req.query.hora_desde) ? req.query.hora_desde : '', hh = jornada.esHora(req.query.hora_hasta) ? req.query.hora_hasta : '';
+    const etag = `W/"per-${db.version}-${hoy}-${desde}-${hasta}-${hd}-${hh}-${Buffer.from(q).toString('hex')}"`;
     res.set({ ETag: etag, 'Cache-Control': 'no-cache' });
     if (req.headers['if-none-match'] === etag) return res.status(304).end();
-    res.json(consultarPeriodo(desde, hasta, q));
+    res.json(consultarPeriodo(desde, hasta, q, hd, hh));
 });
 
-router.get('/', (req, res) => res.render('dashboard', { hoy: db.ahoraLocal().slice(0, 10) }));
+router.get('/', (req, res) => res.render('dashboard', { hoy: jornada.hoy() }));
 
 router.get('/datos', (req, res) => {
     // El día forma parte de la etiqueta: pasada la medianoche los números se recalculan aunque nadie venda
-    const etag = `W/"dash-${db.version}-${db.ahoraLocal().slice(0, 10)}"`;
+    const etag = `W/"dash-${db.version}-${jornada.hoy()}"`;
     res.set({ ETag: etag, 'Cache-Control': 'no-cache' });
     if (req.headers['if-none-match'] === etag) return res.status(304).end();
     res.json(calcular());

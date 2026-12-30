@@ -15,7 +15,7 @@
 
   function consulta(p) {
     const q = new URLSearchParams({ pagina: String(p) });
-    const campos = { q: 'fBuscar', estado: 'fEstado', metodo: 'fMetodo' };
+    const campos = { q: 'fBuscar', estado: 'fEstado', metodo: 'fMetodo', hora_desde: 'fHoraDesde', hora_hasta: 'fHoraHasta' };
     if (esAdmin) Object.assign(campos, { desde: 'fDesde', hasta: 'fHasta', cajero: 'fCajero' });
     for (const [k, id] of Object.entries(campos)) { const v = $(id) && $(id).value; if (v) q.set(k, v); }
     return q;
@@ -24,7 +24,7 @@
   async function cargar(p) {
     pagina = p || 1;
     const q = consulta(pagina);
-    if (esAdmin) $('btnExcel').href = `/ventas/export?${['desde', 'hasta', 'q'].filter((k) => q.get(k)).map((k) => `${k}=${encodeURIComponent(q.get(k))}`).join('&')}`;
+    if (esAdmin) $('btnExcel').href = `/ventas/export?${['desde', 'hasta', 'q', 'hora_desde', 'hora_hasta'].filter((k) => q.get(k)).map((k) => `${k}=${encodeURIComponent(q.get(k))}`).join('&')}`;
     try {
       const r = await pedirJson(`/ventas/datos?${q}`);
       const d = await r.json();
@@ -37,7 +37,11 @@
 
   function dibujar(d) {
     const dma = (f) => String(f).split('-').reverse().join('/');
-    $('periodo').textContent = d.desde === d.hasta ? `Día ${dma(d.desde)}` : `Del ${dma(d.desde)} al ${dma(d.hasta)}`;
+    const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+    const nombreDia = (f) => `${DIAS[new Date(`${f}T12:00:00`).getDay()]} ${dma(f).slice(0, 5)}`;
+    const franja = d.franja ? ` · de ${d.franja.desde || '06:00'} a ${d.franja.hasta || '05:59'} hs` : '';
+    // Cada día del local va de las 6 de la mañana a las 6 de la mañana siguiente: la noche se ve entera
+    $('periodo').textContent = d.desde === d.hasta ? `${nombreDia(d.desde)} · ${franja ? `solo${franja.slice(2)}` : 'la noche entera, aunque pase las 12'}` : `Del ${dma(d.desde)} al ${dma(d.hasta)}${franja || ' · cada día de 6 a 6'}`;
     if (esAdmin && !cajerosCargados) {
       cajerosCargados = true;
       $('fCajero').innerHTML = '<option value="">Todos</option>' + d.cajeros.map((n) => `<option>${escapeHtml(n)}</option>`).join('');
@@ -50,7 +54,13 @@
       kpi('', 'Ticket promedio', plata(r.validas ? r.total_validas / r.validas : 0), 'por venta válida') +
       (r.descuentos > 0 ? kpi('', 'Descuentos dados', plata(r.descuentos), 'en las ventas válidas') : '') +
       (r.propinas > 0 ? kpi('', 'Propinas', plata(r.propinas), 'aparte de lo vendido') : '');
-    $('filas').innerHTML = d.filas.length ? d.filas.map((f) => `
+    const totalNoche = new Map((d.noches || []).map((n) => [n.dia, n]));
+    let diaAnterior = null;
+    const titulo = (dia) => {
+      const n = totalNoche.get(dia) || { ventas: 0, total: 0 };
+      return `<tr class="fila-noche"><td colspan="8"><div class="noche-cab"><b>${nombreDia(dia)}</b><span>${n.ventas} ${n.ventas === 1 ? 'venta' : 'ventas'} · ${plata(n.total)}</span></div></td></tr>`;
+    };
+    $('filas').innerHTML = d.filas.length ? d.filas.map((f) => `${f.dia !== diaAnterior ? titulo(diaAnterior = f.dia) : ''}
       <tr data-id="${f.id}" class="${f.anulada_at ? 'anulada' : ''}">
         <td><strong>${escapeHtml(f.referencia || '—')}</strong></td>
         <td>${String(f.id).padStart(6, '0')}</td>

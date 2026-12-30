@@ -8,13 +8,15 @@ const { registrar } = require('../lib/registro');
 const { requirePermiso } = require('../middleware/auth');
 const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, texto, esFecha } = require('../lib/http');
+const jornada = require('../lib/jornada');
 
 // Historial de ventas: lo ven el administrador (todo el historial) y el cajero (lo de hoy).
+// "Hoy" y cada fecha son el día del local (de 6 a 6): una noche de 20 a 2 sale entera en su día.
 // Anular una venta y exportar a Excel son solo del administrador.
 const router = Router();
 const admin = requirePermiso('ventas_todas');   // otros días, exportar y anular
 const POR_PAGINA = 40;
-const hoy = () => db.ahoraLocal().slice(0, 10);
+const hoy = jornada.hoy;
 const nombreDe = (req) => req.session.user.nombre || req.session.user.usuario;
 const pad = (n) => String(n).padStart(3, '0');
 
@@ -24,9 +26,11 @@ function filtros(query) {
     const where = [];
     const params = [];
     if (esFecha(query.desde) && esFecha(query.hasta)) {
-        where.push(`f.fecha >= ? AND f.fecha < date(?, '+1 day')`);
-        params.push(query.desde, query.hasta);
+        const r = jornada.rango('f.fecha', query.desde, query.hasta);
+        where.push(r.sql); params.push(...r.params);
     }
+    const fr = jornada.franja('f.fecha', query.hora_desde, query.hora_hasta);
+    if (fr) { where.push(fr.sql); params.push(...fr.params); }
     const q = String(query.q || '').trim();
     if (q) {
         where.push('(c.nombre LIKE ? OR CAST(f.id AS TEXT) LIKE ?)');
@@ -65,8 +69,11 @@ function condicionesHistorial(req) {
     let { desde, hasta } = req.query;
     // El cajero solo ve lo de hoy; si no se indica bien el rango, también se muestra hoy
     if (!esAdmin || !esFecha(desde) || !esFecha(hasta)) { desde = hoy(); hasta = hoy(); }
-    const where = ["f.fecha >= ? AND f.fecha < date(?, '+1 day')"];
-    const params = [desde, hasta];
+    const r = jornada.rango('f.fecha', desde, hasta);
+    const where = [r.sql];
+    const params = [...r.params];
+    const fr = jornada.franja('f.fecha', req.query.hora_desde, req.query.hora_hasta);
+    if (fr) { where.push(fr.sql); params.push(...fr.params); }
     const q = String(req.query.q || '').trim();
     if (q) {
         where.push('(c.nombre LIKE ? OR CAST(f.id AS TEXT) LIKE ? OR f.creado_por LIKE ? OR CAST(p.numero_dia AS TEXT) LIKE ? OR p.numero_local LIKE ?)');
@@ -76,7 +83,7 @@ function condicionesHistorial(req) {
     if (req.query.estado === 'anuladas') where.push('f.anulada_at IS NOT NULL');
     if (req.query.metodo) { where.push('f.id IN (SELECT factura_id FROM factura_pagos WHERE metodo = ?)'); params.push(String(req.query.metodo)); }
     if (esAdmin && req.query.cajero) { where.push('f.creado_por = ?'); params.push(String(req.query.cajero)); }
-    return { sql: where.join(' AND '), params, desde, hasta };
+    return { sql: where.join(' AND '), params, desde, hasta, franja: fr ? { desde: req.query.hora_desde || '', hasta: req.query.hora_hasta || '' } : null };
 }
 
 router.get('/', (req, res) => {
@@ -99,13 +106,17 @@ router.get('/datos', (req, res) => {
                 COALESCE(SUM(CASE WHEN f.anulada_at IS NULL THEN f.propina END), 0) AS propinas
          ${DESDE_HISTORIAL} WHERE ${w.sql}`, ...w.params);
     const filas = db.all(
-        `SELECT f.id, f.fecha, f.total, f.descuento, f.propina, f.forma_pago, f.creado_por, f.anulada_at, f.anulada_motivo, f.pedido_id,
+        `SELECT f.id, f.fecha, ${jornada.diaDe('f.fecha')} AS dia, f.total, f.descuento, f.propina, f.forma_pago, f.creado_por, f.anulada_at, f.anulada_motivo, f.pedido_id,
                 c.nombre AS cliente, p.numero_dia, p.numero_local, m.numero AS mesa_numero, m.sistema AS mesa_sistema
          ${DESDE_HISTORIAL} WHERE ${w.sql} ORDER BY f.fecha DESC, f.id DESC LIMIT ? OFFSET ?`,
         ...w.params, POR_PAGINA, (pagina - 1) * POR_PAGINA)
         .map((f) => ({ ...f, referencia: f.pedido_id ? (f.mesa_sistema ? (f.numero_local || `#${pad(f.numero_dia ?? f.pedido_id)}`) : `Mesa ${f.mesa_numero}`) : '' }));
+    // Totales de cada noche, para los títulos que separan la lista
+    const noches = db.all(`SELECT ${jornada.diaDe('f.fecha')} AS dia, COUNT(*) AS ventas, COALESCE(SUM(f.total), 0) AS total
+                           ${DESDE_HISTORIAL} WHERE ${w.sql} AND f.anulada_at IS NULL GROUP BY dia`, ...w.params);
     res.json({
-        desde: w.desde, hasta: w.hasta, filas, resumen: r, pagina, paginas: Math.max(1, Math.ceil(r.cantidad / POR_PAGINA)),
+        desde: w.desde, hasta: w.hasta, filas, resumen: r, noches,
+        franja: w.franja, pagina, paginas: Math.max(1, Math.ceil(r.cantidad / POR_PAGINA)),
         cajeros: permisos.puede(req.session.user, 'ventas_todas') ? db.all('SELECT DISTINCT creado_por AS nombre FROM facturas WHERE creado_por IS NOT NULL ORDER BY 1').map((x) => x.nombre) : [],
     });
 });
@@ -118,7 +129,7 @@ router.get('/:id(\\d+)', (req, res) => {
          LEFT JOIN pedidos p ON p.id = f.pedido_id LEFT JOIN mesas m ON m.id = p.mesa_id LEFT JOIN cajas ca ON ca.id = f.caja_id
          WHERE f.id = ?`, id);
     if (!f) throw new HttpError(404, 'Venta no encontrada');
-    if (!permisos.puede(req.session.user, 'ventas_todas') && String(f.fecha).slice(0, 10) !== hoy()) throw new HttpError(403, 'Solo podés ver las ventas de hoy');
+    if (!permisos.puede(req.session.user, 'ventas_todas') && db.jornada(f.fecha) !== hoy()) throw new HttpError(403, 'Solo podés ver las ventas de hoy');
     res.json({
         factura: { ...f, referencia: f.pedido_id ? (f.mesa_sistema ? (f.numero_local || `#${pad(f.numero_dia ?? f.pedido_id)}`) : `Mesa ${f.mesa_numero}`) : '' },
         detalles: db.all(`SELECT d.cantidad, d.precio_unitario, d.subtotal, pr.nombre FROM detalle_factura d JOIN productos pr ON pr.id = d.producto_id WHERE d.factura_id = ? ORDER BY d.id`, id),
@@ -178,7 +189,8 @@ router.get('/export', admin, async (req, res) => {
 
     const cfg = config.get();
     const negocio = cfg.nombre_negocio || 'Reporte de ventas';
-    const periodo = esFecha(req.query.desde) && esFecha(req.query.hasta) ? `Período: del ${req.query.desde} al ${req.query.hasta}` : 'Período: todas las ventas';
+    const horas = jornada.franja('f.fecha', req.query.hora_desde, req.query.hora_hasta) ? ` · de ${req.query.hora_desde || '06:00'} a ${req.query.hora_hasta || '05:59'} hs` : '';
+    const periodo = (esFecha(req.query.desde) && esFecha(req.query.hasta) ? `Período: del ${req.query.desde} al ${req.query.hasta} (cada día de 6 a 6)` : 'Período: todas las ventas') + horas;
 
     const wb = new ExcelJS.Workbook();
     wb.creator = negocio;

@@ -134,6 +134,12 @@
                         <button type="button" class="btn btn-primary" id="btnAplicarRango">Ver</button>
                     </div>
 
+                    <div class="nav-fecha" id="navHoras" title="Cada día cuenta la noche entera, de 6 a 6. Acá podés mirar solo un tramo, por ejemplo de 20 a 02">
+                        <span class="small text-muted">Horario</span><input type="time" class="form-control" id="inHoraDesde" step="60" aria-label="Desde las">
+                        <span class="small text-muted">a</span><input type="time" class="form-control" id="inHoraHasta" step="60" aria-label="Hasta las">
+                        <button type="button" class="btn-flecha" id="btnTodoHorario" title="Todo el día" aria-label="Ver todo el día" hidden><i class="bi bi-x-lg"></i></button>
+                    </div>
+
                     <div class="rolable ms-lg-auto"><div class="rapidos" id="rapidos">
                         <button type="button" data-r="hoy">Hoy</button>
                         <button type="button" data-r="ayer">Ayer</button>
@@ -633,15 +639,20 @@
             return 'Del ' + fechaDMA(per.desde) + ' al ' + fechaDMA(per.hasta);
         }
 
+        function horario() {
+            var a = $('inHoraDesde').value, b = $('inHoraHasta').value;
+            return (a ? '&hora_desde=' + a : '') + (b ? '&hora_hasta=' + b : '');
+        }
         function enlaceExcel(q) {
-            var u = '/ventas/export?desde=' + per.desde + '&hasta=' + per.hasta;
+            var u = '/ventas/export?desde=' + per.desde + '&hasta=' + per.hasta + horario();
             return q ? u + '&q=' + encodeURIComponent(q) : u;
         }
 
         function renderPeriodo(d) {
             $('resultadosPeriodo').classList.remove('cargando');
             texto('perTitulo', tituloPeriodo());
-            texto('perDias', d.dias + (d.dias === 1 ? ' día' : ' días'));
+            var tramo = d.franja ? 'de ' + (d.franja.desde || '06:00') + ' a ' + (d.franja.hasta || '05:59') + ' hs' : '';
+            texto('perDias', d.dias === 1 ? (tramo ? 'solo ' + tramo : 'la noche entera, aunque pase las 12') : d.dias + ' días' + (tramo ? ' · cada uno ' + tramo : ', cada uno de 6 a 6'));
             $('btnExcel').href = enlaceExcel(d.q);
             texto('perTotal', plata(d.total));
             variacion($('perVs'), d.total, d.anterior.total, 'vs período anterior (' + plata(d.anterior.total) + ')');
@@ -698,7 +709,7 @@
             var mio = ++pedido, q = $('perBuscar').value.trim();
             if (!silencioso) $('resultadosPeriodo').classList.add('cargando');
             try {
-                var url = '/dashboard/periodo?desde=' + per.desde + '&hasta=' + per.hasta + (q ? '&q=' + encodeURIComponent(q) : '');
+                var url = '/dashboard/periodo?desde=' + per.desde + '&hasta=' + per.hasta + horario() + (q ? '&q=' + encodeURIComponent(q) : '');
                 var r = await fetch(url);
                 if (!r.ok) throw new Error('HTTP ' + r.status);
                 var d = await r.json();
@@ -740,6 +751,9 @@
         $('btnAnterior').addEventListener('click', function () { mover(-1); });
         $('btnSiguiente').addEventListener('click', function () { mover(1); });
         $('perBuscar').addEventListener('input', function () { clearTimeout(temporizador); temporizador = setTimeout(cargarPeriodo, 300); });
+        // Horario: un tramo de la noche (puede pasar las 12, por ejemplo de 20:00 a 02:00)
+        ['inHoraDesde', 'inHoraHasta'].forEach(function (id) { $(id).addEventListener('change', function () { $('btnTodoHorario').hidden = !horario(); cargarPeriodo(); }); });
+        $('btnTodoHorario').addEventListener('click', function () { $('inHoraDesde').value = ''; $('inHoraHasta').value = ''; this.hidden = true; cargarPeriodo(); });
 
         // Hoy / Por fecha / Tendencias: se recuerda la última elegida en este navegador
         function verVista(v) {

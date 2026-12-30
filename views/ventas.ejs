@@ -6,6 +6,12 @@
     <title>Historial de ventas · AxoFood</title>
     <style>
         .tabla-ventas tbody tr { cursor: pointer; }
+        /* Título de cada día del local (la noche entera) */
+        .tabla-ventas tbody tr.fila-noche { cursor: default; }
+        .tabla-ventas.fichas tbody tr.fila-noche > td { background: #F1F4F7 !important; padding: 10px 16px !important; text-align: left !important; }
+        .noche-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+        .noche-cab b { font-size: 1rem; } .noche-cab span { font-weight: 700; color: #3D4752; }
+        .col-hora { min-width: 118px; }
         .tabla-ventas tbody tr.anulada td { color: #8A939D; text-decoration: line-through; }
         .tabla-ventas tbody tr.anulada td.estado { text-decoration: none; }
         .insignia-anulada, .insignia-ok { font-weight: 600; padding: .15rem .55rem; border-radius: 8px; font-size: .82rem; }
@@ -32,8 +38,10 @@
             <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fDesde">Desde</label><input type="date" class="form-control" id="fDesde" value="<%= hoy %>"></div>
             <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fHasta">Hasta</label><input type="date" class="form-control" id="fHasta" value="<%= hoy %>"></div>
             <% } else { %>
-            <div class="col-12 col-md-4"><div class="alert alert-light border py-2 mb-0 small"><i class="bi bi-calendar-day me-1"></i>Se muestran las ventas de hoy.</div></div>
+            <div class="col-12 col-md-4"><div class="alert alert-light border py-2 mb-0 small"><i class="bi bi-calendar-day me-1"></i>Se muestran las ventas de hoy: la noche entera, aunque pase las 12.</div></div>
             <% } %>
+            <div class="col-6 col-md-1 col-hora"><label class="form-label small mb-0" for="fHoraDesde">Desde las</label><input type="time" class="form-control" id="fHoraDesde" step="60"></div>
+            <div class="col-6 col-md-1 col-hora"><label class="form-label small mb-0" for="fHoraHasta">Hasta las</label><input type="time" class="form-control" id="fHoraHasta" step="60"></div>
             <div class="col-12 col-md-3"><label class="form-label small mb-0" for="fBuscar">Buscar</label><input type="search" class="form-control" id="fBuscar" placeholder="N°, cliente, cajero o turno"></div>
             <div class="col-6 col-md-2"><label class="form-label small mb-0" for="fEstado">Estado</label>
                 <select class="form-select" id="fEstado"><option value="">Todas</option><option value="validas">Válidas</option><option value="anuladas">Anuladas</option></select></div>
