@@ -15,6 +15,7 @@
         </div>
     </div>
 
+    <% if (typeof prueba !== 'undefined' && prueba) { %><div class="ticket"><div class="t-regla"><b>◀</b><span>Tienen que verse las dos flechas y los dos bordes</span><b>▶</b></div><div class="t-datos">Si se corta la de la derecha: Configuración → Tickets → "Achicar el ticket".</div></div><% } %>
     <% if (cliente) { %><%- include('partials/ticket-cliente', cliente) %><% } %>
     <% if (cocina) { %><%- include('partials/ticket-cocina', cocina) %><% } %>
 

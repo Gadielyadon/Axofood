@@ -56,7 +56,7 @@ const GRUPOS = {
         ticket_ver_atendio: flag(b.ticket_ver_atendio), ticket_ver_unitario: flag(b.ticket_ver_unitario),
     }),
     qr_texto: (b) => ({ qr_texto: texto(b.qr_texto, 'El texto del QR', { max: 80 }) }),
-    ancho_papel: (b) => ({ ancho_papel: entre(b.ancho_papel, 40, 120, 80), font_size: entre(b.font_size, 1, 2, 1) }),
+    ancho_papel: (b) => ({ ancho_papel: entre(b.ancho_papel, 40, 120, 80), font_size: entre(b.font_size, 1, 2, 1), ticket_achicar: [0, 4, 8, 12, 16].includes(Number(b.ticket_achicar)) ? Number(b.ticket_achicar) : 0 }),
     pie_pagina: (b) => ({ pie_pagina: texto(b.pie_pagina, 'El mensaje final', { max: 300 }) }),
 };
 const PESTANAS = ['negocio', 'modo', 'tickets'];
@@ -82,7 +82,7 @@ router.get('/ticket-prueba', (req, res) => {
     ];
     const conf = { ...c, logo_src: config.dataUrl('logo'), qr_src: config.dataUrl('qr') };
     res.render('tickets', {
-        config: conf, numeroTexto: '#012', auto_print: req.query.auto_print === '1',
+        config: conf, numeroTexto: '#012', auto_print: req.query.auto_print === '1', prueba: true,
         cliente: { config: conf, factura: { id: 123, fecha: ahora, total: 23300, forma_pago: 'efectivo', descuento: 0, envio: 0 }, entrega: null, detalles,
             pagos: [{ metodo: 'efectivo', monto: 23300 }], numeroTexto: '#012', tipoTexto: 'Para llevar', atendio: 'Vero', mostrador: c.modo_trabajo === 'mostrador', nombre: 'Familia Ibáñez' },
         cocina: { config: conf, numeroTexto: '#012', tipoTexto: 'Mesa 5', esLlevar: false, atendio: 'Vero', nombre: 'Familia Ibáñez',

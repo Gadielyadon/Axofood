@@ -2,7 +2,8 @@
   // El rollo de 58 mm imprime unos 48 mm; el de 80 mm, unos 72 mm. El ticket ocupa justo eso, centrado,
   // así no se corta nada en ninguna impresora térmica.
   const _ancho = Number(config.ancho_papel || 80);
-  const _util = _ancho <= 58 ? 48 : _ancho >= 80 ? 72 : _ancho - 8;
+  // Si la impresora igual corta el borde derecho, en Configuración se achica (ticket_achicar, en mm)
+  const _util = Math.max(30, (_ancho <= 58 ? 48 : _ancho >= 80 ? 72 : _ancho - 8) - (Number(config.ticket_achicar) || 0));
   const _grande = Number(config.font_size || 1) === 2;
   const _base = _ancho <= 58 ? (_grande ? 9.6 : 8.4) : (_grande ? 11.5 : 10);
 %>
@@ -47,7 +48,7 @@
     .t-aviso { text-align: center; font-size: .88em; border: 1px dashed #000; padding: 2mm; margin: 2.5mm 0; }
     .t-qr { display: block; width: <%= _ancho <= 58 ? 30 : 38 %>mm; max-width: 100%; margin: 1mm auto 2mm; image-rendering: pixelated; }
     .t-qr-texto { text-align: center; font-weight: 800; font-size: .9em; margin-top: 2.5mm; }
-    .t-para { text-align: center; border: 2px solid #000; border-radius: 1.5mm; padding: 1mm 1.5mm; margin: 2mm 0; font-weight: 900; font-size: 1.15em; text-transform: uppercase; }
+    .t-para { overflow-wrap: anywhere; text-align: center; border: 2px solid #000; border-radius: 1.5mm; padding: 1mm 1.5mm; margin: 2mm 0; font-weight: 900; font-size: 1.15em; text-transform: uppercase; }
     .t-para small { display: block; font-size: .62em; font-weight: 700; letter-spacing: 2px; }
     .t-cuenta { text-align: center; font-weight: 900; letter-spacing: 4px; border-top: 2px solid #000; border-bottom: 2px solid #000; padding: 1mm 0; margin: 2mm 0; }
     .t-falta { display: flex; justify-content: space-between; font-weight: 900; font-size: 1.15em; padding: 1mm 0; }
@@ -78,5 +79,8 @@
         .ticket:last-of-type { break-after: auto; page-break-after: auto; }
         .t-numero strong, .k-cant, .k-titulo, .k-nota { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }
+    /* Ticket de prueba: regla de punta a punta para ver si se corta algún borde */
+    .t-regla { display: flex; justify-content: space-between; align-items: center; border: 2px solid #000; border-radius: 1mm; padding: 1.2mm .8mm; margin: 0 0 2.5mm; font-weight: 900; font-size: .85em; }
+    .t-regla b { font-size: 1.3em; line-height: 1; } .t-regla span { text-align: center; flex: 1; padding: 0 1mm; }
     .t-cant { white-space: nowrap; padding-right: 2mm !important; }
 </style>
