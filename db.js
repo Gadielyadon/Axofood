@@ -380,7 +380,8 @@ agregarColumna('configuracion', 'carta_pedidos', 'INTEGER NOT NULL DEFAULT 0');
 agregarColumna('configuracion', 'carta_voz', 'INTEGER NOT NULL DEFAULT 1');       // al llegar un pedido de la carta: "Mesa 5, a nombre de Tan" en voz alta
 agregarColumna('configuracion', 'carta_repetir', 'INTEGER NOT NULL DEFAULT 1');   // si nadie lo acepta, vuelve a avisar cada minuto
 agregarColumna('configuracion', 'carta_logo_modo', "TEXT NOT NULL DEFAULT 'entero'");   // arriba de la carta: logo entero | logo y nombre | logo chico redondo y nombre | nada (la portada ya lo trae)
-agregarColumna('configuracion', 'ticket_achicar', 'INTEGER NOT NULL DEFAULT 0');   // mm que se le saca al ancho del ticket si la impresora corta el borde
+agregarColumna('configuracion', 'ticket_achicar', 'INTEGER NOT NULL DEFAULT 0');
+agregarColumna('configuracion', 'ticket_lado', "TEXT NOT NULL DEFAULT 'auto'");   // auto: en 58 mm pegado a la izquierda (lo que imprimen las POS-58), en 80 centrado   // mm que se le saca al ancho del ticket si la impresora corta el borde
 agregarColumna('configuracion', 'carta_portada', "TEXT NOT NULL DEFAULT 'foto'");       // fondo de arriba de la carta: foto de portada | color
 
 // Forma de trabajo por secciones (Configuración → Forma de trabajo). Reemplaza a los interruptores sueltos de antes:

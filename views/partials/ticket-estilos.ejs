@@ -4,6 +4,9 @@
   const _ancho = Number(config.ancho_papel || 80);
   // Si la impresora igual corta el borde derecho, en Configuración se achica (ticket_achicar, en mm)
   const _util = Math.max(30, (_ancho <= 58 ? 48 : _ancho >= 80 ? 72 : _ancho - 8) - (Number(config.ticket_achicar) || 0));
+  // Dónde va el ticket en el papel. Las impresoras de 58 mm (POS-58) imprimen unos 48 mm desde el borde izquierdo:
+  // si se centra, se corta la derecha. Por eso en 58 mm va pegado a la izquierda, salvo que se elija otra cosa.
+  const _lado = config.ticket_lado === 'centro' || config.ticket_lado === 'izquierda' ? config.ticket_lado : (_ancho <= 60 ? 'izquierda' : 'centro');
   const _grande = Number(config.font_size || 1) === 2;
   const _base = _ancho <= 58 ? (_grande ? 9.6 : 8.4) : (_grande ? 11.5 : 10);
 %>
@@ -75,7 +78,7 @@
     @media print {
         body { background: #fff; }
         .no-print { display: none !important; }
-        .ticket { margin: 0 auto; box-shadow: none; width: <%= _util %>mm; padding: 2mm 0 8mm; break-after: page; page-break-after: always; }
+        .ticket { margin: <%= _lado === 'izquierda' ? '0 auto 0 0' : '0 auto' %>; box-shadow: none; width: <%= _util %>mm; padding: 2mm 0 8mm; break-after: page; page-break-after: always; }
         .ticket:last-of-type { break-after: auto; page-break-after: auto; }
         .t-numero strong, .k-cant, .k-titulo, .k-nota { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     }

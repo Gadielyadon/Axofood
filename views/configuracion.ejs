@@ -149,7 +149,13 @@
                                 <select class="form-select" id="achicar" name="ticket_achicar">
                                     <% [[0, 'No, sale bien'], [4, 'Un poco (4 mm)'], [8, 'Más (8 mm)'], [12, 'Bastante (12 mm)'], [16, 'Mucho (16 mm)']].forEach(([v, t]) => { %><option value="<%= v %>" <%= Number(config.ticket_achicar || 0) === v ? 'selected' : '' %>><%= t %></option><% }) %>
                                 </select></div>
-                            <div class="col-sm-6 d-flex align-items-end"><p class="nota mb-1">Si el ticket sale cortado a la derecha (no se ve el total entero), elegí "Un poco", guardá e imprimí el ticket de prueba. Si todavía se corta, probá con "Más".</p></div>
+                            <div class="col-sm-6"><label class="form-label" for="ladoTicket">Lugar en el papel</label>
+                                <select class="form-select" id="ladoTicket" name="ticket_lado">
+                                    <option value="auto" <%= (config.ticket_lado || 'auto') === 'auto' ? 'selected' : '' %>>Automático (58 mm a la izquierda, 80 mm al centro)</option>
+                                    <option value="izquierda" <%= config.ticket_lado === 'izquierda' ? 'selected' : '' %>>Pegado a la izquierda</option>
+                                    <option value="centro" <%= config.ticket_lado === 'centro' ? 'selected' : '' %>>Centrado</option>
+                                </select></div>
+                            <div class="col-12"><p class="nota mb-0">Si el ticket sale cortado a la derecha (no se ve el total entero), probá "Pegado a la izquierda" o achicalo un poco. Después de guardar, imprimí el ticket de prueba: tienen que verse las dos flechas.</p></div>
                         </div>
                         <p class="nota mt-3">La impresora se elige en el navegador la primera vez que imprimís, y queda recordada. Si en el ticket sale la dirección de la página, desactivá “Encabezados y pies de página” en esa misma ventana.</p>
                     </div></div>

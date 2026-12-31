@@ -56,7 +56,8 @@ const GRUPOS = {
         ticket_ver_atendio: flag(b.ticket_ver_atendio), ticket_ver_unitario: flag(b.ticket_ver_unitario),
     }),
     qr_texto: (b) => ({ qr_texto: texto(b.qr_texto, 'El texto del QR', { max: 80 }) }),
-    ancho_papel: (b) => ({ ancho_papel: entre(b.ancho_papel, 40, 120, 80), font_size: entre(b.font_size, 1, 2, 1), ticket_achicar: [0, 4, 8, 12, 16].includes(Number(b.ticket_achicar)) ? Number(b.ticket_achicar) : 0 }),
+    ancho_papel: (b) => ({ ancho_papel: entre(b.ancho_papel, 40, 120, 80), font_size: entre(b.font_size, 1, 2, 1), ticket_achicar: [0, 4, 8, 12, 16].includes(Number(b.ticket_achicar)) ? Number(b.ticket_achicar) : 0,
+        ticket_lado: ['auto', 'izquierda', 'centro'].includes(b.ticket_lado) ? b.ticket_lado : 'auto' }),
     pie_pagina: (b) => ({ pie_pagina: texto(b.pie_pagina, 'El mensaje final', { max: 300 }) }),
 };
 const PESTANAS = ['negocio', 'modo', 'tickets'];
