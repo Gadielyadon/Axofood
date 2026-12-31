@@ -8,6 +8,7 @@
   let zonas = D.zonas;
   let llevar = D.llevar || [];
   let carta = D.cartaPedidos || [];
+  let mozo = D.mozoPedidos || [];
   const $ = (s, r = document) => r.querySelector(s);
   const plata = (n) => '$' + Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: 0 });
   const nombreMesa = (n) => (/^\d+[a-zA-Z]?$/.test(String(n).trim()) ? `Mesa ${n}` : String(n));
@@ -24,7 +25,7 @@
     return d;
   }
   async function recargar() {
-    [mesas, zonas, llevar, carta] = await Promise.all([api('/listar').then((l) => l.filter((m) => !m.sistema)), api('/zonas'), api('/llevar'), D.conCarta ? api('/carta') : []]);
+    [mesas, zonas, llevar, carta, mozo] = await Promise.all([api('/listar').then((l) => l.filter((m) => !m.sistema)), api('/zonas'), api('/llevar'), D.conCarta ? api('/carta') : [], D.conMozo ? api('/mozo') : []]);
     pintar();
   }
 
@@ -67,12 +68,14 @@
     const ocupada = m.estado === 'ocupada';
     const pago = ocupada && m.pagado > 0;
     const zona = !zonaSel && m.zona ? `<span class="zona">${escapeHtml(m.zona)}</span>` : '';
-    return `<a class="mesa-card ${m.estado}${pago ? ' pago' : ''}" href="/mesas/mesa/${m.id}" data-mesa="${m.id}">
+    const espMozo = D.conMozo && m.mozo_esperando > 0;
+    return `<a class="mesa-card ${m.estado}${pago ? ' pago' : ''}${espMozo ? ' espera-mozo' : ''}" href="/mesas/mesa/${m.id}" data-mesa="${m.id}">
       ${D.admin ? `<button type="button" class="mesa-editar" data-editar="${m.id}" aria-label="Editar o borrar ${escapeHtml(nombreMesa(m.numero))}" title="Editar o borrar"><i class="bi bi-pencil"></i></button>` : ''}
       <span class="nombre">${escapeHtml(nombreMesa(m.numero))}</span>${zona}
       ${m.carta_esperando ? '<span class="qr-espera" title="Pedido de la carta esperando"><i class="bi bi-qr-code-scan"></i></span>' : ''}
+      ${espMozo ? '<span class="qr-espera mozo" title="Pedido del mozo esperando"><i class="bi bi-person-badge"></i></span>' : ''}
       ${ocupada ? `<span class="quien">${m.nombre ? escapeHtml(m.nombre) : '&nbsp;'}${D.conCarta && m.clave ? `<small class="clave">clave ${escapeHtml(m.clave)}</small>` : ''}</span>
-        <span class="pie">${m.total > 0 ? `<b>${plata(pago ? m.total - m.pagado : m.total)}</b><small>${pago ? 'falta' : minutos(m.desde)}</small>` : `<small>${m.carta_esperando ? 'Pedido de la carta esperando' : 'Sentados, sin pedir'}</small>`}</span>`
+        <span class="pie">${m.total > 0 ? `<b>${plata(pago ? m.total - m.pagado : m.total)}</b><small>${espMozo ? 'Pedido del mozo esperando' : pago ? 'falta' : minutos(m.desde)}</small>` : `<small>${m.carta_esperando ? 'Pedido de la carta esperando' : 'Sentados, sin pedir'}</small>`}</span>`
         : `<span class="pie"><small>${m.estado === 'libre' ? 'Libre' : m.estado === 'reservada' ? 'Reservada' : 'No disponible'}</small></span>`}
     </a>`;
   }
@@ -396,7 +399,46 @@
     } catch (err) { if (ok) ok.disabled = false; Swal.fire({ icon: 'error', title: err.message }); }
   });
 
+  // ---------------------------------------------------------------- Pedidos que mandan los mozos desde el celular
+  // El aviso con voz lo hace public/js/aviso-mozo.js. Aceptar: sale la comanda en esta impresora. Rechazar: el mozo ve el motivo.
+  function pintarMozo() {
+    $('#mozoPed').hidden = !mozo.length;
+    $('#mozoCuenta').textContent = mozo.length;
+    $('#mozoLista').innerHTML = mozo.map((c) => `<article class="carta-card">
+      <div class="cab"><span class="mesa">${escapeHtml(c.llevar ? 'Pedido' : nombreMesa(c.mesa))}</span><b>${escapeHtml(c.nombre || '')}</b><small>${escapeHtml(c.mesero || '')} · ${minutos(c.created_at) || 'recién'}</small></div>
+      <ul>${c.items.map((i) => `<li><span class="q">${Number(i.cantidad)}</span>${escapeHtml(i.nombre)}${i.nota ? `<em>${escapeHtml(i.nota)}</em>` : ''}</li>`).join('')}</ul>
+      <div class="pie"><b>${plata(c.total)}</b>
+        <button type="button" class="btn btn-sm btn-rechazar" data-mrechazar="${c.id}">Rechazar</button>
+        <button type="button" class="btn btn-sm btn-success" data-maceptar="${c.id}"><i class="bi bi-printer me-1"></i>${D.conMozo === 'sola' ? 'Imprimir' : 'Aceptar'}</button></div>
+    </article>`).join('');
+  }
+  $('#mozoLista').addEventListener('click', async (e) => {
+    const ok = e.target.closest('[data-maceptar]'), no = e.target.closest('[data-mrechazar]');
+    if (!ok && !no) return;
+    const id = Number((ok || no).dataset.maceptar || (ok || no).dataset.mrechazar);
+    const c = mozo.find((x) => x.id === id);
+    const donde = c.llevar ? 'el pedido' : nombreMesa(c.mesa);
+    try {
+      if (ok) {
+        ok.disabled = true;
+        const r = await api(`/mozo/${id}/aceptar`, 'POST');
+        aviso(`${donde}: imprimiendo la comanda`);
+        if (r.item_ids.length) imprimirOculto(`/mesas/pedidos/${r.pedido_id}/comanda?auto_print=1&item_ids=${r.item_ids.join(',')}`);
+      } else {
+        const m = await Swal.fire({ title: `¿Rechazar el pedido de ${escapeHtml(donde)}?`, input: 'text', inputLabel: `Motivo (lo ve ${escapeHtml(c.mesero || 'el mozo')} en su celular)`, inputPlaceholder: 'Ej: no hay hamburguesa triple', inputAttributes: { maxlength: 120 },
+          showCancelButton: true, confirmButtonText: 'Rechazar', cancelButtonText: 'Volver', confirmButtonColor: '#CF2F2B', inputValidator: (v) => (!v || v.trim().length < 3 ? 'Escribí por qué' : undefined) });
+        if (!m.isConfirmed) return;
+        await api(`/mozo/${id}/rechazar`, 'POST', { motivo: m.value.trim() });
+        aviso('Pedido rechazado: el mozo lo ve en su celular');
+      }
+      if (window.AvisoMozo) window.AvisoMozo.revisar();
+      await recargar();
+    } catch (err) { if (ok) ok.disabled = false; Swal.fire({ icon: 'error', title: err.message }); await recargar(); }
+  });
+  window.MesasRecargar = () => recargar();   // el aviso de los mozos lo llama cuando imprime uno solo
+
   function pintar() {
+    pintarMozo();
     pintarCarta();
     pintarLlevar();
     zonaValida();

@@ -44,6 +44,7 @@ const GRUPOS = {
         const mesas = flag(b.mod_mesas) ? 1 : 0;
         const cocina = ['pantalla', 'manual', 'comanda'].includes(b.cocina_modo) ? b.cocina_modo : 'pantalla';
         return { mod_mesas: mesas, mod_pedidos: flag(b.mod_pedidos) ? 1 : 0, mod_avisos: cocina !== 'comanda' && flag(b.mod_avisos) ? 1 : 0, cocina_modo: cocina,
+            ...(['aparato', 'aceptar', 'sola'].includes(b.mozo_comanda) ? { mozo_comanda: b.mozo_comanda } : {}),
             modo_trabajo: mesas && b.modo_trabajo === 'salon' ? 'salon' : 'mostrador' };   // sin Mesas, la pantalla principal es la Caja
     },
     caja_enviado: (b) => ({ caja_exigir_apertura: flag(b.caja_exigir_apertura), stock_bloquear: flag(b.stock_bloquear), envio_costo: entre(b.envio_costo, 0, 1e6, 0) }),

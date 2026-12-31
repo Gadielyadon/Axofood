@@ -85,6 +85,9 @@ app.use((req, res, next) => {   // el menú se adapta al modo y todas las pantal
     res.locals.modPedidos = !!c.mod_pedidos;   // sin "Pedidos por teléfono", la Caja no muestra el botón "Pedido"
     // Aviso de pedidos de la carta en todas las pantallas del personal que atiende mesas (ver public/js/aviso-carta.js)
     res.locals.avisoCarta = c.carta_activa && c.carta_pedidos && c.usa_mesas ? { voz: !!c.carta_voz, repetir: !!c.carta_repetir } : null;
+    // Comanda de los mozos: en la caja suena el aviso (o se imprime sola); en el celular del mozo, se entera si se la rechazan
+    const mozoModo = c.usa_mesas && ['aceptar', 'sola'].includes(c.mozo_comanda) ? c.mozo_comanda : '';
+    res.locals.avisoMozo = mozoModo && req.session?.user ? { modo: mozoModo, caja: permisos.puede(req.session.user, 'caja') } : null;
     res.locals.local = { nombre: c.nombre_negocio === 'Mi Negocio' ? '' : c.nombre_negocio, foto: c.foto_rev ? `/foto-local?v=${c.foto_rev}` : estaticos.v('/img/local.webp'), fotoPropia: !!c.foto_rev,
         logo: c.tiene_carta_logo || c.tiene_logo ? `/logo-local?v=${(config.imagen('carta_logo') || config.imagen('logo')).rev}` : null };   // logo entero arriba del menú
     next();

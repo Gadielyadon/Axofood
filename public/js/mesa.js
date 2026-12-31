@@ -329,12 +329,15 @@
     try {
       const r = await api(`/pedidos/${ID}/pedir`, 'POST', {});
       await cargar();
-      if (r.item_ids.length) {
+      if (r.item_ids.length && r.caja) {   // mozo con el celular: la comanda sale en la caja
+        aviso(r.caja === 'sola' ? 'Enviado: la comanda sale en la caja' : 'Enviado a la caja: ahí lo confirman y sale la comanda');
+      } else if (r.item_ids.length) {
         aviso(r.directo ? 'Listo: imprimiendo la comanda' : 'Enviado a cocina: imprimiendo la comanda');
         imprimirOculto(urlComanda(`item_ids=${r.item_ids.join(',')}`));
       }
     } catch (e) { aviso(e.message, 'error'); pintar(); }
   });
+  window.MesaRecargar = () => cargar().catch(() => {});   // si en la caja rechazan un pedido, se actualiza la cuenta
   $('#btnReimprimir').addEventListener('click', () => {
     if (!pedidos().length) return aviso('Todavía no se pidió nada', 'error');
     imprimirOculto(urlComanda('incluir_impresos=1&marcar_impresos=0'));

@@ -282,3 +282,6 @@ body.con-menu { padding-left: var(--menu); }
 #subAvisos.apagado { opacity: .5; }
 #cardCocina[hidden] { display: none; }
 @media (max-width: 767px) { .plantillas, .cocina-modos { grid-template-columns: 1fr; } }
+/* Aviso de pedido del mozo: naranja, y debajo del de la carta si están los dos */
+.aviso-carta.aviso-mozo { background: #E07A12; box-shadow: 0 10px 28px rgba(196,106,12,.45); }
+#avisoCarta ~ #avisoMozo { top: 78px; }

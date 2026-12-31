@@ -36,6 +36,11 @@
             </div>
         </div>
 
+        <section class="carta-ped mozo-ped" id="mozoPed" aria-label="Pedidos que mandaron los mozos" aria-live="polite" hidden>
+            <div class="llevar-tit"><i class="bi bi-person-badge"></i>Pedidos de los mozos <span class="cuenta" id="mozoCuenta"></span></div>
+            <div class="carta-lista" id="mozoLista"></div>
+        </section>
+
         <section class="carta-ped" id="cartaPed" aria-label="Pedidos que llegaron desde la carta" aria-live="polite" hidden>
             <div class="llevar-tit"><i class="bi bi-qr-code-scan"></i>Pedidos de la carta <span class="cuenta" id="cartaCuenta"></span></div>
             <div class="carta-lista" id="cartaLista"></div>
@@ -73,7 +78,7 @@
     <script src="<%= v('/vendor/jquery.js') %>"></script>
     <script src="<%= v('/vendor/bootstrap.js') %>"></script>
     <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
-    <script>window.__MESAS__ = <%- json({ mesas, zonas, llevar, envioCosto, cartaPedidos, conCarta, admin: puedeArmar }) %>;</script>
+    <script>window.__MESAS__ = <%- json({ mesas, zonas, llevar, envioCosto, cartaPedidos, conCarta, conMozo, mozoPedidos, admin: puedeArmar }) %>;</script>
     <script src="<%= v('/js/util.js') %>"></script>
     <% if (puede('caja')) { %><script src="<%= v('/js/ultimas-ventas.js') %>"></script><% } %>
     <script src="<%= v('/js/mesas.js') %>"></script>

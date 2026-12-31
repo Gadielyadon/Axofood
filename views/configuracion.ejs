@@ -107,6 +107,16 @@
                             </div>
                         </div>
                         <div id="subAvisos"><% ajuste('mod_avisos', config.mod_avisos, 'Pantalla de avisos (llamador)', 'Una tele o tablet que muestra “#012 listo” para que retiren. Necesita que alguien marque “listo”.'); %></div>
+                        <div class="ajuste-bloque" id="bloqueMozo">
+                            <b>Comanda de los mozos</b>
+                            <span class="nota d-block mb-2">Cuando un mozo manda un pedido desde su celular (que no tiene impresora). Lo que pide el cajero se imprime en la caja como siempre.</span>
+                            <div class="cocina-modos">
+                                <% const mz = config.mozo_comanda || 'aparato'; %>
+                                <label><input type="radio" name="mozo_comanda" value="aparato" <%= mz === 'aparato' ? 'checked' : '' %>><span><b>Se imprime donde se pide</b><small>Como hasta ahora: en el aparato del mozo. Sirve si el mozo tiene impresora.</small></span></label>
+                                <label><input type="radio" name="mozo_comanda" value="aceptar" <%= mz === 'aceptar' ? 'checked' : '' %>><span><b>Llega a la caja y ahí se acepta</b><small>Suena un aviso en la caja. Al aceptar sale la comanda; si se rechaza, el mozo ve el motivo en su celular.</small></span></label>
+                                <label><input type="radio" name="mozo_comanda" value="sola" <%= mz === 'sola' ? 'checked' : '' %>><span><b>Llega a la caja y se imprime sola</b><small>Apenas el mozo lo manda, sale la comanda en la impresora de la caja, sin tocar nada.</small></span></label>
+                            </div>
+                        </div>
                         <div class="ajuste-bloque carta-estado">
                             <b>Pedir desde la carta (QR)</b>
                             <span class="nota"><%= !config.mod_mesas ? 'Necesita Mesas prendida.' : config.carta_pedidos ? 'Prendido.' : 'Apagado.' %> Se prende y se configura en <a href="/carta-digital">Carta digital</a>.</span>

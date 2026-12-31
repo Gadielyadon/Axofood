@@ -120,3 +120,11 @@
 .carta-card .btn-rechazar { background: #fff; color: #B0282D; box-shadow: inset 0 0 0 1px #E3B4B4; }
 .mesa-card .quien .clave { display: block; font-size: .72rem; font-weight: 700; opacity: .85; letter-spacing: .02em; }
 .mesa-card .qr-espera { position: absolute; top: 10px; right: 56px; width: 30px; height: 30px; border-radius: 9px; background: #2F80ED; color: #fff; display: grid; place-items: center; font-size: .95rem; }
+
+/* Pedido de un mozo esperando en la caja: naranja, para que no se confunda con una mesa ya atendida */
+.mesa-card.ocupada.espera-mozo { --t: #F2922B; --kt: #C46A0C; }
+.mesa-card .qr-espera.mozo { background: #fff; color: #C46A0C; animation: latidoMozo 1.6s ease-in-out infinite; }
+@keyframes latidoMozo { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .mesa-card .qr-espera.mozo { animation: none; } }
+.mozo-ped .llevar-tit .cuenta { background: #F2922B; color: #fff; }
+.mozo-ped .carta-card { border-color: #F2922B; }

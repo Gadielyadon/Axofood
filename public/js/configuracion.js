@@ -136,6 +136,7 @@
     const mesas = campo('mod_mesas').checked;
     const cocina = (form.querySelector('[name="cocina_modo"]:checked') || {}).value;
     document.getElementById('subPrincipal').hidden = !mesas;
+    if (document.getElementById('bloqueMozo')) document.getElementById('bloqueMozo').hidden = !mesas;   // los mozos cargan en Mesas
     const avisos = campo('mod_avisos');
     avisos.disabled = cocina === 'comanda';
     if (cocina === 'comanda') avisos.checked = false;

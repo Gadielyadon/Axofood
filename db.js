@@ -416,6 +416,21 @@ sqlite.exec(`CREATE TABLE IF NOT EXISTS carta_pedidos (
     resuelto_por TEXT
 )`);
 sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_carta_pedidos_estado ON carta_pedidos(estado, mesa_id)`);
+// Pedidos que manda un mozo desde su celular: la comanda se imprime en la caja (aceptando, o sola)
+sqlite.exec(`CREATE TABLE IF NOT EXISTS mozo_envios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pedido_id INTEGER NOT NULL REFERENCES pedidos(id),
+    items TEXT NOT NULL,               -- JSON: ids de pedido_items que mandó
+    mesero TEXT,
+    estado TEXT NOT NULL DEFAULT 'pendiente',   -- pendiente | aceptado | rechazado
+    motivo TEXT,
+    visto INTEGER NOT NULL DEFAULT 0,           -- 1 cuando el mozo ya vio que se lo rechazaron
+    created_at TEXT NOT NULL DEFAULT (ahora()),
+    resuelto_at TEXT,
+    resuelto_por TEXT
+)`);
+sqlite.exec(`CREATE INDEX IF NOT EXISTS idx_mozo_envios_estado ON mozo_envios(estado)`);
+agregarColumna('configuracion', 'mozo_comanda', "TEXT NOT NULL DEFAULT 'aparato'");   // aparato (se imprime donde se pide) | aceptar (en la caja, aceptando) | sola (en la caja, sola)
 // Qué se muestra en el ticket del cliente
 agregarColumna('configuracion', 'ticket_ver_logo', 'INTEGER NOT NULL DEFAULT 1');
 agregarColumna('configuracion', 'ticket_ver_datos', 'INTEGER NOT NULL DEFAULT 1');

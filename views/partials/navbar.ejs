@@ -76,4 +76,5 @@
 <script src="<%= v('/js/conexion.js') %>"></script>
 <script src="<%= v('/js/menu.js') %>"></script>
 <% if (rol === 'administrador') { %><script src="<%= v('/js/avisos-abono.js') %>" data-silencio="/caja,/mesas,/cocina,/pedidos" data-donde="main > div, main, body > div:not(.axo-nav)" defer></script><% } %>
+<% if (typeof avisoMozo !== 'undefined' && avisoMozo && p('mesas')) { %><script>window.__AVISO_MOZO__ = <%- json(avisoMozo) %>;</script><script src="<%= v('/js/aviso-mozo.js') %>" defer></script><% } %>
 <% if (typeof avisoCarta !== 'undefined' && avisoCarta && p('mesas')) { %><script>window.__AVISO_CARTA__ = <%- json(avisoCarta) %>;</script><script src="<%= v('/js/aviso-carta.js') %>" defer></script><% } %>

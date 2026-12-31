@@ -14,6 +14,7 @@ const { urlBase } = require('../lib/red');
 const { subidor, tipoImagen, enviarImagen } = require('../lib/imagenes');
 const cajas = require('../lib/cajas');
 const cartaPedidos = require('../lib/carta-pedidos');
+const mozoEnvios = require('../lib/mozo-envios');
 const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, numeroPositivo, texto, redondear, esUnico } = require('../lib/http');
 
@@ -40,6 +41,7 @@ const SQL_MESAS = `
            COALESCE(a.pedido_id, ab.pid) AS pedido_id, COALESCE(NULLIF(pa.nombre, ''), a.nombre) AS nombre, COALESCE(a.total, 0) AS total,
            COALESCE(a.desde, pa.created_at) AS desde, COALESCE(pg.pagado, 0) AS pagado, pa.clave_carta AS clave,
            (SELECT COUNT(*) FROM carta_pedidos c WHERE c.pedido_id = pa.id AND c.estado = 'pendiente') AS carta_esperando,
+           (SELECT COUNT(*) FROM mozo_envios e WHERE e.pedido_id = COALESCE(a.pedido_id, pa.id) AND e.estado = 'pendiente') AS mozo_esperando,
            CASE WHEN m.estado IN ('reservada','bloqueada') THEN m.estado
                 WHEN COALESCE(a.items, 0) > 0 OR COALESCE(pa.nombre, '') <> ''
                      OR EXISTS (SELECT 1 FROM carta_pedidos c WHERE c.pedido_id = pa.id AND c.estado = 'pendiente') THEN 'ocupada'   -- con productos, sentados a nombre de alguien o con un pedido de la carta esperando
@@ -76,7 +78,7 @@ const listaIds = (arr) => (Array.isArray(arr) ? arr : String(arr || '').split(',
     .map(Number).filter((n) => Number.isInteger(n) && n > 0);
 
 // ---------------------------------------------------------------- Mesas
-router.get('/', (req, res) => res.render('mesas', { mesas: listaMesas(), zonas: db.all(SQL_ZONAS), llevar: listaLlevar(), cartaPedidos: config.get().carta_pedidos ? cartaPedidos.pendientes() : [], conCarta: !!config.get().carta_pedidos, envioCosto: Number(config.get().envio_costo) || 0 }));
+router.get('/', (req, res) => res.render('mesas', { mesas: listaMesas(), zonas: db.all(SQL_ZONAS), llevar: listaLlevar(), cartaPedidos: config.get().carta_pedidos ? cartaPedidos.pendientes() : [], conCarta: !!config.get().carta_pedidos, conMozo: mozoEnvios.modo() !== 'aparato' && permisos.puede(req.session.user, 'caja') ? mozoEnvios.modo() : '', mozoPedidos: mozoEnvios.modo() !== 'aparato' ? mozoEnvios.pendientes() : [], envioCosto: Number(config.get().envio_costo) || 0 }));
 const listaMesas = () => { cartaPedidos.asegurarClaves(); return db.all(SQL_MESAS); };   // toda mesa ocupada tiene su clave para pedir desde la carta
 router.get('/listar', (req, res, next) => { cartaPedidos.asegurarClaves(); next(); }, porCambios, (req, res) => res.json(db.all(SQL_MESAS)));   // las claves antes del 304: si no, cada consulta parecería un cambio
 
@@ -311,6 +313,21 @@ router.post('/carta/:id(\\d+)/rechazar', (req, res) => {
     registrar(req, 'carta_pedido_rechazado', `Pedido de la carta ${req.params.id} rechazado`, 'pedido', null);
     res.json(out);
 });
+// Pedidos de los mozos que esperan en la caja (lo consultan las pantallas de la caja cada pocos segundos)
+router.get('/mozo', porCambios, (req, res) => res.json(mozoEnvios.modo() === 'aparato' ? [] : mozoEnvios.pendientes()));
+router.post('/mozo/:id(\\d+)/aceptar', requirePermiso('caja'), (req, res) => {
+    const out = mozoEnvios.aceptar(entero(req.params.id), nombreUsuario(req));
+    res.json(out);
+});
+router.post('/mozo/:id(\\d+)/rechazar', requirePermiso('caja'), (req, res) => {
+    const out = mozoEnvios.rechazar(entero(req.params.id), nombreUsuario(req), req.body.motivo);
+    const donde = out.mesa ? tickets.nombreMesa(out.mesa) : 'Pedido';
+    registrar(req, 'mozo_pedido_rechazado', `${donde}: se rechazó el pedido de ${out.mesero || 'el mozo'}. Motivo: ${req.body.motivo}`, 'pedido', out.pedido_id);
+    res.json(out);
+});
+// En el celular del mozo: si le rechazaron un pedido, se entera
+router.get('/mozo/rechazos', (req, res) => { res.set('Cache-Control', 'no-store'); res.json(mozoEnvios.rechazosDe(nombreUsuario(req))); });
+
 router.post('/llevar', (req, res) => {
     const d = datosLlevar(req.body);
     const id = db.tx(() => db.run(
@@ -511,6 +528,11 @@ router.post('/pedidos/:pedidoId(\\d+)/pedir', (req, res) => {
         if (mesero) db.run(`UPDATE pedidos SET mesero_nombre = COALESCE(NULLIF(mesero_nombre, ''), ?) WHERE id = ?`, mesero, id);
         return nuevos;
     });
+    // Un mozo con el celular: la comanda no sale acá, se manda a la caja (Configuración → "Comanda de los mozos")
+    if (ids.length && mozoEnvios.vaALaCaja(req.session.user)) {
+        mozoEnvios.registrar(id, ids, mesero);
+        return res.json({ item_ids: ids, directo, caja: mozoEnvios.modo() });
+    }
     res.json({ item_ids: ids, directo });
 });
 

@@ -254,3 +254,54 @@ test('quitar lo ya pedido: una de tres gaseosas, con motivo, y queda anotado', a
     assert.equal(t.db.get(`SELECT COUNT(*) AS n FROM pedido_items WHERE pedido_id = ? AND estado <> 'rechazado'`, pedidoId).n, 0);
     assert.equal((await t.cajero.put(url, { motivo: 'otra vez' })).status, 400, 'ya estaba quitado');
 });
+
+test('comanda de los mozos: va a la caja, se acepta o se rechaza, y el mozo se entera', async () => {
+    const poner = async (m) => {
+        const c = require('../lib/config').get();
+        const r = await t.admin.post('/configuracion', { _tab: 'modo', secciones_enviado: '1', mod_mesas: '1', mod_pedidos: c.mod_pedidos ? '1' : '', cocina_modo: c.cocina_modo, mod_avisos: c.mod_avisos ? '1' : '', modo_trabajo: c.modo_trabajo, mozo_comanda: m }, { form: true });
+        assert.ok(r.status < 400, `guardar ${r.status}`);
+        assert.equal(require('../lib/config').get().mozo_comanda, m);
+    };
+    await t.admin.post('/api/mesas/crear', { numero: '88' });
+    const mesa = (await t.cajero.get('/api/mesas/listar')).data.find((m) => m.numero === '88').id;
+    await t.mesero.get(`/api/mesas/mesa/${mesa}?nombre=Rodríguez`);
+    const pedidoId = t.db.get(`SELECT id FROM pedidos WHERE mesa_id = ? AND estado = 'abierto'`, mesa).id;
+    const cargar = async (quien, cant) => { await quien.post(`/api/mesas/pedidos/${pedidoId}/items`, { producto_id: gaseosa, cantidad: cant }); return (await quien.post(`/api/mesas/pedidos/${pedidoId}/pedir`)).data; };
+
+    // Como siempre: se imprime en el aparato del mozo
+    await poner('aparato');
+    let r = await cargar(t.mesero, 1);
+    assert.equal(r.caja, undefined);
+    assert.deepEqual((await t.cajero.get('/api/mesas/mozo')).data, []);
+
+    // Llega a la caja para aceptar
+    await poner('aceptar');
+    r = await cargar(t.mesero, 2);
+    assert.equal(r.caja, 'aceptar', 'el celular del mozo no imprime');
+    let lista = (await t.cajero.get('/api/mesas/mozo')).data;
+    assert.equal(lista.length, 1);
+    assert.deepEqual([lista[0].mesa, lista[0].nombre, lista[0].items[0].cantidad, lista[0].total], ['88', 'Rodríguez', 2, 4000]);
+    assert.equal((await t.cajero.get('/api/mesas/listar')).data.find((m) => m.id === mesa).mozo_esperando, 1, 'la mesa avisa que espera');
+    assert.equal((await t.mesero.post(`/api/mesas/mozo/${lista[0].id}/aceptar`)).status, 403, 'el mozo no se lo acepta solo');
+    const ok = (await t.cajero.post(`/api/mesas/mozo/${lista[0].id}/aceptar`)).data;
+    assert.deepEqual([ok.pedido_id, ok.item_ids.length], [pedidoId, 1], 'devuelve qué imprimir');
+    assert.equal((await t.cajero.post(`/api/mesas/mozo/${lista[0].id}/aceptar`)).status, 409, 'no se imprime dos veces');
+    assert.deepEqual((await t.cajero.get('/api/mesas/mozo')).data, []);
+
+    // Rechazo: sale de la cuenta, queda anotado y el mozo lo ve una vez
+    r = await cargar(t.mesero, 3);
+    lista = (await t.cajero.get('/api/mesas/mozo')).data;
+    assert.equal((await t.cajero.post(`/api/mesas/mozo/${lista[0].id}/rechazar`, { motivo: '' })).status, 400, 'pide el motivo');
+    assert.equal((await t.cajero.post(`/api/mesas/mozo/${lista[0].id}/rechazar`, { motivo: 'No hay más gaseosa' })).status, 200);
+    assert.equal(t.db.get(`SELECT estado FROM pedido_items WHERE id = ?`, r.item_ids[0]).estado, 'rechazado');
+    const vio = (await t.mesero.get('/api/mesas/mozo/rechazos')).data;
+    assert.deepEqual([vio.length, vio[0].mesa, vio[0].motivo], [1, '88', 'No hay más gaseosa']);
+    assert.deepEqual((await t.mesero.get('/api/mesas/mozo/rechazos')).data, [], 'ya lo vio');
+    assert.match(t.db.get(`SELECT detalle FROM registro WHERE accion = 'mozo_pedido_rechazado' ORDER BY id DESC LIMIT 1`).detalle, /Mesa 88.*No hay más gaseosa/);
+
+    // Lo que pide el cajero se imprime en su aparato como siempre
+    r = await cargar(t.cajero, 1);
+    assert.equal(r.caja, undefined);
+    assert.deepEqual((await t.cajero.get('/api/mesas/mozo')).data, []);
+    await poner('aparato');
+});
