@@ -2,6 +2,7 @@
    1) Ofrece instalar el sistema como aplicación en el celular.
    2) Ofrece activar las notificaciones.
    3) Muestra arriba el aviso del abono, por si no las activó.
+   4) Muestra los mensajes de soporte, en grande o como franja.
    Ajustes en la etiqueta <script>: data-silencio = pantallas donde no aparece nada; data-donde = dónde va el aviso. */
 (function () {
   'use strict';
@@ -50,6 +51,11 @@
       '.axcar{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:4000;width:min(440px,calc(100% - 24px));box-sizing:border-box;background:#fff;color:#0F1B33;border-radius:18px;box-shadow:0 20px 50px rgba(15,27,51,.3);padding:18px;text-align:left;font-size:15px;line-height:1.45}' +
       '.axcar b.h{display:block;font-size:17px;font-weight:800}.axcar p{margin:4px 0 14px;color:#4A5672}.axcar ol{margin:4px 0 14px;padding-left:20px;color:#33405C}.axcar li{margin:4px 0}.axcar svg{display:inline-block;width:19px;height:19px;vertical-align:-4px;fill:none;stroke:#1B4FD8;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
       '.axcar .bs{display:flex;gap:8px}.axcar button{min-height:46px;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;padding:0 16px;margin:0}.axcar .si{border:0;background:#1B4FD8;color:#fff;flex:1}.axcar .no{border:1.5px solid #D3DBE8;background:#fff;color:#33405C}.axcar .err{color:#B42318;font-weight:700;margin:0 0 12px}' +
+      '.axmsj{position:fixed;inset:0;z-index:6000;background:rgba(15,27,51,.6);display:flex;padding:18px;overflow:auto;animation:axmsj .18s ease-out;--c:#1B4FD8;--f:#E6EDFF}.axmsj.importante{--c:#A35A00;--f:#FFF0D6}.axmsj.saludo{--c:#0F7A55;--f:#E0F4EA}' +
+      '.axmsj .c{margin:auto;box-sizing:border-box;width:min(430px,100%);background:#fff;color:#0F1B33;border-radius:24px;padding:32px 26px 24px;text-align:center;box-shadow:0 30px 80px rgba(15,27,51,.35);font-size:16px;line-height:1.5}' +
+      '.axmsj i{width:68px;height:68px;border-radius:50%;background:var(--f);display:flex;align-items:center;justify-content:center;margin:0 auto 16px}.axmsj svg{display:block;width:32px;height:32px;fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}' +
+      '.axmsj h2{margin:0 0 8px;font-size:23px;font-weight:800;line-height:1.25;color:#0F1B33;overflow-wrap:anywhere}.axmsj .x{color:#4A5672;white-space:pre-line;overflow-wrap:anywhere}' +
+      '.axmsj button{display:block;width:100%;min-height:50px;margin:24px 0 0;border:0;border-radius:14px;background:var(--c);color:#fff;font:inherit;font-weight:700;cursor:pointer}.axmsj button:focus-visible{outline:3px solid #8FB0FF;outline-offset:2px}@keyframes axmsj{from{opacity:0}}@media(prefers-reduced-motion:reduce){.axmsj{animation:none}}' +
       '@media(max-width:899px){.axav{margin:10px;flex-wrap:wrap}.axcar{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}';
     document.head.appendChild(s);
   }
@@ -81,6 +87,34 @@
       i.userChoice.then(function (r) { ls('axInstalar', String(Date.now())); if (r.outcome === 'accepted') setTimeout(ofrecerPush, 1500); });
     });
   }
+  // Mensajes de soporte: en grande al entrar (cartel) o como franja. Cada uno se cierra una sola vez por equipo.
+  var ICONO = {
+    novedad: 'M4 10v4a1 1 0 0 0 1 1h3l8 4V5L8 9H5a1 1 0 0 0-1 1zM8 15l1 5h2l-1-4M19.5 9.5a4 4 0 0 1 0 5',
+    importante: 'M12 4L2.8 19.5h18.4zM12 10v4.5M12 17v.2',
+    saludo: 'M12 3l2.2 5.6L20 11l-5.8 2.4L12 19l-2.2-5.6L4 11l5.8-2.4zM19 17v4M17 19h4'
+  };
+  function cartelGrande(m, alCerrar) {
+    css();
+    var antes = document.activeElement, f = document.createElement('div'); f.className = 'axmsj ' + (ICONO[m.tipo] ? m.tipo : 'novedad');
+    f.innerHTML = '<div class="c" role="alertdialog" aria-modal="true" aria-labelledby="axmsjT" aria-describedby="axmsjX"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICONO[m.tipo] || ICONO.novedad) + '"/></svg></i><h2 id="axmsjT"></h2><div class="x" id="axmsjX"></div><button type="button">Entendido</button></div>';
+    f.querySelector('h2').textContent = m.titulo; f.querySelector('.x').textContent = m.texto;   // siempre como texto, nunca como código
+    document.body.appendChild(f);
+    var b = f.querySelector('button');
+    function cerrar() { ls('axMensaje:' + m.id, '1'); f.remove(); if (antes && antes.focus) antes.focus(); alCerrar(); }
+    b.onclick = cerrar;
+    f.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); cerrar(); } else if (e.key === 'Tab') { e.preventDefault(); b.focus(); } });
+    b.focus({ preventScroll: true });
+  }
+  function mensajes(m, listo) {
+    var cola = [];
+    (m ? [m].concat(m.mas || []) : []).reverse().forEach(function (x) {
+      if (silencio || (x.vence_ms && x.vence_ms < Date.now()) || ls('axMensaje:' + x.id)) return;
+      if (x.forma === 'cartel') cola.push(x);
+      else franja(x.tipo === 'importante' ? 'hoy' : 'info', (x.titulo ? x.titulo + (/[.!?]$/.test(x.titulo) ? ' ' : '. ') : '') + x.texto, null, 'axMensaje:' + x.id);
+    });
+    (function sigue() { var x = cola.shift(); if (x) cartelGrande(x, sigue); else listo(); })();
+  }
+
   var conAbono = false;
   function ofrecerPush() {
     if (!conAbono || !soporta() || Notification.permission !== 'default' || pausado('axPushMasTarde', 5)) return;
@@ -102,16 +136,17 @@
   function iniciar() {
     if (window.AX_AVISOS_ROL === 'central') { refrescar('central'); return; }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+    var msj = null;
     json('/api/mi-plan/aviso').then(function (d) {
       conAbono = !!d.conectado;
-      if (d.mensaje) franja('info', d.mensaje.texto, null, 'axMensaje:' + d.mensaje.id);
+      msj = d.mensaje;
       if (conAbono) {
         var hoy = new Date().toISOString().slice(0, 10), a = d.aviso;
         if (a) franja(a.nivel, a.texto, a.nivel === 'revision' ? null : a.nivel === 'vencido' ? 'Pagar ahora' : 'Ver cómo pagar', a.cerrable ? 'axAviso:' + a.nivel + ':' + hoy : null);
         else if (d.elegir_dia) franja('info', 'Elegí qué día del mes te queda mejor pagar tu abono.', 'Elegir día', 'axAviso:dia:' + hoy);
         refrescar('admin');
       }
-    }).catch(function () {}).then(carteles);
+    }).catch(function () {}).then(function () { mensajes(msj, carteles); });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
