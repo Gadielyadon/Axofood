@@ -319,6 +319,10 @@ agregarColumna('productos', 'categoria', 'TEXT');                              /
 agregarColumna('productos', 'descripcion', 'TEXT');                            // texto corto que se ve en la carta
 agregarColumna('productos', 'costo', 'REAL NOT NULL DEFAULT 0');               // lo que cuesta producirlo/comprarlo (solo administrador)
 agregarColumna('productos', 'en_carta', 'INTEGER NOT NULL DEFAULT 1');         // 0 = no se muestra en la carta
+// Agotado a mano: 'manual' (hasta que lo activen) o la fecha y hora en que vuelve solo (mañana a las 6). NULL = disponible.
+agregarColumna('productos', 'agotado_hasta', 'TEXT');
+agregarColumna('productos', 'agotado_por', 'TEXT');
+agregarColumna('productos', 'agotado_at', 'TEXT');
 agregarColumna('configuracion', 'carta_subtitulo', 'TEXT');
 agregarColumna('configuracion', 'carta_estilo', "TEXT NOT NULL DEFAULT 'clasico'");
 agregarColumna('configuracion', 'carta_mostrar_fotos', 'INTEGER NOT NULL DEFAULT 1');
@@ -382,6 +386,7 @@ agregarColumna('configuracion', 'carta_repetir', 'INTEGER NOT NULL DEFAULT 1'); 
 agregarColumna('configuracion', 'carta_logo_modo', "TEXT NOT NULL DEFAULT 'entero'");   // arriba de la carta: logo entero | logo y nombre | logo chico redondo y nombre | nada (la portada ya lo trae)
 agregarColumna('configuracion', 'ticket_achicar', 'INTEGER NOT NULL DEFAULT 0');
 agregarColumna('configuracion', 'ticket_lado', "TEXT NOT NULL DEFAULT 'auto'");   // auto: en 58 mm pegado a la izquierda (lo que imprimen las POS-58), en 80 centrado   // mm que se le saca al ancho del ticket si la impresora corta el borde
+agregarColumna('configuracion', 'carta_agotados', "TEXT NOT NULL DEFAULT 'gris'");   // en la carta, lo agotado: gris | ocultar
 agregarColumna('configuracion', 'carta_portada', "TEXT NOT NULL DEFAULT 'foto'");       // fondo de arriba de la carta: foto de portada | color
 
 // Forma de trabajo por secciones (Configuración → Forma de trabajo). Reemplaza a los interruptores sueltos de antes:
@@ -507,6 +512,7 @@ function permisoNuevo(marca, permiso) {
 }
 permisoNuevo('mig_mesas_armar', 'mesas_armar');
 permisoNuevo('mig_quitar', 'quitar');
+permisoNuevo('mig_agotados', 'agotados');
 // Lo que se saca de una mesa después de pedido: por qué y quién (para el control del dueño)
 agregarColumna('pedido_items', 'motivo', 'TEXT');
 agregarColumna('pedido_items', 'quitado_por', 'TEXT');

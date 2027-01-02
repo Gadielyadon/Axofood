@@ -160,17 +160,18 @@ const opcionesPorProducto = () => {
 const caja = requirePermiso('caja');
 app.get('/caja', requireAuth, caja, (req, res) => {   // venta rápida (antes era la pantalla de inicio)
     res.render('caja', {
-        medios: medios.activos(), envioCosto: config.get().envio_costo, bloquearStock: !!config.get().stock_bloquear, disponibles: stock.disponibles(),
+        medios: medios.activos(), envioCosto: config.get().envio_costo, bloquearStock: !!config.get().stock_bloquear, disponibles: require('./lib/agotados').mapa(),
         opciones: opcionesPorProducto(),
         productos: db.all('SELECT id, nombre, precio_unidad, categoria, descripcion, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = \'producto\' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE'),
     });
 });
-app.get('/caja/disponibles', requireAuth, caja, (req, res) => res.json(stock.disponibles()));
+app.get('/caja/disponibles', requireAuth, caja, (req, res) => res.json(require('./lib/agotados').mapa()));   // stock y agotados a mano
 // Ventas sin internet: datos para armar los tickets en el equipo y letra que identifica a cada equipo
 app.get('/caja/ticket-base', requireAuth, caja, (req, res) => res.set('Cache-Control', 'no-cache').json(sinInternet.baseTickets()));
 app.post('/caja/equipo', requireAuth, caja, (req, res) => res.json({ letra: sinInternet.nuevaLetra() }));
 app.use('/pedidos', requirePermiso('pedidos', 'caja'), require('./routes/pedidos'));   // la Caja también toma pedidos ("Pedido"); el tablero es de "Pedidos" (ver routes/pedidos.js)
 app.use('/stock', requirePermiso('stock'), require('./routes/stock'));
+app.use('/api/agotados', requireAuth, require('./routes/agotados'));
 app.use('/dashboard', requirePermiso('resumen'), require('./routes/dashboard'));
 app.use('/carta-digital', requirePermiso('carta'), require('./routes/carta-admin'));
 app.use('/registro', admin, require('./routes/registro'));

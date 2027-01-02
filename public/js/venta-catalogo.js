@@ -387,12 +387,7 @@ $(function () {
   // Después de vender: total del turno y cuántos quedan de cada producto
   async function refrescar() {
     CajaTurno.actualizar().catch(() => {});
-    const disp = await Conexion.pedir('/caja/disponibles').catch(() => null);
-    if (!disp) return;
-    $('.prod-card').each(function () {
-      const q = disp[this.dataset.id];
-      $(this).toggleClass('agotado', !!q && q.quedan <= 0).find('.quedan').prop('hidden', !q || (q.quedan > 5 && !q.poco)).text(q ? (q.quedan > 0 ? `Quedan ${q.quedan}` : 'Sin stock') : '');
-    });
+    if (window.Agotados) window.Agotados.actualizar();   // stock y agotados: public/js/agotados.js
   }
 
   // Cuando suben las ventas guardadas, se ponen al día el total del turno y el stock

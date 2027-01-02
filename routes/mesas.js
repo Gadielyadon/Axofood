@@ -15,6 +15,7 @@ const { subidor, tipoImagen, enviarImagen } = require('../lib/imagenes');
 const cajas = require('../lib/cajas');
 const cartaPedidos = require('../lib/carta-pedidos');
 const mozoEnvios = require('../lib/mozo-envios');
+const agotados = require('../lib/agotados');
 const permisos = require('../lib/permisos');
 const { Router, HttpError, entero, numeroPositivo, texto, redondear, esUnico } = require('../lib/http');
 
@@ -113,6 +114,7 @@ router.get('/cuenta/:pedidoId(\\d+)', (req, res) => {
         productos: db.all(`SELECT id, nombre, precio_unidad, categoria, descripcion, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE precio_unidad > 0 AND tipo = 'producto' ORDER BY categoria IS NULL, categoria COLLATE NOCASE, nombre COLLATE NOCASE`),
         opciones: opcionesPorProducto(), medios: medios.activos(),
         ajustes: { directo: !!c.cocina_auto_listo_comanda, comanda: true, ticketCliente: !!c.ticket_cliente },
+        agotados: agotados.mapa(), bloquearStock: !!c.stock_bloquear,
     });
 });
 
@@ -411,6 +413,7 @@ router.post('/pedidos/:pedidoId(\\d+)/items', (req, res) => {
         if (pedido.estado !== 'abierto') throw new HttpError(409, 'El pedido ya está cerrado');
         const prod = db.get('SELECT precio_unidad FROM productos WHERE id = ?', productoId);
         if (!prod) throw new HttpError(404, 'Producto no encontrado');
+        agotados.controlar([productoId]);
         return db.run(
             `INSERT INTO pedido_items (pedido_id, producto_id, cantidad, precio_unitario, subtotal, nota) VALUES (?, ?, ?, ?, ?, ?)`,
             pedidoId, productoId, cantidad, prod.precio_unidad, redondear(cantidad * prod.precio_unidad), nota).lastInsertRowid;

@@ -12,6 +12,11 @@
         .rec { display: flex; align-items: center; gap: 14px; padding: 12px 20px; border-bottom: 1px solid #EBEEF0; } .rec:last-child { border: 0; } .rec b { font-weight: 600; } .rec .gasta { color: var(--suave); }
         @media (max-width: 575px) { .st { grid-template-columns: 1fr auto; padding: 14px 16px; } .st-acc { grid-column: 1 / -1; margin-top: 6px; } .st-acc .btn:first-child { flex: 1; } .rec { padding: 12px 16px; } }
         .vista-st { display: none; } .vista-st.on { display: block; }
+        .forma-stock { display: grid; gap: 8px; }
+        .forma-stock label { display: flex; gap: 10px; align-items: flex-start; padding: 11px 12px; border: 1.5px solid #D5DBE0; border-radius: 12px; cursor: pointer; }
+        .forma-stock label:has(input:checked) { border-color: var(--mostaza-canto, #C9961A); background: #FFF8E1; }
+        .forma-stock input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+        .forma-stock b { display: block; } .forma-stock small { color: var(--suave); line-height: 1.35; display: block; }
     </style>
     <link rel="stylesheet" href="<%= v('/css/axo-theme.css') %>">
 </head>
@@ -24,7 +29,7 @@
         <div class="seg mb-3" id="segStock" role="group" aria-label="Qué mirar"><button type="button" class="on" data-v="hay">Lo que hay</button><button type="button" data-v="gasta">Qué gasta cada producto</button></div>
         <section class="vista-st on" id="v-hay"><div class="card" id="listaStock"></div></section>
         <section class="vista-st" id="v-gasta">
-            <p class="text-muted">Para lo que se arma, elegí los insumos: un pancho gasta 1 pan y 1 salchicha. Para lo que se vende tal cual, como una gaseosa, activá “por unidad”.</p>
+            <p class="text-muted">Cada producto se controla de una sola forma: <b>No cuento</b> (se marca "Agotado" a mano desde la Caja), <b>Cuento unidades</b> (gaseosas, lo que se vende tal cual) o <b>Se hace con insumos</b> (un pancho gasta 1 pan y 1 salchicha).</p>
             <div class="card" id="listaRecetas"></div>
         </section>
         <p class="text-muted mt-3"><%= bloquear ? 'No se puede vender más de lo que hay.' : 'Si se acaba algo, la Caja avisa pero deja vender.' %> Se cambia en <a href="/configuracion?p=modo">Configuración</a>.</p>

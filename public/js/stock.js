@@ -26,7 +26,7 @@
         <div class="st-acc"><button type="button" class="btn" data-a="ingreso"><i class="bi bi-plus-lg me-1"></i>Entró</button><button type="button" class="btn" data-a="ajuste">Contar</button><button type="button" class="btn" data-a="mas" aria-label="Más opciones de ${escapeHtml(x.nombre)}"><i class="bi bi-three-dots"></i></button></div>
       </div>`).join('') : '<div class="vacio-guia"><strong>Todavía no controlás nada</strong>Empezá con “Nuevo insumo”: pan, salchichas. Las bebidas se activan en “Qué gasta cada producto”.</div>';
     $('listaRecetas').innerHTML = d.productos.length ? d.productos.map((p) => `
-      <div class="rec" data-id="${p.id}"><div class="flex-grow-1"><b>${escapeHtml(p.nombre)}</b><div class="gasta">${[p.controla_stock ? 'Por unidad' : '', ...p.receta.map((r) => `${num(r.cantidad)} ${escapeHtml(r.nombre)}`)].filter(Boolean).join(', ') || 'Sin control'}</div></div>
+      <div class="rec" data-id="${p.id}"><div class="flex-grow-1"><b>${escapeHtml(p.nombre)}</b><div class="gasta">${p.receta.length ? `Se hace con: ${p.receta.map((r) => `${num(r.cantidad)} ${escapeHtml(r.nombre)}`).join(', ')}` : p.controla_stock ? 'Cuento unidades' : 'No cuento (se agota a mano)'}</div></div>
         <button type="button" class="btn btn-sm" data-receta>Cambiar</button></div>`).join('') : '<div class="vacio-guia">Primero cargá productos.</div>';
   }
 
@@ -95,15 +95,26 @@
     const hermanos = d.productos.filter((x) => x.categoria && x.categoria === p.categoria && x.id !== p.id);
     const r = await Swal.fire({
       title: p.nombre, confirmButtonText: 'Guardar', showCancelButton: true, focusConfirm: false,
+      // Una sola forma por producto: no se cuenta, se cuentan unidades, o se hace con insumos
       html: `<div class="text-start">
-        <div class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" role="switch" id="rU" ${p.controla_stock ? 'checked' : ''}><label class="form-check-label" for="rU"><strong>Por unidad</strong><br><span class="text-muted">Se vende tal cual, como una gaseosa.</span></label></div>
-        <p class="form-label">Insumos que gasta cada uno</p>
+        <div class="forma-stock" role="radiogroup" aria-label="Cómo se controla">
+          <label><input type="radio" name="rForma" value="no" ${!p.receta.length && !p.controla_stock ? 'checked' : ''}><span><b>No cuento</b><small>Sándwich, pancho, hamburguesa. Cuando se termina, se marca "Agotado" a mano.</small></span></label>
+          <label><input type="radio" name="rForma" value="unidades" ${!p.receta.length && p.controla_stock ? 'checked' : ''}><span><b>Cuento unidades</b><small>Se vende tal cual, como una gaseosa. Cada venta descuenta 1 y a 0 queda agotado solo.</small></span></label>
+          <label><input type="radio" name="rForma" value="insumos" ${p.receta.length ? 'checked' : ''}><span><b>Se hace con insumos</b><small>Gasta pan, salchicha… Queda agotado solo cuando falta alguno.</small></span></label>
+        </div>
+        <div id="rInsumos" ${p.receta.length ? '' : 'hidden'}>
+        <p class="form-label mt-3">Insumos que gasta cada uno</p>
         ${insumos().map((i) => `<div class="d-flex align-items-center gap-3 py-1"><label class="flex-grow-1" for="r${i.id}">${escapeHtml(i.nombre)}</label><input type="number" min="0" step="any" inputmode="decimal" class="form-control" style="width:100px" id="r${i.id}" data-i="${i.id}" placeholder="0" value="${(p.receta.find((x) => x.insumo_id === i.id) || {}).cantidad ?? ''}"></div>`).join('') || '<p class="text-muted">Todavía no cargaste insumos.</p>'}
-        ${hermanos.length && insumos().length ? `<details class="mt-3"><summary>Poner los mismos insumos en otros de ${escapeHtml(p.categoria)}</summary><div class="pt-2">${hermanos.map((h) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="h${h.id}" value="${h.id}" data-h><label class="form-check-label" for="h${h.id}">${escapeHtml(h.nombre)}</label></div>`).join('')}</div></details>` : ''}</div>`,
+        ${hermanos.length && insumos().length ? `<details class="mt-3"><summary>Poner los mismos insumos en otros de ${escapeHtml(p.categoria)}</summary><div class="pt-2">${hermanos.map((h) => `<div class="form-check"><input class="form-check-input" type="checkbox" id="h${h.id}" value="${h.id}" data-h><label class="form-check-label" for="h${h.id}">${escapeHtml(h.nombre)}</label></div>`).join('')}</div></details>` : ''}</div></div>`,
+      didOpen: (el) => el.querySelectorAll('input[name="rForma"]').forEach((x) => x.addEventListener('change', () => { $('rInsumos').hidden = x.value !== 'insumos'; })),
       preConfirm: guardar(async () => {
         const c = Swal.getPopup();
-        await api('/stock/receta', 'PUT', { productos: [p.id, ...[...c.querySelectorAll('[data-h]:checked')].map((x) => Number(x.value))], lineas: [...c.querySelectorAll('[data-i]')].filter((x) => Number(x.value) > 0).map((x) => ({ insumo_id: Number(x.dataset.i), cantidad: x.value })) });
-        if ($('rU').checked !== !!p.controla_stock) await api(`/stock/${p.id}`, 'PUT', { controla_stock: $('rU').checked ? 1 : 0 });
+        const forma = (c.querySelector('input[name="rForma"]:checked') || {}).value || 'no';
+        const lineas = forma === 'insumos' ? [...c.querySelectorAll('[data-i]')].filter((x) => Number(x.value) > 0).map((x) => ({ insumo_id: Number(x.dataset.i), cantidad: x.value })) : [];
+        if (forma === 'insumos' && !lineas.length) throw new Error('Poné cuánto gasta de al menos un insumo');
+        const otros = forma === 'insumos' ? [...c.querySelectorAll('[data-h]:checked')].map((x) => Number(x.value)) : [];
+        await api('/stock/receta', 'PUT', { productos: [p.id, ...otros], lineas });
+        await api(`/stock/${p.id}`, 'PUT', { controla_stock: forma === 'unidades' ? 1 : 0 });
       }),
     });
     if (r.isConfirmed) { await cargar(); hecho('Guardado'); }

@@ -21,6 +21,7 @@
             </div>
             <div class="acciones">
                 <button type="button" class="btn btn-pedido" id="btnNuevoPedido"><i class="bi bi-scooter me-2"></i>Pedido</button>
+                <button type="button" class="btn btn-agotados-mesas" id="btnAgotados" hidden><i class="bi bi-slash-circle me-2"></i>Agotados<span class="n ms-2" hidden>0</span></button>
                 <% if (puede('caja')) { %><button type="button" class="btn" data-ultimas><i class="bi bi-clock-history me-2"></i>Últimas ventas</button><% } %>
                 <% if (puedeArmar) { %>
                 <button id="btnNuevaMesa" class="btn btn-primary"><i class="bi bi-plus-lg me-2"></i>Mesa</button>
@@ -75,12 +76,14 @@
     </div>
     </main>
 
+    <script>window.__AGOTADOS__ = <%- json({ mapa: {}, puede: puede('agotados') }) %>;</script>
     <script src="<%= v('/vendor/jquery.js') %>"></script>
     <script src="<%= v('/vendor/bootstrap.js') %>"></script>
     <script src="<%= v('/vendor/sweetalert2.js') %>"></script>
     <script>window.__MESAS__ = <%- json({ mesas, zonas, llevar, envioCosto, cartaPedidos, conCarta, conMozo, mozoPedidos, admin: puedeArmar }) %>;</script>
     <script src="<%= v('/js/util.js') %>"></script>
     <% if (puede('caja')) { %><script src="<%= v('/js/ultimas-ventas.js') %>"></script><% } %>
+    <script src="<%= v('/js/agotados.js') %>"></script>
     <script src="<%= v('/js/mesas.js') %>"></script>
 </body>
 </html>

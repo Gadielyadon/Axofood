@@ -44,7 +44,8 @@ function datosProducto(body) {
 // ---- Consulta ----
 router.get('/', admin, (req, res) => {
     res.render('productos', {
-        productos: db.all('SELECT id, codigo, nombre, costo, precio_unidad, categoria, descripcion, en_carta, created_at, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE tipo = \'producto\' ORDER BY nombre'),
+        productos: (() => { const ag = require('../lib/agotados').manuales(); return db.all('SELECT id, codigo, nombre, costo, precio_unidad, categoria, descripcion, en_carta, created_at, updated_at, (imagen IS NOT NULL) AS tiene_imagen FROM productos WHERE tipo = \'producto\' ORDER BY nombre')
+            .map((p) => ({ ...p, agotado: ag[p.id] ? (ag[p.id].hasta === 'manual' ? 'manual' : 'manana') : null })); })(),
         categorias: db.all("SELECT DISTINCT categoria FROM productos WHERE categoria IS NOT NULL AND categoria <> '' ORDER BY categoria").map((r) => r.categoria),
     });
 });

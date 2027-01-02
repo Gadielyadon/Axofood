@@ -338,6 +338,26 @@ document.addEventListener('DOMContentLoaded', function() {
         seleccionar(filasVisibles().indexOf(fila));
     });
 
+    // Agotado: hasta mañana (vuelve solo a las 6) o hasta volver a activarlo. Lo mismo que mantener apretado en la Caja.
+    document.getElementById('productosTabla').addEventListener('click', async function (e) {
+        const b = e.target.closest('[data-action="agotado"]'); if (!b) return;
+        const id = b.dataset.id, nombre = b.dataset.nombre, esta = b.dataset.agotado;
+        let pedido;
+        if (esta) {
+            const r = await Swal.fire({ title: nombre, html: `Está agotado <b>${esta === 'manual' ? 'hasta que lo actives' : 'hasta mañana'}</b>.`, icon: 'info', showCancelButton: true, confirmButtonText: 'Ya hay: activarlo', cancelButtonText: 'Dejarlo agotado' });
+            if (!r.isConfirmed) return;
+            pedido = fetch(`/api/agotados/${id}`, { method: 'DELETE' });
+        } else {
+            const r = await Swal.fire({ title: `¿Se terminó ${nombre}?`, html: 'Queda en gris con la cinta <b>AGOTADO</b> en la Caja, las mesas y la carta, y no se puede cargar.', showDenyButton: true, showCancelButton: true,
+                confirmButtonText: 'Agotado hasta mañana', denyButtonText: 'Hasta que lo active', cancelButtonText: 'Cancelar', confirmButtonColor: '#CF2F2B', denyButtonColor: '#5B6470', footer: '<small>"Hasta mañana" vuelve solo a las 6 de la mañana.</small>' });
+            if (!r.isConfirmed && !r.isDenied) return;
+            pedido = fetch(`/api/agotados/${id}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ hasta: r.isDenied ? 'manual' : 'manana' }) });
+        }
+        const res = await pedido;
+        if (!res.ok) { const d = await res.json().catch(() => ({})); return Swal.fire({ icon: 'error', title: d.error || d.message || 'No se pudo cambiar' }); }
+        location.reload();
+    });
+
     // Al abrir el formulario: nuevo → código; edición → costo (lo que más se cambia)
     modalProductoEl.addEventListener('shown.bs.modal', function () {
         const nuevo = !document.getElementById('productoId').value;

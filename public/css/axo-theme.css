@@ -285,3 +285,18 @@ body.con-menu { padding-left: var(--menu); }
 /* Aviso de pedido del mozo: naranja, y debajo del de la carta si están los dos */
 .aviso-carta.aviso-mozo { background: #E07A12; box-shadow: 0 10px 28px rgba(196,106,12,.45); }
 #avisoCarta ~ #avisoMozo { top: 78px; }
+
+/* Agotados: cinta sobre el producto, botón con la cuenta y la lista */
+/* El botón queda gris (sin pintar la cinta, que va roja encima) */
+.prod-card.agotado-manual { opacity: 1; filter: none; --t: #E6E9EC; --kt: #C2C8CE; }
+.prod-card.agotado-manual .info, .prod-card.agotado-manual .foto { opacity: .45; filter: grayscale(1); }
+.prod-card[aria-disabled="true"] { cursor: not-allowed; }
+.cinta-agotado { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-8deg); z-index: 2; background: #CF2F2B; color: #fff; font-weight: 900; font-size: .9rem; letter-spacing: .06em; text-transform: uppercase;
+    padding: 5px 12px; border-radius: 8px; box-shadow: 0 3px 0 #8E1C19; pointer-events: none; white-space: nowrap; }
+.btn-agotados { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; margin-left: 8px; padding: 0 14px; border: 1.5px solid #E3C4C3; border-radius: 12px; background: #FFF4F3; color: #A32521; font-weight: 800; }
+.btn-agotados .n, .btn-agotados-mesas .n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #CF2F2B; color: #fff; font-size: .8rem; display: inline-grid; place-items: center; }
+@media (max-width: 575px) { .btn-agotados .txt { display: none; } }
+.ag-lista { list-style: none; margin: 0; padding: 0; text-align: left; }
+.ag-fila { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 1px solid #EEF0F2; }
+.ag-fila span { flex: 1; } .ag-fila b { display: block; } .ag-fila small { color: #6B7480; }
+.buscador-fila { display: flex; align-items: center; gap: 8px; } .buscador-fila .buscador { flex: 1; min-width: 0; } .buscador-fila .btn-agotados { margin-left: 0; }

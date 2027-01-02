@@ -19,10 +19,13 @@
                     <a href="/mesas" class="btn"><i class="bi bi-arrow-left me-2"></i>Mesas</a>
                     <h4 class="m-0"><%= mesa.nombre %><% if (mesa.zona) { %> <span class="zona"><%= mesa.zona %></span><% } %></h4>
                 </div>
+                <div class="buscador-fila">
                 <div class="buscador">
                     <i class="bi bi-search"></i>
                     <input type="text" id="buscarProducto" class="form-control" placeholder="Buscar producto..." autocomplete="off">
                     <button type="button" class="limpiar" id="limpiarBusqueda" aria-label="Limpiar búsqueda"><i class="bi bi-x-circle-fill"></i></button>
+                </div>
+                <button type="button" class="btn-agotados" id="btnAgotados" hidden title="Productos agotados"><i class="bi bi-slash-circle"></i><span class="txt">Agotados</span><span class="n" hidden>0</span></button>
                 </div>
                 <% const cats = [...new Set(productos.map((p) => p.categoria).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
                    const tono = (c) => (c ? 'tono-' + (cats.indexOf(c) % 6 + 1) : ''); %>
@@ -178,6 +181,8 @@
     <script src="<%= v('/js/util.js') %>"></script>
     <script src="<%= v('/js/caja-turno.js') %>"></script>
     <script src="<%= v('/js/pago-mixto.js') %>"></script>
+    <script>window.__AGOTADOS__ = <%- json({ mapa: agotados, puede: puede('agotados'), bloquearStock: !!bloquearStock }) %>;</script>
+    <script src="<%= v('/js/agotados.js') %>"></script>
     <script src="<%= v('/js/mesa.js') %>"></script>
 </body>
 </html>

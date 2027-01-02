@@ -73,6 +73,7 @@ router.post('/guardar', subirLogo, (req, res) => {
         carta_repetir: flag(b.carta_repetir, 0),
         ...(LOGO_MODOS.includes(b.carta_logo_modo) ? { carta_logo_modo: b.carta_logo_modo } : {}),
         ...(['foto', 'color'].includes(b.carta_portada) ? { carta_portada: b.carta_portada } : {}),
+        ...(['gris', 'ocultar'].includes(b.carta_agotados) ? { carta_agotados: b.carta_agotados } : {}),
         carta_mostrar_fotos: flag(b.carta_mostrar_fotos, 0),
         carta_mostrar_contacto: flag(b.carta_mostrar_contacto, 0),
         carta_pie: corto(b.carta_pie, 200) || null,

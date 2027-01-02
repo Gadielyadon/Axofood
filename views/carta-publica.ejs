@@ -108,6 +108,9 @@
         .guia-abrir { display: flex; align-items: center; gap: 8px; margin: 14px 18px 0; padding: 10px 14px; width: calc(100% - 36px); border-radius: 14px; border: 1px dashed var(--linea); background: transparent; color: var(--texto); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; text-align: left; }
         .guia-abrir i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--acento); color: #fff; font-size: 13px; }
         .guia[hidden], .guia-abrir[hidden] { display: none; }
+        /* Agotado: se ve, pero no se puede pedir */
+        .item.agotado .foto, .item.agotado .cuerpo { opacity: .5; filter: grayscale(1); }
+        .marca-agotado { flex: none; align-self: center; display: inline-block; background: #CF2F2B; color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 9px; border-radius: 6px; }
 
         /* Mis pedidos */
         .mis-ped { display: flex; align-items: center; gap: 12px; margin: 16px 18px 0; padding: 12px 14px; width: calc(100% - 36px); border-radius: 16px; border: 2px solid var(--acento); background: var(--papel); color: var(--texto); font: inherit; text-align: left; cursor: pointer; }
@@ -238,7 +241,7 @@
             <section class="seccion" id="cat-<%= i %>">
                 <h2 class="serif"><%= c.nombre %></h2>
                 <% c.items.forEach(function (p) { %>
-                    <article class="item" data-q="<%= (p.nombre + ' ' + (p.descripcion || '')).toLowerCase() %>" data-id="<%= p.id %>" data-nombre="<%= p.nombre %>" data-precio="<%= p.precio_unidad %>">
+                    <article class="item<%= p.agotado ? ' agotado' : '' %>" data-q="<%= (p.nombre + ' ' + (p.descripcion || '')).toLowerCase() %>" data-id="<%= p.id %>" data-nombre="<%= p.nombre %>" data-precio="<%= p.precio_unidad %>">
                         <% if (mostrarFotos && p.tiene_imagen) { %><img class="foto" loading="lazy" src="<%= imgBase %>/<%= p.id %>/imagen?v=<%= encodeURIComponent(p.updated_at) %>" alt="<%= p.nombre %>"><% } %>
                         <div class="cuerpo">
                             <div class="fila">
@@ -248,7 +251,8 @@
                             <% if (p.descripcion) { %><p class="desc"><%= p.descripcion %></p><% } %>
                             <% if (p.opciones.length) { %><p class="incluye"><b>Opciones:</b> <%= p.opciones.join(' · ') %></p><% } %>
                         </div>
-                        <% if (conPedidos) { %><div class="sumar"><button type="button" class="menos" aria-label="Sacar uno de <%= p.nombre %>">−</button><span class="n">0</span><button type="button" class="mas" aria-label="Agregar <%= p.nombre %> a mi pedido">+</button></div><% } %>
+                        <% if (p.agotado) { %><span class="marca-agotado">Agotado</span><% } %>
+                        <% if (conPedidos && !p.agotado) { %><div class="sumar"><button type="button" class="menos" aria-label="Sacar uno de <%= p.nombre %>">−</button><span class="n">0</span><button type="button" class="mas" aria-label="Agregar <%= p.nombre %> a mi pedido">+</button></div><% } %>
                     </article>
                 <% }) %>
             </section>
@@ -336,6 +340,7 @@
         }
         function sumar(id, d) {
             var it = document.querySelector('.item[data-id="' + id + '"]');
+            if (d > 0 && it && it.classList.contains('agotado')) return;   // agotado: no se agrega
             var l = pedido[id] || (it && { id: id, nombre: it.dataset.nombre, precio: Number(it.dataset.precio), cantidad: 0, nota: '' });
             if (!l) return;
             l.cantidad = Math.max(0, Math.min(20, l.cantidad + d));

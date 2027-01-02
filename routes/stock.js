@@ -54,7 +54,8 @@ router.put('/:id(\\d+)', (req, res) => {
     const minimo = req.body.stock_minimo !== undefined ? cantidad(req.body.stock_minimo, 'El mínimo') : p.stock_minimo;
     const controla = p.tipo === 'insumo' ? 1 : flag(req.body.controla_stock, p.controla_stock);
     db.run('UPDATE productos SET nombre = ?, stock_minimo = ?, controla_stock = ? WHERE id = ?', nombre, minimo, controla, p.id);
-    if (controla !== p.controla_stock) registrar(req, 'stock_configurado', `${nombre}: ${controla ? 'se controla el stock' : 'sin control de stock'}`, 'producto', p.id);
+    if (controla && p.tipo === 'producto') db.run('DELETE FROM producto_receta WHERE producto_id = ?', p.id);   // una sola forma: si cuenta unidades, no usa insumos
+    if (controla !== p.controla_stock) registrar(req, 'stock_configurado', `${nombre}: ${controla ? 'cuenta unidades' : 'no cuenta unidades'}`, 'producto', p.id);
     res.json({ ok: true });
 });
 
@@ -100,6 +101,7 @@ router.put('/receta', (req, res) => {
             if (p.tipo !== 'producto') throw new HttpError(400, 'Producto inválido');
             db.run('DELETE FROM producto_receta WHERE producto_id = ?', id);
             lineas.forEach((l) => db.run('INSERT INTO producto_receta (producto_id, insumo_id, cantidad) VALUES (?, ?, ?)', id, l.id, l.n));
+            if (lineas.length) db.run('UPDATE productos SET controla_stock = 0 WHERE id = ?', id);   // una sola forma: con insumos no se cuentan unidades
         }
         registrar(req, 'stock_configurado', `Insumos de ${productos.length === 1 ? buscar(productos[0]).nombre : `${productos.length} productos`}`);
     });

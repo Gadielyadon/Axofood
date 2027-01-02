@@ -82,7 +82,7 @@
                                         <% } %>
                                     </td>
                                     <td><%= producto.codigo %></td>
-                                    <td><%= producto.nombre %><% if (producto.descripcion) { %><div class="text-muted small"><%= producto.descripcion %></div><% } %></td>
+                                    <td><%= producto.nombre %><% if (producto.agotado) { %> <span class="badge text-bg-danger" title="<%= producto.agotado === 'manual' ? 'Hasta que lo actives' : 'Hasta mañana' %>">Agotado</span><% } %><% if (producto.descripcion) { %><div class="text-muted small"><%= producto.descripcion %></div><% } %></td>
                                     <td><% if (producto.categoria) { %><span class="badge text-bg-light border"><%= producto.categoria %></span><% } else { %><span class="text-muted small">—</span><% } %></td>
                                     <td class="text-end text-muted"><%= _c > 0 ? '$' + _c.toLocaleString('es-AR', { maximumFractionDigits: 2 }) : '—' %></td>
                                     <td class="text-end fw-semibold">$<%= _p.toLocaleString('es-AR', { maximumFractionDigits: 2 }) %></td>
@@ -92,6 +92,12 @@
                                         <div class="action-buttons">
                                             <!-- Gestión de productos hijos (Padre -> Hijos) -->
                                             <!-- Relacionado con: tabla producto_hijos (db.js), routes/productos.js (/:padreId/hijos), public/js/productos.js -->
+                                            <button class="btn btn-sm <%= producto.agotado ? 'btn-danger' : 'btn-outline-secondary' %> me-1"
+                                                    data-id="<%= producto.id %>" data-nombre="<%= producto.nombre %>" data-agotado="<%= producto.agotado || '' %>"
+                                                    data-action="agotado"
+                                                    title="<%= producto.agotado ? 'Agotado: tocá para activarlo' : 'Marcar agotado' %>" aria-label="<%= producto.agotado ? 'Activar' : 'Marcar agotado' %>">
+                                                <i class="bi bi-slash-circle"></i>
+                                            </button>
                                             <button class="btn btn-sm btn-outline-secondary me-1"
                                                     data-id="<%= producto.id %>"
                                                     data-nombre="<%= producto.nombre %>"

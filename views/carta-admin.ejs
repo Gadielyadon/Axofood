@@ -75,6 +75,12 @@
                                 <label class="form-check-label" for="repetirCarta">Repetir el aviso cada minuto mientras nadie lo acepte</label>
                             </div>
                         </div>
+                        <label class="form-label fw-semibold" for="agotadosCarta">Productos agotados</label>
+                        <select class="form-select" id="agotadosCarta" name="carta_agotados">
+                            <option value="gris" <%= (cfg.carta_agotados || 'gris') === 'gris' ? 'selected' : '' %>>Se ven en gris con "Agotado" (recomendado)</option>
+                            <option value="ocultar" <%= cfg.carta_agotados === 'ocultar' ? 'selected' : '' %>>No se muestran</option>
+                        </select>
+                        <div class="form-text mb-3">Se marcan agotados desde la Caja o una mesa, manteniendo apretado el producto.</div>
                         <label class="form-label fw-semibold">Nombre en la carta</label>
                         <input type="text" class="form-control mb-3" name="carta_nombre_publico" maxlength="100" value="<%= cfg.carta_nombre_publico || '' %>" placeholder="<%= cfg.nombre_negocio || 'Nombre del negocio' %>">
                         <label class="form-label fw-semibold">Subtítulo / eslogan</label>
